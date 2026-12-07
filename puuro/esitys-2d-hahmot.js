@@ -439,7 +439,8 @@ const HAHMOKERROKSET = [
   // valmis, esim. `kuva:'kuvat/ada-lovelace.png', kiintea:true, puoli:...,
   // pysty:..., korkeusProsentti:...` (ks. yllä oleva kiintea-kuvan ohje) -
   // `aaniraita` toimii sellaisenaan riippumatta lisätäänkö kuvaa vai ei.
-  { x: 1300, aaniraita: 'Sounds/neiluskonto.mp3' },
+  // POIS 7.12.2026 (Jarno): Neil Lawrencen uskonto-ääni soi Puurossa jääkaappisivulla (sivu 36), koska TF:n sivu on samassa x:ssä 1300
+//  { x: 1300, aaniraita: 'Sounds/neiluskonto.mp3' },
   { x: 1974, aaniraita: 'Sounds/media3-91.mp3' },
   { x: -2885, aaniraita: 'Sounds/aanitesti.mp3' },
   { x: -2885, kuva: 'kuvat/aanitesti-patsas.png', pehmea: true, korkeusProsentti: 0.5, scrollFactor: 1.0, syvyysSuhde: 0.45, yProsentti: 0.42, ankkuri: { x: 1.5, y: 0.0 }, vainPysahdys: -2885, nousee: true, nousuViive: 200, nousuKesto: 1100, laskeeJalkeen: 2000, laskuKesto: 900 },   // 7.12.2026 (Jarno): jumalapatsas nousee pusikosta vasemmalle äänen ajaksi ja vajoaa pois (god-transparent-eka.png rajattu)   // 7.12.2026 (Jarno): äänitestisivu alussa, jumalapatsaan "Olen mahtava, kaikkitietävä tekoäly!" (god-transparent.webm 0–5.5 s, voimakkuus tasattu)

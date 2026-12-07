@@ -254,10 +254,10 @@ const PYSAHDYKSET = [
     { x: 700, /* TF 3700 - 3000 */ otsikko:'"En tiedä" ei ollut virheeni.', teksti:[ { rivi:'<span style="color:#B0CB40;font-weight:700">Virhe oli se, mitä en tehnyt seuraavaksi.</span>', viive: 2200 } ], puoli:'keski', pysty:'yla', kortti:true, savy:'kelta', koko: 7, tyttoAnimaatio: 'idle',
     muistiinpanot:"► Joten \"en tiedä\" ei ollut virheeni. Virhe oli se, mitä en tehnyt seuraavaksi." },
     // PUURO 7.12.2026: Tool Fair x 4300 – TF 35 otsoni, suomennettu 7.12.2026 (PITKA-TEKSTI-LASKIN: vaihdoimme kaasun)
-    { x: 1300, /* TF 4300 - 3000 */ ylarivi:'Voimme vaihtaa', lisaAnim: 'jaakaappi', otsikko:'Sama jääkaappi. Eri kaasu.', /* 7.12.2026 (Jarno): taustarivit kokeiltu ja poistettu, liikaa tekstiä */ lahde:'Montrealin pöytäkirja, 1987', lahdeKoko: 2, puoli:'keski', pysty:'keski', savy:'valko', koko: 8,
+    { x: 1300, /* TF 4300 - 3000 */ ylarivi:'Voimme vaihtaa', lisaAnim: 'jaakaappi', otsikko:'Sama jääkaappi. Eri kaasu.', /* 7.12.2026 (Jarno): taustarivit kokeiltu ja poistettu, liikaa tekstiä */ lahde:'Montrealin pöytäkirja, 1987', lahdeKoko: 2, puoli:'keski', pysty:'yla' /* 7.12.2026 (Jarno): keski -> ylös */, savy:'valko', koko: 8,
     muistiinpanot:"► Mitä olisin voinut tehdä seuraavaksi? Katsotaan, miten korjasimme otsonikerroksen aukon.\n► Kun otsonikerroksen aukko löydettiin, maailma sopi vaihtavansa hiuslakkojen ja jääkaappien kaasun. Jääkaapit toimivat yhä. Otsonikerros paranee hitaasti." },
     // PUURO 7.12.2026: Tool Fair x 4350 – TF 36, suomennettu 7.12.2026 (PITKA-TEKSTI-LASKIN)
-    { x: 1350, /* TF 4350 - 3000 */ otsikko:'"Käytä vähemmän tekoälyä"', teksti:[ { rivi:'<span style="color:#B0CB40;font-weight:700">ei anna hänelle mitään kannettavaa.</span>', viive: 1800 } ], puoli:'keski', pysty:'keski', savy:'valko', koko: 8,
+    { x: 1350, /* TF 4350 - 3000 */ otsikko:'"Käytä vähemmän tekoälyä"', teksti:[ { rivi:'<span style="color:#B0CB40;font-weight:700">ei anna hänelle mitään kannettavaa.</span>', viive: 1800 } ], puoli:'keski', pysty:'yla' /* 7.12.2026 (Jarno): keski -> ylös */, savy:'valko', koko: 8,
     muistiinpanot:"► \"Käytä vähemmän tekoälyä\" kertoo hänelle, mitä lopettaa. Se ei anna hänelle mitään kannettavaa." },
 
     // ===== 2. VÄLIKAPPALE – MITEN TEKOÄLY TOIMII VAIKUTTAJANA: kysy miksi, katso kauempaa, etsi toista tapaa =====
