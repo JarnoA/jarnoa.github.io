@@ -95,7 +95,7 @@ function pisarat(k){
   }
   ctx.globalAlpha = ALPHA*0.9; ctx.fillStyle = '#d6e6ff'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
   ctx.font = `italic 600 ${Math.round(H*0.022)}px Georgia,serif`;
-  ctx.fillText('1 drop = 1,000 people', x0, y0 + riv*s*1.6 + s*0.6);
+  ctx.fillText('1 pisara = 1 000 ihmistä', x0, y0 + riv*s*1.6 + s*0.6);
 }
 
 function aalto(y0, amp, pit, nop, t, vaihe){

@@ -17,7 +17,8 @@
 // ============================================================================
 (function(){
 'use strict';
-const LUKITUS = '18.png', SYVYYS = 18.5;
+// PUURO 7.12.2026: TF:n öljynjalostamo-asetukset (laatikko lukittu kaukaiseen kerrokseen, pienempi + usvainen)
+const LUKITUS = '3-background.png', SYVYYS = 2.5, KOKO = 0.15, USVA = 0.65;
 const SIIRTYMA_X = 0.20;      // ruudun leveyden osuus keskeltä oikealle saapumishetkellä
 const MAA_Y = 0.80;           // laatikon pohja (osuus ruudun korkeudesta)
 const SYMBOLIT = ['0', '1', '0', '1', '{ }', '</>', '∑', '?', '01', 'if', '→'];
@@ -51,14 +52,14 @@ function luo(){
   // Piirretään taustan OMALLA pikselikoolla (linnapakka 256 px korkea, zoom 1)
   // ja skaalataan terävästi ylös -> sama pikselitaide-ilme kuin maisemalla.
   PX = H / 256;
-  s = Math.round(H * .26 / PX); TW = Math.ceil(s * 2.2); TH = Math.ceil(s * 2.9);
+  s = Math.round(H * KOKO / PX); TW = Math.ceil(s * 2.2); TH = Math.ceil(s * 2.9);
   if (img) { img.destroy(); sc.textures.remove('musta-laatikko'); }
   tex = sc.textures.createCanvas('musta-laatikko', TW, TH); ctx = tex.getContext();
   tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
   const kohtaus = sc.valitseKohtaus(laatikonX());
   const sf = sc.laskeLukittuScrollFactor(kohtaus, LUKITUS, H) || 1;
   img = sc.add.image(sc.laskeParallaksiX(laatikonX(), sf, W) + W * SIIRTYMA_X, OY + H * MAA_Y, 'musta-laatikko')
-    .setOrigin(.5, 1).setScale(PX).setScrollFactor(sf).setDepth(SYVYYS);
+    .setOrigin(.5, 1).setScale(PX).setScrollFactor(sf).setDepth(SYVYYS).setAlpha(USVA);
   return true;
 }
 addEventListener('resize', () => { if (img && tila) setTimeout(() => { luo(); }, 50); });

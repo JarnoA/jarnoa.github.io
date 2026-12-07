@@ -369,7 +369,7 @@ function silmukka(ms){
   ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0,0,W,H); ctx.globalAlpha = 1;
   switch (tyyppi) {
     case 'kysymys': kupla(k, '?', false); break;
-    case 'kiitos': kupla(k, 'Thank you!', true); break;
+    case 'kiitos': kupla(k, 'Kiitos!', true); break;   // suomennettu 7.12.2026 (TF: 'Thank you!')
     case 'jaakaappi': jaakaappi(k, t); break;
     case 'kartta': kartta(k, t); break;
     case 'kyltit': kyltit(k, t); break;

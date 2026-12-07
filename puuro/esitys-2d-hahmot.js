@@ -178,7 +178,7 @@
 // LEIVOTUN äänen mykistys) - `aaniraita` on ERILLINEN, itsenäinen
 // ääniklippi, ei liity videoon mitenkään. Esimerkki - Ada Lovelace
 // -sitaatti (x:1760 `esitys-data.js`:ssä, oma ääneen luettu sitaatti):
-//   { x: 2640, aaniraita: 'Sounds/media3-91.mp3' }
+//   { x: 1979, aaniraita: 'Sounds/media3-91.mp3' }
 // Jarno voi lisätä kuvan (esim. kiintea:true muotokuva) samaan
 // merkintään kun sellainen on olemassa - `aaniraita` toimii identtisesti
 // riippumatta siitä onko hahmolla kuvaa/videota vai ei.
@@ -245,7 +245,7 @@
 const HAHMOKERROKSET = [
   // ===== OULU 9.11.2026: TF:n alun hahmot samoilla arvoilla, x + 16000 =====
   // Oulu 9.11.2026: TF x:4840 "Same machine. New mission." -> Oulu 9540: T-800 kävelee tytön taakse ja jää seisomaan (TF:n arvot)
-  { x: 12110, saapuu: { kavely: 'assets/2d/sprites/t800-walk.png', heilutus: 'assets/2d/sprites/t800-walk.png', kehysLeveys: 283, kehysKorkeus: 504,
+  { x: 10110, saapuu: { kavely: 'assets/2d/sprites/t800-walk.png', heilutus: 'assets/2d/sprites/t800-walk.png', kehysLeveys: 283, kehysKorkeus: 504,
     kavelyKehyksia: 16, heilutusKehyksia: 1, heiluttaaKertaa: 1, aloitusX: -0.15, kohdeX: 0.31, kavelyAika: 4, korkeusProsentti: 0.42, pysty: 0.94, kasvotVasemmalle: true, syvyys: 98 } },   // 10.11.2026 (Jarno: "terminator menee tytön taakse" + "tytön vasemmalla puolella"): syvyys 99 -> 98 (tyttö 99), kohdeX 0.38 -> 0.31
   { vainKohtaus: 'oulu-tf-metsa', x: -1650, spritesheet: 'assets/2d/sprites/Bulldozer/Walk.png',
     kehysLeveys: 112, kehysKorkeus: 80, kehyksia: 4, fps: 8,
@@ -282,26 +282,27 @@ const HAHMOKERROKSET = [
   // scrollFactor 0.6: selvästi hitaampi kuin kettu (1.0) - "kelluu"
   // maailmassa, tulee näkyviin oikealta AJOISSA ennen saapumista, mutta
   // silti täsmälleen keskellä juuri kun kettu on paikalla.
-  {
-    // siirtymaX:-55 (2.9.2026, Jarno: "video, 1290, now it is behind
-    // trees, so can i move it litte bit there") - EI KOSKE x:ää (pysyy
-    // 1290:ssä, TÄSMÄÄ esitys-data.js:n pysähdykseen "Tekoäly on jumala?").
-    // BUGI löydetty ja korjattu SAMANA päivänä: ensimmäinen yritys muutti
-    // suoraan x:n 1290->1235 - näytti oikealta visuaalisesti MUTTA hiljaa
-    // rikkoi videon käynnistyksen (paivitaVideot() vertaa AINA suoraan
-    // uusiPysahdys.x===h.x, ei enää täsmännyt, video ei käynnistynyt
-    // ollenkaan). `siirtymaX` on UUSI, tähän tarkoitukseen rakennettu
-    // kenttä (ks. esitys-2d.html:n worldX-laskennan kommentti) - pelkkä
-    // visuaalinen sivuttaissiirto, EI vaikuta mihinkään laukaisuun. Arvo
-    // -55 testattu/valittu selaimessa kokeilemalla useampi (-40, -55, +60)
-    // ennen tätä - patsaan kasvot/vartalo väistävät puunrunkosiluetin.
-    x: 1290,
-    siirtymaX: -110,   // 11.11.2026 (Jarno: "vähän vasemmalle, että kasvot näkyy"): -75 -> -110
-    video: 'assets/2d/video/god-transparent.webm',
-    ekaFrame: 'assets/2d/video/god-transparent-eka.png',
-    viimeinenFrame: 'assets/2d/video/god-transparent-viimeinen.png',
-    korkeusProsentti: 0.55, scrollFactor: 0.6, yProsentti: 0.9, syvyysSuhde: 0.45, loop: false, aani: true
-  },
+  // POIS 7.12.2026 (Jarno): jumalan kuva näkyi taustalla sivuilla 34–35 ja ennen niitä, sen sivu 1290 on poistettu
+//   {
+//     // siirtymaX:-55 (2.9.2026, Jarno: "video, 1290, now it is behind
+//     // trees, so can i move it litte bit there") - EI KOSKE x:ää (pysyy
+//     // 1290:ssä, TÄSMÄÄ esitys-data.js:n pysähdykseen "Tekoäly on jumala?").
+//     // BUGI löydetty ja korjattu SAMANA päivänä: ensimmäinen yritys muutti
+//     // suoraan x:n 1290->1235 - näytti oikealta visuaalisesti MUTTA hiljaa
+//     // rikkoi videon käynnistyksen (paivitaVideot() vertaa AINA suoraan
+//     // uusiPysahdys.x===h.x, ei enää täsmännyt, video ei käynnistynyt
+//     // ollenkaan). `siirtymaX` on UUSI, tähän tarkoitukseen rakennettu
+//     // kenttä (ks. esitys-2d.html:n worldX-laskennan kommentti) - pelkkä
+//     // visuaalinen sivuttaissiirto, EI vaikuta mihinkään laukaisuun. Arvo
+//     // -55 testattu/valittu selaimessa kokeilemalla useampi (-40, -55, +60)
+//     // ennen tätä - patsaan kasvot/vartalo väistävät puunrunkosiluetin.
+//     x: 1290,
+//     siirtymaX: -110,   // 11.11.2026 (Jarno: "vähän vasemmalle, että kasvot näkyy"): -75 -> -110
+//     video: 'assets/2d/video/god-transparent.webm',
+//     ekaFrame: 'assets/2d/video/god-transparent-eka.png',
+//     viimeinenFrame: 'assets/2d/video/god-transparent-viimeinen.png',
+//     korkeusProsentti: 0.55, scrollFactor: 0.6, yProsentti: 0.9, syvyysSuhde: 0.45, loop: false, aani: true
+//   },
 
   // LOKI (15.9.2026, Jarno: "female Loki holding electronic cables that has
   // spark", Gemini-kuva kuvat/loki.png, Jarnon itse leikkaama). x:1365 =
@@ -323,11 +324,11 @@ const HAHMOKERROKSET = [
   // up"): Loki vasemmalla (kohdistusX 0.18), kaapeli laskeutuu maahan ja
   // kulkee ketun TAKAA (syvyys 90 < kettu 100) oikealle räkkipinon juureen,
   // pulssit kulkevat Lokista räkkeihin päin.
-  { x: 1825, kuva: 'kuvat/loki2.png', pehmea: true, kiintea: true,
+  { x: 1617, kuva: 'kuvat/loki2.png', pehmea: true, kiintea: true,
     kohdistusX: 0.18, kohdistusY: 0.94, paikallinenX: 0.5, paikallinenY: 0.96,
     korkeusProsentti: 0.72,
-    kipinat: { pisteet: [{ x: 0.80, y: 0.22 }, { x: 0.86, y: 0.24 }, { x: 0.84, y: 0.27 }, { x: 0.88, y: 0.29 }, { x: 0.87, y: 0.34 }], vali: [0.8, 3], koko: 0.35, vari: 0xbfefff },
-    kaapelit: { alku: { x: 0.995, y: 0.913 }, reitti: [{ x: 0.36, y: 0.952 }, { x: 0.50, y: 0.958 }, { x: 0.62, y: 0.95 }, { x: 0.70, y: 0.935 }, { x: 0.78, y: 0.925 }], /* loppu NOUSEE räkkien rungon taakse (räkit ulottuvat 0.965:een) - ei jää näkyviin räkkien jalkojen alle */ saikeita: 3, leveysSuhde: 0.0075, vari: 0x26404a, korostus: 0x5e8190, syvyys: 90, pulssi: { vali: [1.2, 3], emojit: ['👍', '❤️', '😂', '🔥', '😮', '👏', '🙏', '💬'], koko: 4.5 } } },
+    kipinat: { pisteet: [{ x: 0.8, y: 0.22 }, { x: 0.86, y: 0.24 }, { x: 0.84, y: 0.27 }, { x: 0.88, y: 0.29 }, { x: 0.87, y: 0.34 }], vali: [0.8, 3], koko: 0.35, vari: 0xbfefff },
+    kaapelit: { alku: { x: 0.995, y: 0.913 }, reitti: [{ x: 0.36, y: 0.952 }, { x: 0.5, y: 0.958 }, { x: 0.62, y: 0.95 }, { x: 0.7, y: 0.935 }, { x: 0.78, y: 0.925 }], /* loppu NOUSEE räkkien rungon taakse (räkit ulottuvat 0.965:een) - ei jää näkyviin räkkien jalkojen alle */ saikeita: 3, leveysSuhde: 0.0075, vari: 0x26404a, korostus: 0x5e8190, syvyys: 90, pulssi: { vali: [1.2, 3], emojit: ['👍', '❤️', '😂', '🔥', '😮', '👏', '🙏', '💬'], koko: 4.5 } } },
   // DATAKESKUS-RÄKKIPINO (materiaalia/tee-datakeskus.py, koodilla piirretty
   // pikselitaide, 4 kehystä = LEDit vilkkuvat fps 3). Oikea alanurkka maan
   // tasolla, 0.85 ruudun korkeudesta, syvyysSuhde 0.9 = kaikkien metsä-
@@ -335,7 +336,7 @@ const HAHMOKERROKSET = [
   // syvyysSuhde 10.6 (*9 kerrosta = 95): räkit KAAPELIN (90) EDESSÄ, ketun (100)
   // takana - kaapeli katoaa räkkien sisään eikä pääty "leikattuna" niiden
   // päälle (Jarno: "wires kind of cut, not going to machines").
-  { x: 1825, spritesheet: 'kuvat/datakeskus.png', kehysLeveys: 180, kehysKorkeus: 240, kehyksia: 4, fps: 3, kiintea: true,
+  { x: 1617, spritesheet: 'kuvat/datakeskus.png', kehysLeveys: 180, kehysKorkeus: 240, kehyksia: 4, fps: 3, kiintea: true,
     kohdistusX: 0.99, kohdistusY: 0.965, paikallinenX: 1.0, paikallinenY: 1.0,
     korkeusProsentti: 0.78, syvyysSuhde: 10.6 },
 
@@ -359,17 +360,17 @@ const HAHMOKERROKSET = [
   // KOMMENTOITU 15.9.2026: x:1365 on nyt Lokin pysähdys (tekstitön), kansikuva-testi pois tieltä.
   // { x: 1365, kuva: 'kuvat/mustalaatikkocover.png', kiintea: true, puoli: 'oikea', pysty: 'keski', korkeusProsentti: 1.0, pehmea: true, syvyysSuhde: 0.85 },
   // 4.11.2026 (Jarno: tekoälykuvat minimiin): ada.png -> GLB-veistos (alessio.langella, CC-BY-4.0), jalusta rajattu pois
-  // { x: 2640, kuva: 'kuvat/ada.png', pehmea: true, kiintea: true, puoli: 'oikea', pysty: 'ala', korkeusProsentti: 0.70, syvyysSuhde: 0.85  },
-  { x: 2640, kuva: 'kuvat/ada-glb.png', pehmea: true, kiintea: true, liukuSuunta: 'oikea', liukuKesto: 1400, kohdistusX: 0.63, kohdistusY: 0.93, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.55, syvyysSuhde: 0.85  },   // 4.11.2026 (Jarno): pienempi, tekstin alla, oppaan oikealla puolella
+  // { x: 1979, kuva: 'kuvat/ada.png', pehmea: true, kiintea: true, puoli: 'oikea', pysty: 'ala', korkeusProsentti: 0.70, syvyysSuhde: 0.85  },
+  { x: 1979, kuva: 'kuvat/ada-glb.png', pehmea: true, kiintea: true, liukuSuunta: 'oikea', liukuKesto: 1400, kohdistusX: 0.63, kohdistusY: 0.93, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.55, syvyysSuhde: 0.85  },   // 4.11.2026 (Jarno): pienempi, tekstin alla, oppaan oikealla puolella
   // 4.11.2026: evolution.png jaettu (valui kapealla ruudulla reunojen yli, robotti katosi) - kirja ja TV omina kuvinaan
   // ruudun leveyden osuuksina; Nokia + matopeli + robotti piirretään koodilla (esitys-2d-murrokset.js, PUH/ROBO.keskiX).
-  // { x: 2040, kuva: 'kuvat/evolution.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'ala', korkeusProsentti: 0.50 },
-  { x: 2040, kuva: 'kuvat/murros-kirja.png', pehmea: true, kiintea: true, kohdistusX: 0.20, kohdistusY: 0.894, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.227 },
-  { x: 2040, kuva: 'kuvat/murros-tv.png', pehmea: true, kiintea: true, kohdistusX: 0.50, kohdistusY: 0.93, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.401 },
+  // { x: 1712, kuva: 'kuvat/evolution.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'ala', korkeusProsentti: 0.50 },
+  { x: 1712, kuva: 'kuvat/murros-kirja.png', pehmea: true, kiintea: true, kohdistusX: 0.20, kohdistusY: 0.894, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.227 },
+  { x: 1712, kuva: 'kuvat/murros-tv.png', pehmea: true, kiintea: true, kohdistusX: 0.50, kohdistusY: 0.93, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.401 },
   { x: 855, kuva: 'kuvat/pesukone2.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.3 },
-  { x: 5040, kuva: 'kuvat/otsikot.png', pehmea: true, kiintea: true, puoli: 'vasen', pysty: 'keski', korkeusProsentti: 0.5 },
-  { x: 6246, kuva: 'kuvat/ouro.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5 },
-  { x: 6540, kuva: 'kuvat/nursedoc.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5 },
+  { x: 3750, kuva: 'kuvat/otsikot.png', pehmea: true, kiintea: true, puoli: 'vasen', pysty: 'keski', korkeusProsentti: 0.5 },
+  { x: 4956, kuva: 'kuvat/ouro.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5 },
+  { x: 5250, kuva: 'kuvat/nursedoc.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5 },
   // ZALARIS-MODUULI: x:6541/6542 (payroll.png/amazon.png) - avaa yhdessä esitys-data.js:n
   // Amazon-lohkon kanssa. (Alkuperäinen huomautus:) KOMMENTOITU POIS 7.9.2026 - niiden
   // pariteksti (HR-esimerkki, Amazonin rekrytointialgoritmi) on kommentoitu
@@ -380,12 +381,12 @@ const HAHMOKERROKSET = [
   // tampella.png tällä samalla rivillä alempana; kuvatiedostot itsessään
   // eivät koskaan hävinneet kuvat/-kansiosta. Sama pari ON yhä aktiivinen
   // Zalariksessa ja SectoDesignissa - ei poistettu sieltä.
-  // { x: 6541, kuva: 'kuvat/payroll.png', kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5 },
-  // { x: 6542, kuva: 'kuvat/amazon.png', kiintea: true, puoli: 'keski', pysty: 'ala', korkeusProsentti: 0.5, syvyysSuhde: 0.55  },
-  { x: 6843, kuva: 'kuvat/nursediv.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5 },
-  { x: 8490, kuva: 'kuvat/burger.png', kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5 },
-  { x: 8499, kuva: 'kuvat/elias.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5 },
-    { x: 7740, kuva: 'kuvat/trump.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'ala', korkeusProsentti: 0.5, syvyysSuhde: 0.45  },
+  // { x: 5251, kuva: 'kuvat/payroll.png', kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5 },
+  // { x: 5252, kuva: 'kuvat/amazon.png', kiintea: true, puoli: 'keski', pysty: 'ala', korkeusProsentti: 0.5, syvyysSuhde: 0.55  },
+  { x: 5553, kuva: 'kuvat/nursediv.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5 },
+  { x: 7200, kuva: 'kuvat/burger.png', kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5 },
+  { x: 7209, kuva: 'kuvat/elias.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5 },
+    { x: 6450, kuva: 'kuvat/trump.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'ala', korkeusProsentti: 0.5, syvyysSuhde: 0.45  },
 
   // TAITEILIJAJÄRJESTÖT-lisäys 7.9.2026 - kuvat Jarnon itse pudottamiin
   // kuvat/-kansion tiedostoihin, vastaparina esitys-data.js:n CLAUDE HUOM
@@ -393,44 +394,44 @@ const HAHMOKERROKSET = [
   // Google Docsin sisältö samassa kohdassa dokumentin omassa järjestyksessä).
   // puoli vastakkainen tekstin puolelle, sama käytäntö kuin muuallakin.
   // TAITEILIJA-MODUULI (x:11470 kommentoitu esitys-data.js:ssä)
-  // { x: 11470, kuva: 'kuvat/glaze.png', kiintea: true, puoli: 'oikea', pysty: 'keski', korkeusProsentti: 0.4 },
-  { x: 11484, kuva: 'kuvat/ollama.png', pehmea: true, kiintea: true, puoli: 'oikea', pysty: 'keski', korkeusProsentti: 0.4 },
-  { x: 11486, kuva: 'kuvat/notebook.png', pehmea: true, kiintea: true, puoli: 'vasen', pysty: 'keski', korkeusProsentti: 0.4 },
+  // { x: 9806, kuva: 'kuvat/glaze.png', kiintea: true, puoli: 'oikea', pysty: 'keski', korkeusProsentti: 0.4 },
+  { x: 9812, kuva: 'kuvat/ollama.png', pehmea: true, kiintea: true, puoli: 'oikea', pysty: 'keski', korkeusProsentti: 0.4 },
+  { x: 9813, kuva: 'kuvat/notebook.png', pehmea: true, kiintea: true, puoli: 'vasen', pysty: 'keski', korkeusProsentti: 0.4 },
 
   // "Omat esimerkit" -osio (Google Docs "TEEMA1: omat esimerkit"), x:110/180/210
   // - ks. vastaava esitys-data.js-lisäys samoihin x-arvoihin. purkutaide.mp4
   // on jo H.264+AAC (Jarnon oma vienti) - ei tarvitse webm-muunnosta kuten
   // ProRes-lähteet muualla projektissa, kelpaa suoraan <video>-elementille.
   // TAITEILIJA-MODUULI (x:11360 kommentoitu esitys-data.js:ssä)
-  // { x: 11360, video: 'assets/2d/video/purkutaide.mp4', kiintea: true, puoli: 'oikea', pysty: 'keski', korkeusProsentti: 0.65, loop: false, aani: true },
-  { x: 11390, kuva: 'kuvat/linkedin.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'ala', korkeusProsentti: 0.65 },
-  { x: 11400, kuva: 'kuvat/aikirjakansi.png', pehmea: true, kiintea: true, puoli: 'vasen', pysty: 'keski', korkeusProsentti: 0.7 },
+  // { x: 9756, video: 'assets/2d/video/purkutaide.mp4', kiintea: true, puoli: 'oikea', pysty: 'keski', korkeusProsentti: 0.65, loop: false, aani: true },
+  { x: 9769, kuva: 'kuvat/linkedin.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'ala', korkeusProsentti: 0.65 },
+  { x: 9774, kuva: 'kuvat/aikirjakansi.png', pehmea: true, kiintea: true, puoli: 'vasen', pysty: 'keski', korkeusProsentti: 0.7 },
   // mano.png piirretään nyt esitys-2d-kupla.js:ssä (ruudut lentävät Eliaksen puhelimesta) - 2.10.2026
-  // { x: 8509, kuva: 'kuvat/mano.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5 },
-  // x:10591 muffins.png piirtää nyt esitys-2d-chihuahua.js (`chihuahua: true`), 2.10.2026:
-  // { x: 10591, kuva: 'kuvat/muffins.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5 },
+  // { x: 7219, kuva: 'kuvat/mano.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5 },
+  // x:9301 muffins.png piirtää nyt esitys-2d-chihuahua.js (`chihuahua: true`), 2.10.2026:
+  // { x: 9301, kuva: 'kuvat/muffins.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5 },
   // aaniraita (6.9.2026) - Neil Lawrence, "ihmisen antama huomio tulee
   // olemaan niukka resurssi..." ääneen luettuna, pptx-dia 119. Pelkkä
   // ääniraita, ei omaa kuvaa/videota.
-  { x: 13300, aaniraita: 'Sounds/huomio.mp3' },   // Oulu 9.11. ilta: Lawrence 12240 -> 13300
+  { x: 11052, aaniraita: 'Sounds/huomio.mp3' },   // Oulu 9.11. ilta: Lawrence 12240 -> 13300
   // aaniraita (6.9.2026) - "HITAUS!" ääneen luettuna, pptx-dia 122 - liitetty
   // JO OLEMASSA OLEVAAN slow.png-kiintea-kuvaan, ei uutta erillistä alkiota.
-    { x: 12690, kuva: 'kuvat/slow.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'ala', korkeusProsentti: 0.5, syvyysSuhde: 0.35, aaniraita: 'Sounds/hitaus.mp3'  },
+    { x: 10690, kuva: 'kuvat/slow.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'ala', korkeusProsentti: 0.5, syvyysSuhde: 0.35, aaniraita: 'Sounds/hitaus.mp3'  },
     // KORVATTU 3.10.2026 esitys-2d-kiitos.js:n maapallolla (valot + laskuri):
-  // { x: 9460, kuva: 'kuvat/africa.png', pehmea: true, kiintea: true, puoli: 'vasen', pysty: 'yla', korkeusProsentti: 0.82, syvyysSuhde: 0.01, },
+  // { x: 8170, kuva: 'kuvat/africa.png', pehmea: true, kiintea: true, puoli: 'vasen', pysty: 'yla', korkeusProsentti: 0.82, syvyysSuhde: 0.01, },
     
 
-        { x: 7760, kuva: 'kuvat/trumpsome.png', pehmea: true, kiintea: true, puoli: 'vasen', pysty: 'yla', korkeusProsentti: 0.82, syvyysSuhde: 0.81, },
+        { x: 6470, kuva: 'kuvat/trumpsome.png', pehmea: true, kiintea: true, puoli: 'vasen', pysty: 'yla', korkeusProsentti: 0.82, syvyysSuhde: 0.81, },
 
 
-                { x: 11487, kuva: 'kuvat/notebook2.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.8, syvyysSuhde: 0.81, },
+                { x: 9814, kuva: 'kuvat/notebook2.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.8, syvyysSuhde: 0.81, },
 
 
  // TAITEILIJA-MODUULI (x:11441 kommentoitu esitys-data.js:ssä)
- // { x: 11441, kuva: 'kuvat/kansirakenne.png', kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.8, syvyysSuhde: 0.81, },
+ // { x: 9793, kuva: 'kuvat/kansirakenne.png', kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.8, syvyysSuhde: 0.81, },
 
 
-  //{ x: 5190, kuva: 'kuvat/books2.png', kiintea: true, puoli: 'vasen', pysty: 'ala', korkeusProsentti: 0.3, syvyysSuhde: 0.85 },
+  //{ x: 3900, kuva: 'kuvat/books2.png', kiintea: true, puoli: 'vasen', pysty: 'ala', korkeusProsentti: 0.3, syvyysSuhde: 0.85 },
 
   // Ada Lovelace -sitaatti (x:1760 esitys-data.js:ssä, "Analyyttisellä
   // koneella ei ole..." - lahde:'Ada Lovelace, 1815-1852') - ääneen luettu
@@ -439,7 +440,9 @@ const HAHMOKERROKSET = [
   // pysty:..., korkeusProsentti:...` (ks. yllä oleva kiintea-kuvan ohje) -
   // `aaniraita` toimii sellaisenaan riippumatta lisätäänkö kuvaa vai ei.
   { x: 1300, aaniraita: 'Sounds/neiluskonto.mp3' },
-  { x: 2630, aaniraita: 'Sounds/media3-91.mp3' },
+  { x: 1974, aaniraita: 'Sounds/media3-91.mp3' },
+  { x: -2885, aaniraita: 'Sounds/aanitesti.mp3' },
+  { x: -2885, kuva: 'kuvat/aanitesti-patsas.png', pehmea: true, korkeusProsentti: 0.5, scrollFactor: 1.0, syvyysSuhde: 0.45, yProsentti: 0.42, ankkuri: { x: 1.5, y: 0.0 }, vainPysahdys: -2885, nousee: true, nousuViive: 200, nousuKesto: 1100, laskeeJalkeen: 2000, laskuKesto: 900 },   // 7.12.2026 (Jarno): jumalapatsas nousee pusikosta vasemmalle äänen ajaksi ja vajoaa pois (god-transparent-eka.png rajattu)   // 7.12.2026 (Jarno): äänitestisivu alussa, jumalapatsaan "Olen mahtava, kaikkitietävä tekoäly!" (god-transparent.webm 0–5.5 s, voimakkuus tasattu)
 
 
   // Loki - tekstitön "vain katso hahmoa" -pysähdys (x:910 alkuperäisessä
@@ -491,8 +494,8 @@ const HAHMOKERROKSET = [
   // 1269/1273=0.997, 455.6/1321=0.345; god 7/1684=0.004, 532.3/1205=0.442),
   // kohdistusX/Y = SAMA ruudun kohta (0.5, 0.44) MOLEMMILLE - kädet
   // kohtaavat AINA täsmälleen siinä, millä tahansa ruutukoolla/-suhteella.
-  { x: 1890, kuva: 'kuvat/adam.png', kiintea: true, kohdistusX: 0.5, kohdistusY: 0.44, paikallinenX: 0.997, paikallinenY: 0.345, korkeusProsentti: 0.42, pehmea: true, liukuSuunta: 'vasen', liukuKesto: 1200, kipina: { x: 0.5, y: 0.44 } },
-  { x: 1890, kuva: 'kuvat/god.png', kiintea: true, kohdistusX: 0.5, kohdistusY: 0.44, paikallinenX: 0.004, paikallinenY: 0.442, korkeusProsentti: 0.42, pehmea: true, liukuSuunta: 'oikea', liukuKesto: 1200 },
+  { x: 1646, kuva: 'kuvat/adam.png', kiintea: true, kohdistusX: 0.5, kohdistusY: 0.44, paikallinenX: 0.997, paikallinenY: 0.345, korkeusProsentti: 0.42, pehmea: true, liukuSuunta: 'vasen', liukuKesto: 1200, kipina: { x: 0.5, y: 0.44 } },
+  { x: 1646, kuva: 'kuvat/god.png', kiintea: true, kohdistusX: 0.5, kohdistusY: 0.44, paikallinenX: 0.004, paikallinenY: 0.442, korkeusProsentti: 0.42, pehmea: true, liukuSuunta: 'oikea', liukuKesto: 1200 },
 
   // mittakaava -> korkeusProsentti 3.9.2026 (Jarno: näytti kaksi kuvakaappausta
   // SAMASTA pysähdyksestä (MacBook vs. ulkoinen näyttö) - Da Vinci ja
@@ -508,37 +511,49 @@ const HAHMOKERROKSET = [
   // aaniraita (6.9.2026) - "Sokrates varoitti..." ääneen luettuna, poimittu
   // alkuperäisestä Zalaris_esitys.pptx:stä (dia 28), ks. Sounds/-kansion
   // AANIRAITA-dokumentaation esimerkki tämän tiedoston alussa.
-  { x: 2190, kuva: 'kuvat/sokrates.png', pehmea: true, korkeusProsentti: 0.74, scrollFactor: 2.1, syvyysSuhde: 0.45, yProsentti: 0.5, ankkuri: { x: 0.5, y: 0.0 }, aaniraita: 'Sounds/sokrates.mp3' },
+  // POIS 7.12.2026 (Jarno): Sokrates näkyi taustalla ilman omaa sivua (sivu 2190 poistettu), sama syy kuin jumalan kuvalla
+//   { x: 1779, kuva: 'kuvat/sokrates.png', pehmea: true, korkeusProsentti: 0.74, scrollFactor: 2.1, syvyysSuhde: 0.45, yProsentti: 0.5, ankkuri: { x: 0.5, y: 0.0 }, aaniraita: 'Sounds/sokrates.mp3' },
   // robotsihlouette2.png Sokrateen vieressä POISTETTU 2.10.2026 (Jarno: "does not look good") - tilalla metsän kaukaiset robotit, ks. METSÄN ROBOTIT alempana
-  // { x: 2190, kuva: 'kuvat/robotsihlouette2.png', pehmea: true, korkeusProsentti: 0.73, scrollFactor: 1.1, syvyysSuhde: 0.44, yProsentti: 0.5, ankkuri: { x: 0.0, y: 0.2 } },
+  // { x: 1779, kuva: 'kuvat/robotsihlouette2.png', pehmea: true, korkeusProsentti: 0.73, scrollFactor: 1.1, syvyysSuhde: 0.44, yProsentti: 0.5, ankkuri: { x: 0, y: 0.2 } },
   // 4.11.2026 (Jarno): piirretty da Vinci + ritari -> GLB-da Vinci (Rivvor Arts, CC-BY-4.0) kiinteänä; ritari + mekanismi + aikajana esitys-2d-aikajana.js:ssä
-  // { x: 2790, kuva: 'kuvat/davinci.png', pehmea: true, korkeusProsentti: 0.4, scrollFactor: 2.1, syvyysSuhde: 0.85, yProsentti: 0.4, ankkuri: { x: 0.0, y: -0.3 } },
-  // { x: 2790, kuva: 'kuvat/davinci-glb.png', pehmea: true, kiintea: true, kohdistusX: 0.14, kohdistusY: 0.93, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.6 },   // 4.11.2026: da Vinci piirretään nyt esitys-2d-aikajana.js:ssä (hengitys + huojunta)
-  { x: 3840, kuva: 'kuvat/gpscar2.png', pehmea: true, korkeusProsentti: 0.23, scrollFactor: 0.55, syvyysSuhde: 0.65, yProsentti: 0.6, ankkuri: { x: 0.0, y: -0.3 }, vainKohtaus: 'linna-eder-3' },
-  { x: 4140, kuva: 'kuvat/robots.png', pehmea: true, korkeusProsentti: 0.53, scrollFactor: 1.0, syvyysSuhde: 0.15, yProsentti: 0.1, ankkuri: { x: 0.0, y: -0.3 } },
+  // { x: 2046, kuva: 'kuvat/davinci.png', pehmea: true, korkeusProsentti: 0.4, scrollFactor: 2.1, syvyysSuhde: 0.85, yProsentti: 0.4, ankkuri: { x: 0, y: -0.3 } },
+  // { x: 2046, kuva: 'kuvat/davinci-glb.png', pehmea: true, kiintea: true, kohdistusX: 0.14, kohdistusY: 0.93, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.6 },   // 4.11.2026: da Vinci piirretään nyt esitys-2d-aikajana.js:ssä (hengitys + huojunta)
+  { x: 2935, kuva: 'kuvat/gpscar2.png', pehmea: true, korkeusProsentti: 0.23, scrollFactor: 0.55, syvyysSuhde: 0.65, yProsentti: 0.6, ankkuri: { x: 0, y: -0.3 }, vainKohtaus: 'linna-eder-3' },
+  { x: 3149, kuva: 'kuvat/robots.png', pehmea: true, korkeusProsentti: 0.53, scrollFactor: 1.0, syvyysSuhde: 0.15, yProsentti: 0.1, ankkuri: { x: 0, y: -0.3 } },
   // pois 2.10.2026 (Jarno: ei sovi) - korvattu esitys-2d-peili.js:n peilipyörteellä x:5115
-  // { x: 5190, kuva: 'kuvat/mirror2.png', korkeusProsentti: 0.7, scrollFactor: 3.2, syvyysSuhde: 0.65, yProsentti: 0.2, ankkuri: { x: 0.6, y: -0.1 } },
+  // { x: 3900, kuva: 'kuvat/mirror2.png', korkeusProsentti: 0.7, scrollFactor: 3.2, syvyysSuhde: 0.65, yProsentti: 0.2, ankkuri: { x: 0.6, y: -0.1 } },
   // aaniraita (6.9.2026) - "Digitaaliset oligargit" ääneen luettuna, pptx-dia 70.
-  { x: 7290, kuva: 'kuvat/olig.png', pehmea: true, korkeusProsentti: 0.72, scrollFactor: 1.5, syvyysSuhde: 0.45, yProsentti: 0.30, ankkuri: { x: 0.5, y: 0.0 }, aaniraita: 'Sounds/oligarkit.mp3' },
+  { x: 6000, kuva: 'kuvat/olig.png', pehmea: true, korkeusProsentti: 0.72, scrollFactor: 1.5, syvyysSuhde: 0.45, yProsentti: 0.30, ankkuri: { x: 0.5, y: 0.0 }, aaniraita: 'Sounds/oligarkit.mp3' },
   // aaniraita (6.9.2026) - Neil Lawrence, "manipulointi on jo todellisuutta"
   // ääneen luettuna, pptx-dia 71. Pelkkä ääniraita, ei omaa kuvaa/videota.
   // Patsaat taustaksi (8.10.2026, Jarnon Gemini-kuva): Bezos+pilvi & Zuckerberg+puhelin oikealla (pingviini hylätty).
   // vainPysahdys + nousee: näkyy vain tällä pysähdyksellä ja nousee maasta. 28 % + some-ikonit: esitys-2d-oligarkit.js.
   // 10.11.2026 Oulu (Jarno: "en ollut tyytyväinen bezos, sam ja mark kuviin"): uudet erilliset kuvat bezos.png + mark.png + sam.png.
-//  { x: 7365, kuva: 'kuvat/jeffmark-rajattu.png', pehmea: true, korkeusProsentti: 0.62, scrollFactor: 1.5, syvyysSuhde: 0.45, yProsentti: 0.30, ankkuri: { x: -0.15, y: 0.0 }, vainPysahdys: 7365, nousee: true },
-  { x: 7365, kuva: 'kuvat/bezos.png', pehmea: true, korkeusProsentti: 0.58, scrollFactor: 1.5, syvyysSuhde: 0.45, yProsentti: 0.34, ankkuri: { x: -0.317, y: 0.0 }, vainPysahdys: 7365, nousee: true },
-  { x: 7365, kuva: 'kuvat/mark.png', pehmea: true, korkeusProsentti: 0.56, scrollFactor: 1.5, syvyysSuhde: 0.45, yProsentti: 0.36, ankkuri: { x: -2.63, y: 0.0 }, vainPysahdys: 7365, nousee: true, nousuViive: 300 },
+//  { x: 6075, kuva: 'kuvat/jeffmark-rajattu.png', pehmea: true, korkeusProsentti: 0.62, scrollFactor: 1.5, syvyysSuhde: 0.45, yProsentti: 0.30, ankkuri: { x: -0.15, y: 0.0 }, vainPysahdys: 6075, nousee: true },
+  { x: 6075, kuva: 'kuvat/bezos.png', pehmea: true, korkeusProsentti: 0.58, scrollFactor: 1.5, syvyysSuhde: 0.45, yProsentti: 0.34, ankkuri: { x: -0.317, y: 0.0 }, vainPysahdys: 6075, nousee: true },
+  { x: 6075, kuva: 'kuvat/mark.png', pehmea: true, korkeusProsentti: 0.56, scrollFactor: 1.5, syvyysSuhde: 0.45, yProsentti: 0.36, ankkuri: { x: -2.63, y: 0.0 }, vainPysahdys: 6075, nousee: true, nousuViive: 300 },
   // Sam Altman (8.10.2026, Jarno: "samaan muiden kanssa", vasemmalle, puhekupla) - Jarnon samalt.png
   // + pikselirobotin kasvot palikassa. Puhekupla piirretään esitys-2d-oligarkit.js:ssä.
-//  { x: 7365, kuva: 'kuvat/samalt-robotti.png', pehmea: true, korkeusProsentti: 0.55, scrollFactor: 1.5, syvyysSuhde: 0.45, yProsentti: 0.36, ankkuri: { x: 1.95, y: 0.0 }, vainPysahdys: 7365, nousee: true, nousuViive: 900 },
-  { x: 7365, kuva: 'kuvat/sam.png', pehmea: true, korkeusProsentti: 0.55, scrollFactor: 1.5, syvyysSuhde: 0.45, yProsentti: 0.37, ankkuri: { x: 2.45, y: 0.0 }, vainPysahdys: 7365, nousee: true, nousuViive: 900 },
-  { x: 7440, aaniraita: 'Sounds/manipulointi.mp3' },
-  { x: 7890, kuva: 'Backrounds/Pixel Art Castle background/PNG/Background 3/9-castle.png', korkeusProsentti: 0.92, scrollFactor: 1.8, syvyysSuhde: 0.45, yProsentti: 0.20, ankkuri: { x: 0.3, y: -0.0 } },
-  { x: 8340, kuva: 'kuvat/storm.png', pehmea: true, korkeusProsentti: 0.62, scrollFactor: 1.0, syvyysSuhde: 0.15, yProsentti: 0.30, ankkuri: { x: 0.5, y: 0.0 } },
-   { x: 8340, kuva: 'kuvat/stormp.png', pehmea: true, korkeusProsentti: 0.32, scrollFactor: 1.1, syvyysSuhde: 0.14, yProsentti: 0.0, ankkuri: { x: 0.5, y: 0.0 } },
+//  { x: 6075, kuva: 'kuvat/samalt-robotti.png', pehmea: true, korkeusProsentti: 0.55, scrollFactor: 1.5, syvyysSuhde: 0.45, yProsentti: 0.36, ankkuri: { x: 1.95, y: 0.0 }, vainPysahdys: 6075, nousee: true, nousuViive: 900 },
+  { x: 6075, kuva: 'kuvat/sam.png', pehmea: true, korkeusProsentti: 0.55, scrollFactor: 1.5, syvyysSuhde: 0.45, yProsentti: 0.37, ankkuri: { x: 2.3, y: 0.0 }, vainPysahdys: 6075, nousee: true, nousuViive: 900 },   // 7.12.2026 (Jarno, Puuro): 2.45 -> 2.3, 16:10- ja 4:3-ruudulla vasen reuna oli ~1 % päässä ruudun reunasta
+  // { x: 6150, aaniraita: 'Sounds/manipulointi.mp3' },   // POIS 7.12.2026: Puurossa Joensuun 7440-teksti x:7950, ääni ei kuulu siihen (Joensuussakin pois)
+  // Puuro 7.12.2026: Tool Fairin montaasin koneäänet suomeksi (TF x 1915–1975 - 3000) + Mikael
+  { x: -700, aaniraita: 'Sounds/mikael1-fi.wav' },   // Mikael, kirjan sanat s. 119, tekoälyääni
+  { x: -650, aaniraita: 'Sounds/mikael2-fi.wav' },   // Mikael, tekoälyääni
+  { x: -1085, aaniraita: 'Sounds/montaasi-fi-14.wav' },   // montaasi suomeksi (Google AI Studio, Jarno 7.12.2026)
+  { x: -1075, aaniraita: 'Sounds/montaasi-fi-16.wav' },   // montaasi suomeksi (Google AI Studio, Jarno 7.12.2026)
+  { x: -1065, aaniraita: 'Sounds/montaasi-fi-17.wav' },   // montaasi suomeksi (Google AI Studio, Jarno 7.12.2026)
+  { x: -1055, aaniraita: 'Sounds/montaasi-fi-18.wav' },   // montaasi suomeksi (Google AI Studio, Jarno 7.12.2026)
+  { x: -1045, aaniraita: 'Sounds/montaasi-fi-19.wav' },   // montaasi suomeksi (Google AI Studio, Jarno 7.12.2026)
+  { x: -1035, aaniraita: 'Sounds/montaasi-fi-20.wav' },   // montaasi suomeksi (Google AI Studio, Jarno 7.12.2026)
+  { x: -1025, aaniraita: 'Sounds/montaasi-fi-21.wav' },   // montaasi suomeksi (Google AI Studio, Jarno 7.12.2026)
+
+  { x: 6600, kuva: 'Backrounds/Pixel Art Castle background/PNG/Background 3/9-castle.png', korkeusProsentti: 0.92, scrollFactor: 1.8, syvyysSuhde: 0.45, yProsentti: 0.20, ankkuri: { x: 0.3, y: -0.0 } },
+  { x: 6900, kuva: 'kuvat/storm.png', pehmea: true, korkeusProsentti: 0.62, scrollFactor: 1.0, syvyysSuhde: 0.45, /* 0.15 -> 0.45 tornin eteen */ yProsentti: 0.30, ankkuri: { x: 1.34, y: 0.0 } },   // 7.12.2026 (Jarno): 8340 -> 8190 tunnesivun taustalle, vasemmalle (ankkuri 0.5 -> 1.34 = keskikohta 0.45 KH vasemmalla)
+   { x: 6900, kuva: 'kuvat/stormp.png', pehmea: true, korkeusProsentti: 0.32, scrollFactor: 1.1, syvyysSuhde: 0.14, yProsentti: 0.0, ankkuri: { x: 0.5, y: 0.0 } },   // 7.12.2026: 8340 -> 8190
   // aaniraita (6.9.2026) - Niina Junttila, sosiaalinen media -sitaatti
   // ääneen luettuna, pptx-dia 83. Pelkkä ääniraita, ei omaa kuvaa/videota.
-  { x: 8790, aaniraita: 'Sounds/sosiaalinenmedia.mp3' },
+  { x: 7500, aaniraita: 'Sounds/sosiaalinenmedia.mp3' },
 
     // Gilgamesh hakkaa setrimetsää (2.10.2026): Jarnon kaksi pikselikuvaa
     // kuvat/gilgameshpix0.png (kirves ylhäällä) + gilgameshpix1.png (isku) ->
@@ -547,15 +562,15 @@ const HAHMOKERROKSET = [
     // näkyvä koko kuin vanhalla gilgamesh.png:llä (sen kuvassa tyhjää reunaa).
     // scrollFactor 3.2 -> 5.5 (Jarno: viipyi monella sivulla, häiritsi) - poistuu nopeammin.
     // POIS 9.11.2026: Pohjan Gilgamesh (sivu 9350 kommentoitu). Setri-kohtaus etsii ENSIMMÄISEN Gilgameshin, joten niitä saa olla vain yksi (Oulun 16450).
-    // { x: 9350, spritesheet: 'assets/2d/sprites/gilgamesh-kirves.png', kehysLeveys: 742, kehysKorkeus: 1090, kehyksia: 2, fps: 0.9, korkeusProsentti: 0.61, scrollFactor: 5.5, syvyysSuhde: 0.35, yProsentti: 0.2, ankkuri: { x: 0.6, y: -0.1 } },
-    // vanha: { x: 9350, kuva: 'kuvat/gilgamesh.png', pehmea: true, korkeusProsentti: 0.7, scrollFactor: 3.2, syvyysSuhde: 0.35, yProsentti: 0.2, ankkuri: { x: 0.6, y: -0.1 } },
+    // { x: 8060, spritesheet: 'assets/2d/sprites/gilgamesh-kirves.png', kehysLeveys: 742, kehysKorkeus: 1090, kehyksia: 2, fps: 0.9, korkeusProsentti: 0.61, scrollFactor: 5.5, syvyysSuhde: 0.35, yProsentti: 0.2, ankkuri: { x: 0.6, y: -0.1 } },
+    // vanha: { x: 8060, kuva: 'kuvat/gilgamesh.png', pehmea: true, korkeusProsentti: 0.7, scrollFactor: 3.2, syvyysSuhde: 0.35, yProsentti: 0.2, ankkuri: { x: 0.6, y: -0.1 } },
 
-    { x: 7740, kuva: 'kuvat/whouse.png', pehmea: true, korkeusProsentti: 0.7, scrollFactor: 3.2, syvyysSuhde: 0.35, yProsentti: 0.2, ankkuri: { x: 0.6, y: -0.1 } },
-
-
+    { x: 6450, kuva: 'kuvat/whouse.png', pehmea: true, korkeusProsentti: 0.7, scrollFactor: 3.2, syvyysSuhde: 0.35, yProsentti: 0.2, ankkuri: { x: 0.6, y: -0.1 } },
 
 
-  // Gemini-video (3.9.2026, Jarno: "lets ad video ... to { x: 3690,
+
+
+  // Gemini-video (3.9.2026, Jarno: "lets ad video ... to { x: 2828,
   // otsikko:'Hei Gemini, minkälaista on olla kielimalli?'" - sitten
   // korjaus "this shoudl be one time, not paraller"). EI siis maisemaan
   // sulautuva parallaksi-hahmo (kuten patsas x:860) vaan kiintea:true -
@@ -564,7 +579,7 @@ const HAHMOKERROKSET = [
   // esitys-2d.html:n uusi kiintea+video-haara). EI ekaFrame/viimeinenFrame -
   // niitä ei tässä haarassa tarvita (video on aina joko piilossa tai soi,
   // ei koskaan "näkyvissä muttei vielä soi" -väliaikaa).
-  { x: 3690, video: 'assets/2d/video/media3.mp4-0.0000-20.9590.mp4', kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.45, loop: false, aani: true },
+  { x: 2828, video: 'assets/2d/video/media3.mp4-0.0000-20.9590.mp4', kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.45, loop: false, aani: true },
 
   // LINNA - KOKO LOHKO UUSIKSI 2.9.2026 (ks. esitys-2d-kohtaukset.js:n ison
   // "KOKO RAKENNE UUSIKSI" -kommentin yhteenveto - Jarno jakoi koko pakan
@@ -619,9 +634,9 @@ const HAHMOKERROKSET = [
   // MIKÄ peittää minkäkin) ja scrollFactor (ruutunopeus, "mihin se on
   // lukittu") ovat KAKSI ERI ASIAA - linna voi olla lukittu 15.png:n
   // nopeuteen mutta silti piirtyä eri kohdassa pinoa kuin 15.png.
-  { x: 4365, kuva: 'Backrounds/Pixel Art Castle background/PNG/Background 4/13-castle.png', korkeusProsentti: 1.0, lukitseKerrokseen: '15.png', syvyysSuhde: 0.5208, yProsentti: 0.8047, ankkuri: { x: 0.5, y: 0.8047 }, vainKohtaus: 'linna-eder-day' },
-  { x: 4890, kuva: 'Backrounds/Pixel Art Castle background/PNG/Background 4 - sunset/13-castle.png', korkeusProsentti: 1.0, lukitseKerrokseen: '15.png', syvyysSuhde: 0.5208, yProsentti: 0.8047, ankkuri: { x: 0.5, y: 0.8047 }, vainKohtaus: 'linna-eder-sunset' },
-  { x: 5640, kuva: 'Backrounds/Pixel Art Castle background/PNG/Background 4 - night/13-castle.png', korkeusProsentti: 1.0, lukitseKerrokseen: '15.png', syvyysSuhde: 0.5208, yProsentti: 0.8047, ankkuri: { x: 0.5, y: 0.8047 }, vainKohtaus: 'linna-eder-night' },
+  { x: 3299, kuva: 'Backrounds/Pixel Art Castle background/PNG/Background 4/13-castle.png', korkeusProsentti: 1.0, lukitseKerrokseen: '15.png', syvyysSuhde: 0.5208, yProsentti: 0.8047, ankkuri: { x: 0.5, y: 0.8047 }, vainKohtaus: 'linna-eder-day' },
+  { x: 3650, kuva: 'Backrounds/Pixel Art Castle background/PNG/Background 4 - sunset/13-castle.png', korkeusProsentti: 1.0, lukitseKerrokseen: '15.png', syvyysSuhde: 0.5208, yProsentti: 0.8047, ankkuri: { x: 0.5, y: 0.8047 }, vainKohtaus: 'linna-eder-sunset' },
+  { x: 4350, kuva: 'Backrounds/Pixel Art Castle background/PNG/Background 4 - night/13-castle.png', korkeusProsentti: 1.0, lukitseKerrokseen: '15.png', syvyysSuhde: 0.5208, yProsentti: 0.8047, ankkuri: { x: 0.5, y: 0.8047 }, vainKohtaus: 'linna-eder-night' },
 
   // linna-eder-2 (Background 2, x:2940): linna LEIJUU pilvisaarella - EI
   // "ground contact" -tapaus kuten muut, koska alkuperäisessäkin taide-
@@ -631,9 +646,9 @@ const HAHMOKERROKSET = [
   // = 1 klusteri (itse linna + 2 pilvikerrosta sen ympärillä/alla), sama
   // scrollFactor kaikilla jottei klusteri "revi" erilleen vieritettäessä -
   // syvyysSuhde erottaa piirtojärjestyksen (pilvet taakse, linna eteen).
-  { x: 3465, kuva: 'Backrounds/Pixel Art Castle background/PNG/Background 2/3-castle-cloud-2.png', korkeusProsentti: 1.0, scrollFactor: 0.209, syvyysSuhde: 0.20, yProsentti: 0.543, ankkuri: { x: 0.5, y: 0.543 }, vainKohtaus: 'linna-eder-2' },
-  { x: 3465, kuva: 'Backrounds/Pixel Art Castle background/PNG/Background 2/3-castle-cloud.png', korkeusProsentti: 1.0, scrollFactor: 0.209, syvyysSuhde: 0.21, yProsentti: 0.5547, ankkuri: { x: 0.5, y: 0.5547 }, vainKohtaus: 'linna-eder-2' },
-  { x: 3465, kuva: 'Backrounds/Pixel Art Castle background/PNG/Background 2/3-castle.png', korkeusProsentti: 1.0, scrollFactor: 0.209, syvyysSuhde: 0.22, yProsentti: 0.5273, ankkuri: { x: 0.5, y: 0.5273 }, vainKohtaus: 'linna-eder-2' },
+  { x: 2668, kuva: 'Backrounds/Pixel Art Castle background/PNG/Background 2/3-castle-cloud-2.png', korkeusProsentti: 1.0, scrollFactor: 0.209, syvyysSuhde: 0.20, yProsentti: 0.543, ankkuri: { x: 0.5, y: 0.543 }, vainKohtaus: 'linna-eder-2' },
+  { x: 2668, kuva: 'Backrounds/Pixel Art Castle background/PNG/Background 2/3-castle-cloud.png', korkeusProsentti: 1.0, scrollFactor: 0.209, syvyysSuhde: 0.21, yProsentti: 0.5547, ankkuri: { x: 0.5, y: 0.5547 }, vainKohtaus: 'linna-eder-2' },
+  { x: 2668, kuva: 'Backrounds/Pixel Art Castle background/PNG/Background 2/3-castle.png', korkeusProsentti: 1.0, scrollFactor: 0.209, syvyysSuhde: 0.22, yProsentti: 0.5273, ankkuri: { x: 0.5, y: 0.5273 }, vainKohtaus: 'linna-eder-2' },
 
   // linna-eder-3 (Background 3, x:3540): linna + oma peilikuva vedessä
   // (9-castle-reflection.png) - reflection hieman himmeämpänä (alpha 0.7,
@@ -658,8 +673,8 @@ const HAHMOKERROKSET = [
   // 11.png:n (10) TAKANA, "11-reflection.png":n (9) edessä.
   // scrollFactor -> lukitseKerrokseen 3.9.2026 (sama 3.2x-bugi kuin day/
   // sunset/night, ks. niiden kommentti ja laskeLukittuScrollFactor()).
-  { x: 3990, kuva: 'Backrounds/Pixel Art Castle background/PNG/Background 3/9-castle-reflection.png', korkeusProsentti: 1.0, lukitseKerrokseen: '11.png', syvyysSuhde: 0.30, yProsentti: 0.918, ankkuri: { x: 0.5, y: 0.918 }, alpha: 0.7, vainKohtaus: 'linna-eder-3' },
-  { x: 3990, kuva: 'Backrounds/Pixel Art Castle background/PNG/Background 3/9-castle.png', korkeusProsentti: 1.0, lukitseKerrokseen: '11.png', syvyysSuhde: 0.31, yProsentti: 0.7109, ankkuri: { x: 0.5, y: 0.7109 }, vainKohtaus: 'linna-eder-3' },
+  { x: 3042, kuva: 'Backrounds/Pixel Art Castle background/PNG/Background 3/9-castle-reflection.png', korkeusProsentti: 1.0, lukitseKerrokseen: '11.png', syvyysSuhde: 0.30, yProsentti: 0.918, ankkuri: { x: 0.5, y: 0.918 }, alpha: 0.7, vainKohtaus: 'linna-eder-3' },
+  { x: 3042, kuva: 'Backrounds/Pixel Art Castle background/PNG/Background 3/9-castle.png', korkeusProsentti: 1.0, lukitseKerrokseen: '11.png', syvyysSuhde: 0.31, yProsentti: 0.7109, ankkuri: { x: 0.5, y: 0.7109 }, vainKohtaus: 'linna-eder-3' },
 
   // NERA-ARMEIJA - TESTI 1/N (3.9.2026, Jarno x:6990 Pravda-propaganda-
   // pysähdys: "there could be running many small Neras same level as fox,
@@ -673,7 +688,7 @@ const HAHMOKERROKSET = [
   // ennen kuin kopioidaan useaksi eri etäisyydelle/kooltaan.
   // pois x:6990:stä 2.10.2026 (propaganda-robotit tilalla) - yksittäinen juoksija seisoi ketun päällä
   // {
-  //   x: 6990,
+  //   x: 5700,
   //   spritesheet: 'assets/2d/sprites/nera-run.png',
   //   kehysLeveys: 50, kehysKorkeus: 50, kehyksia: 8, fps: 10,
   //   korkeusProsentti: 0.15, // "same level as fox" - karkea arvio, Jarno säätää
@@ -703,7 +718,7 @@ const HAHMOKERROKSET = [
   // tässä tiedostossa) saa sen "kellumaan" ruudulla hitaasti pitkän
   // pysähdysvälin ajan ketun kävellessä ohi, EI vain yhdellä x:llä.
   {
-    x: 10290,
+    x: 9000,
     spritesheet: 'assets/2d/sprites/dragon-fly.png',
     kehysLeveys: 325, kehysKorkeus: 363, kehyksia: 14, fps: 10,
     korkeusProsentti: 0.18,
@@ -760,7 +775,7 @@ const HAHMOKERROKSET = [
   // METSÄN ROBOTIT (2.10.2026, Jarno: "this robot that made last to there far
   // background to walk slowly, almost not notable, just effect... one at time,
   // but there can be several... behind trees"). Sama robot.glb-kävely kuin
-  // x:12090:ssa, tehty yön usvasiluetiksi (tee-horisonttihahmo.py --vari 28,34,58
+  // x:10090:ssa, tehty yön usvasiluetiksi (tee-horisonttihahmo.py --vari 28,34,58
   // --alpha 0.8 --muoto 0 --sumea 1.0): robotti-metsa-v.png katsoo vasemmalle,
   // (peilattu oikealle-versio poistettu 2.10.2026, kaikki kävelevät vasemmalle). Lukittu KAUKAISIMPAAN
   // metsäkerrokseen ja sen TAAKSE (syvyys < 0), joten se näkyy vain runkojen
@@ -776,17 +791,17 @@ const HAHMOKERROKSET = [
     kehysLeveys: 282, kehysKorkeus: 402, kehyksia: 20, fps: 4, pehmea: true,
     korkeusProsentti: 0.38, yProsentti: 0.86, ankkuri: { x: 0.5, y: 1 },
     lukitseKerrokseen: 'Layer_0008_3.png', syvyysSuhde: -0.02, omaLiike: -7 },
-  { vainKohtaus: 'metsa-eder-muniz', x: 2700, siirtymaX: 300, spritesheet: 'assets/2d/sprites/robotti-metsa-v.png',
+  { vainKohtaus: 'metsa-eder-muniz', x: 2006, siirtymaX: 300, spritesheet: 'assets/2d/sprites/robotti-metsa-v.png',
     kehysLeveys: 282, kehysKorkeus: 402, kehyksia: 20, fps: 4, pehmea: true,
     korkeusProsentti: 0.36, yProsentti: 0.86, ankkuri: { x: 0.5, y: 1 },
     lukitseKerrokseen: 'Layer_0008_3.png', syvyysSuhde: -0.02, omaLiike: -7 },
 
-  // { vainKohtaus: 'linna-eder-2', x: 3200, siirtymaX: 400, spritesheet: 'kuvat/horisontti/tripod-linna.png',
+  // { vainKohtaus: 'linna-eder-2', x: 2450, siirtymaX: 400, spritesheet: 'kuvat/horisontti/tripod-linna.png',
 //     kehysLeveys: 96, kehysKorkeus: 96, kehyksia: 8, fps: 2,
 //     korkeusProsentti: 0.375, yProsentti: 0.70, ankkuri: { x: 0.5, y: 1 },
 //     lukitseKerrokseen: '2.png', syvyysSuhde: -0.036, omaLiike: -2 },
   // 4.11.2026 HORISONTTI2 (Jarno: elokuvamaiset kaukaiset hahmot, materiaalia/tee-horisontti2.py; vanha rivi kommentoitu yllä)
-  { vainKohtaus: 'linna-eder-2', x: 3200, siirtymaX: 400, spritesheet: 'kuvat/horisontti/tripodi-linna.png',
+  { vainKohtaus: 'linna-eder-2', x: 2450, siirtymaX: 400, spritesheet: 'kuvat/horisontti/tripodi-linna.png',
     kehysLeveys: 200, kehysKorkeus: 256, kehyksia: 8, fps: 1.5, pehmea: true,
     korkeusProsentti: 0.42, yProsentti: 0.70, ankkuri: { x: 0.5, y: 1 },
     lukitseKerrokseen: '2.png', syvyysSuhde: -0.036, omaLiike: -2 },
@@ -796,12 +811,12 @@ const HAHMOKERROKSET = [
   // vasemmalla; vain kupu ja polvet nousevat vuorten yli. Hitaampi askel
   // (fps 1.5) ja aloitusEtenema 0.5 ettei astu samassa tahdissa etummaisen
   // kanssa. Lukittu samaan kerrokseen -> liikkuu parallaksissa yhdessä.
-  // { vainKohtaus: 'linna-eder-2', x: 3200, siirtymaX: -260, spritesheet: 'kuvat/horisontti/tripod-linna-kaukana.png',
+  // { vainKohtaus: 'linna-eder-2', x: 2450, siirtymaX: -260, spritesheet: 'kuvat/horisontti/tripod-linna-kaukana.png',
 //     kehysLeveys: 96, kehysKorkeus: 96, kehyksia: 8, fps: 1.5, aloitusEtenema: 0.5,
 //     korkeusProsentti: 0.56, yProsentti: 0.72, ankkuri: { x: 0.5, y: 1 },
 //     lukitseKerrokseen: '2.png', syvyysSuhde: -0.036, omaLiike: -1 },
   // 4.11.2026 HORISONTTI2 (Jarno: elokuvamaiset kaukaiset hahmot, materiaalia/tee-horisontti2.py; vanha rivi kommentoitu yllä)
-  { vainKohtaus: 'linna-eder-2', x: 3200, siirtymaX: -260, spritesheet: 'kuvat/horisontti/tripodi-linna-kaukana.png',
+  { vainKohtaus: 'linna-eder-2', x: 2450, siirtymaX: -260, spritesheet: 'kuvat/horisontti/tripodi-linna-kaukana.png',
     kehysLeveys: 200, kehysKorkeus: 256, kehyksia: 8, fps: 1, aloitusEtenema: 0.5, pehmea: true,
     korkeusProsentti: 0.62, yProsentti: 0.72, ankkuri: { x: 0.5, y: 1 },
     lukitseKerrokseen: '2.png', syvyysSuhde: -0.036, omaLiike: -1 },
@@ -823,25 +838,25 @@ const HAHMOKERROKSET = [
   // TUULIVOIMALAT x3, linna-eder-day (x:4139-4590): kaukaisella harjanteella
   // oikealla, eri kokoisia ja eri vaiheessa (aloitusEtenema), 12 kehystä
   // fps 4 = yksi kierros 3 s.
-  // { vainKohtaus: 'linna-eder-day', x: 4300, siirtymaX: 160, spritesheet: 'kuvat/horisontti/tuulivoimala-linna-day.png',
+  // { vainKohtaus: 'linna-eder-day', x: 3256, siirtymaX: 160, spritesheet: 'kuvat/horisontti/tuulivoimala-linna-day.png',
 //     kehysLeveys: 48, kehysKorkeus: 96, kehyksia: 12, fps: 4, aloitusEtenema: 0.0,
 //     korkeusProsentti: 0.34, yProsentti: 0.50, ankkuri: { x: 0.5, y: 1 },
 //     lukitseKerrokseen: '1.png', syvyysSuhde: 0.02 },
   // 4.11.2026 HORISONTTI2 (Jarno: elokuvamaiset kaukaiset hahmot, materiaalia/tee-horisontti2.py; vanha rivi kommentoitu yllä)
-  { vainKohtaus: 'linna-eder-day', x: 4300, siirtymaX: 140, spritesheet: 'kuvat/horisontti/antenni-linna-day.png',
+  { vainKohtaus: 'linna-eder-day', x: 3256, siirtymaX: 140, spritesheet: 'kuvat/horisontti/antenni-linna-day.png',
     kehysLeveys: 200, kehysKorkeus: 256, kehyksia: 16, fps: 0.8, aloitusEtenema: 0.6, pehmea: true, alpha: 0.7,
     korkeusProsentti: 0.22, yProsentti: 0.49, ankkuri: { x: 0.5, y: 1 },
     lukitseKerrokseen: '1.png', syvyysSuhde: 0.02 },
-  // { vainKohtaus: 'linna-eder-day', x: 4300, siirtymaX: 300, spritesheet: 'kuvat/horisontti/tuulivoimala-linna-day.png',
+  // { vainKohtaus: 'linna-eder-day', x: 3256, siirtymaX: 300, spritesheet: 'kuvat/horisontti/tuulivoimala-linna-day.png',
 //     kehysLeveys: 48, kehysKorkeus: 96, kehyksia: 12, fps: 4, aloitusEtenema: 0.4,
 //     korkeusProsentti: 0.30, yProsentti: 0.49, ankkuri: { x: 0.5, y: 1 },
 //     lukitseKerrokseen: '1.png', syvyysSuhde: 0.02 },
   // 4.11.2026 HORISONTTI2 (Jarno: elokuvamaiset kaukaiset hahmot, materiaalia/tee-horisontti2.py; vanha rivi kommentoitu yllä)
-  { vainKohtaus: 'linna-eder-day', x: 4300, siirtymaX: 330, spritesheet: 'kuvat/horisontti/antenni-linna-day.png',
+  { vainKohtaus: 'linna-eder-day', x: 3256, siirtymaX: 330, spritesheet: 'kuvat/horisontti/antenni-linna-day.png',
     kehysLeveys: 200, kehysKorkeus: 256, kehyksia: 16, fps: 0.6, pehmea: true,
     korkeusProsentti: 0.38, yProsentti: 0.51, ankkuri: { x: 0.5, y: 1 },
     lukitseKerrokseen: '1.png', syvyysSuhde: 0.02 },
-  // { vainKohtaus: 'linna-eder-day', x: 4300, siirtymaX: 430, spritesheet: 'kuvat/horisontti/tuulivoimala-linna-day.png',
+  // { vainKohtaus: 'linna-eder-day', x: 3256, siirtymaX: 430, spritesheet: 'kuvat/horisontti/tuulivoimala-linna-day.png',
 //     kehysLeveys: 48, kehysKorkeus: 96, kehyksia: 12, fps: 4, aloitusEtenema: 0.7,
 //     korkeusProsentti: 0.37, yProsentti: 0.51, ankkuri: { x: 0.5, y: 1 },
 //     lukitseKerrokseen: '1.png', syvyysSuhde: 0.02 },
@@ -861,23 +876,23 @@ const HAHMOKERROKSET = [
   // liitetty moottorin päähän. Koko pienennetty (22px/kehys lähdekuvassa,
   // korkeusProsentti puolitettu) - pysyy hienovaraisena taustayksityis-
   // kohtana, ei liian isona/huomiota vievänä.
-  { vainKohtaus: 'linna-eder-night', x: 5600, siirtymaX: 250, kuva: 'kuvat/horisontti/planeetta-yo.png',
+  { vainKohtaus: 'linna-eder-night', x: 4310, siirtymaX: 250, kuva: 'kuvat/horisontti/planeetta-yo.png',
     korkeusProsentti: 0.5, yProsentti: 0.58, ankkuri: { x: 0.5, y: 1 },
     lukitseKerrokseen: '1.png', syvyysSuhde: 0.02 },
   // TOINEN KUU PIMENNYKSESSÄ (4.11.2026, Jarno): pilkottaa planeetan takaa oikealta ylhäältä,
   // vain kapea sirppi valaistu (valo vasemmalta kuten planeetassa). Sama siirtymaX kuin planeetalla,
   // ankkuri x -0.33 siirtää kuun keskikohdan ~0.2 H planeetan keskeltä oikealle; syvyys planeetan takana.
-  { vainKohtaus: 'linna-eder-night', x: 5600, siirtymaX: 250, kuva: 'kuvat/horisontti/kuu2-yo.png', pehmea: true,
+  { vainKohtaus: 'linna-eder-night', x: 4310, siirtymaX: 250, kuva: 'kuvat/horisontti/kuu2-yo.png', pehmea: true,
     korkeusProsentti: 0.24, yProsentti: 0.26, ankkuri: { x: -0.33, y: 1 },
     lukitseKerrokseen: '1.png', syvyysSuhde: 0.015 },
-  { vainKohtaus: 'linna-eder-night', x: 5600, siirtymaX: -150, spritesheet: 'kuvat/horisontti/alus.png',
+  { vainKohtaus: 'linna-eder-night', x: 4310, siirtymaX: -150, spritesheet: 'kuvat/horisontti/alus.png',
     kehysLeveys: 73, kehysKorkeus: 22, kehyksia: 2, fps: 6,
     korkeusProsentti: 0.035, yProsentti: 0.30, ankkuri: { x: 0.5, y: 1 },
     lukitseKerrokseen: '1.png', syvyysSuhde: 0.03, omaLiike: -6 },
   // Vastasuuntaan liikkuva (Jarno 21.9.: "voisiko osa aluksista mennä
   // toiseen suuntaan?") - alus_r.png on alus.png peilattuna, nokka oikealle,
   // omaLiike POSITIIVINEN (liikesuunta täsmää taas nokan suuntaan).
-  { vainKohtaus: 'linna-eder-night', x: 5600, siirtymaX: 500, spritesheet: 'kuvat/horisontti/alus_r.png',
+  { vainKohtaus: 'linna-eder-night', x: 4310, siirtymaX: 500, spritesheet: 'kuvat/horisontti/alus_r.png',
     kehysLeveys: 73, kehysKorkeus: 22, kehyksia: 2, fps: 6, aloitusEtenema: 0.5,
     korkeusProsentti: 0.025, yProsentti: 0.40, ankkuri: { x: 0.5, y: 1 },
     lukitseKerrokseen: '1.png', syvyysSuhde: 0.03, omaLiike: 4 },
@@ -889,20 +904,20 @@ const HAHMOKERROKSET = [
   // torpedo), alus3(.png/_r.png) = enemy_circle (klassinen harmaa/oranssi
   // raketti, evät), alus4.png = enemy_zig_zag (tanninruskea/oranssi
   // tukevampi hävittäjä).
-  { vainKohtaus: 'linna-eder-night', x: 5600, siirtymaX: 150, spritesheet: 'kuvat/horisontti/alus2.png',
+  { vainKohtaus: 'linna-eder-night', x: 4310, siirtymaX: 150, spritesheet: 'kuvat/horisontti/alus2.png',
     kehysLeveys: 88, kehysKorkeus: 22, kehyksia: 2, fps: 5, aloitusEtenema: 0.25,
     korkeusProsentti: 0.022, yProsentti: 0.22, ankkuri: { x: 0.5, y: 1 },
     lukitseKerrokseen: '1.png', syvyysSuhde: 0.03, omaLiike: -5 },
-  { vainKohtaus: 'linna-eder-night', x: 5600, siirtymaX: 700, spritesheet: 'kuvat/horisontti/alus3_r.png',
+  { vainKohtaus: 'linna-eder-night', x: 4310, siirtymaX: 700, spritesheet: 'kuvat/horisontti/alus3_r.png',
     kehysLeveys: 55, kehysKorkeus: 22, kehyksia: 2, fps: 5, aloitusEtenema: 0.75,
     korkeusProsentti: 0.03, yProsentti: 0.48, ankkuri: { x: 0.5, y: 1 },
     lukitseKerrokseen: '1.png', syvyysSuhde: 0.03, omaLiike: 7 },
-  { vainKohtaus: 'linna-eder-night', x: 5600, siirtymaX: -400, spritesheet: 'kuvat/horisontti/alus4.png',
+  { vainKohtaus: 'linna-eder-night', x: 4310, siirtymaX: -400, spritesheet: 'kuvat/horisontti/alus4.png',
     kehysLeveys: 57, kehysKorkeus: 22, kehyksia: 2, fps: 5, aloitusEtenema: 0.1,
     korkeusProsentti: 0.028, yProsentti: 0.36, ankkuri: { x: 0.5, y: 1 },
     lukitseKerrokseen: '1.png', syvyysSuhde: 0.03, omaLiike: -3.5 },
   // // POIS 4.11.2026 (Jarno): "avaruushissi tuntuu vain viivalta, alukset olivat parempi"
-// { vainKohtaus: 'linna-eder-night', x: 5600, siirtymaX: -120, spritesheet: 'kuvat/horisontti/avaruushissi-yo.png',
+// { vainKohtaus: 'linna-eder-night', x: 4310, siirtymaX: -120, spritesheet: 'kuvat/horisontti/avaruushissi-yo.png',
 //     kehysLeveys: 48, kehysKorkeus: 512, kehyksia: 24, fps: 2, pehmea: true,
 //     korkeusProsentti: 0.62, yProsentti: 0.58, ankkuri: { x: 0.5, y: 1 },
 //     lukitseKerrokseen: '1.png', syvyysSuhde: 0.03 },
@@ -913,7 +928,7 @@ const HAHMOKERROKSET = [
   // assetpackin yksityiskohtainen ilma-alus (moottorin liekki animoituu), sävytetty kaupungin hämärään (savy).
   // Vanha: spritesheet 'kuvat/horisontti/zeppeliini-kaupunki.png', 128x48, korkeusProsentti 0.19.
   // TIETO = DATA = VALTA (x:7590, esitys-2d-valta.js) syöttää datan tähän alukseen.
-  { vainKohtaus: 'kaupunki-eder-tower-distance', x: 7600, siirtymaX: 200, spritesheet: 'Backrounds/assetpack/Bonus (enemies)/enemy_zig_zag-sheet.png',
+  { vainKohtaus: 'kaupunki-eder-tower-distance', x: 6310, siirtymaX: 200, spritesheet: 'Backrounds/assetpack/Bonus (enemies)/enemy_zig_zag-sheet.png',
     kehysLeveys: 362, kehysKorkeus: 214, kehyksia: 4, fps: 8, savy: 0xf0d8cc, valtaAlus: true,
     // KAUKANA TAIVAALLA kuten zeppeliini (Jarno 2.10.2026): pieni, tornin/Trump-kuvien takana (syvyysSuhde -0.05),
     // ilmaperspektiivi = vaalea sävy + osittainen läpinäkyvyys (taivas kuultaa läpi). yProsentti 0.42: otsikon alla.
@@ -922,12 +937,12 @@ const HAHMOKERROKSET = [
 
   // UFO-EMOALUS, kaupunki-eder-towers-yo (x:10590-10990, yö): leijuu
   // paikallaan (ei omaLiikettä), 1 px huojunta, valorivi kiertää hitaasti.
-  // { vainKohtaus: 'kaupunki-eder-towers-yo', x: 10800, siirtymaX: 420, spritesheet: 'kuvat/horisontti/ufo-yo.png',
+  // { vainKohtaus: 'kaupunki-eder-towers-yo', x: 9499, siirtymaX: 420, spritesheet: 'kuvat/horisontti/ufo-yo.png',
 //     kehysLeveys: 128, kehysKorkeus: 48, kehyksia: 16, fps: 8,
 //     korkeusProsentti: 0.19, yProsentti: 0.32, ankkuri: { x: 0.5, y: 1 },
 //     lukitseKerrokseen: '2-backround.png', syvyysSuhde: -0.083 },
   // 4.11.2026 HORISONTTI2 (Jarno: elokuvamaiset kaukaiset hahmot, materiaalia/tee-horisontti2.py; vanha rivi kommentoitu yllä)
-  { vainKohtaus: 'kaupunki-eder-towers-yo', x: 10800, siirtymaX: 420, spritesheet: 'kuvat/horisontti/torni-yo.png',
+  { vainKohtaus: 'kaupunki-eder-towers-yo', x: 9499, siirtymaX: 420, spritesheet: 'kuvat/horisontti/torni-yo.png',
     kehysLeveys: 120, kehysKorkeus: 320, kehyksia: 8, fps: 1, pehmea: true,
     korkeusProsentti: 0.55, yProsentti: 0.78, ankkuri: { x: 0.5, y: 1 },
     lukitseKerrokseen: '2-backround.png', syvyysSuhde: -0.083 },
@@ -968,14 +983,14 @@ const HAHMOKERROKSET = [
   // Tampella-tehdassiluetti, pari x:11417 "Sähkömoottori-paradoksi" (elossa Pohjassa;
   // taiteilijaversiossa oli kommentoitu - kommentoi pois jos poistat pysähdyksen).
   {
-    x: 11417,
+    x: 9782,
     spritesheet: 'assets/2d/sprites/tampella.png',
     kehysLeveys: 772, kehysKorkeus: 433, kehyksia: 8, fps: 0.2,
     korkeusProsentti: 0.38,
     yProsentti: 0.96,
     scrollFactor: 0.50,
     syvyysSuhde: 0.45,
-    vainPysahdys: 11417,
+    vainPysahdys: 9782,
   },
 
   // FELLOWSHIP-KÄVELY (3.9.2026, Jarno x:7890 "Palantir · Mithril · Lembas
@@ -1011,7 +1026,7 @@ const HAHMOKERROKSET = [
   // "place it little bit on right, so fox is not over it") - ruutuun
   // sidottu sijainti, kettu EI koskaan osu päälle riippumatta maailman-
   // sijainnista.
-  { x: 4141, spritesheet: 'assets/2d/sprites/mickey-magic.png', kiintea: true, kehysLeveys: 511, kehysKorkeus: 491, kehyksia: 12, fps: 12, puoli: 'oikea', pysty: 'ala', korkeusProsentti: 0.5 },
+  { x: 3150, spritesheet: 'assets/2d/sprites/mickey-magic.png', kiintea: true, kehysLeveys: 511, kehysKorkeus: 491, kehyksia: 12, fps: 12, puoli: 'oikea', pysty: 'ala', korkeusProsentti: 0.5 },
 
   // "DOOM SCROLLING" -DEMONI (7.9.2026, x:8350 "Doom scrolling" - sanaleikki:
   // Doom-peli/demoni + doom scrolling. Jarno toimitti valmiin 5-kehyksisen
@@ -1025,7 +1040,7 @@ const HAHMOKERROKSET = [
   // puolella, ei osu tekstin päälle. fps hidas (6) - levoton mutta ei
   // hälyttävän nopea kiemurtelu, sopii "pysähdy vieressä"-tunnelmaan.
   // KORVATTU 3.10.2026 esitys-2d-doom.js:llä (iso puhelin + demon-only.png):
-  // { x: 8350, spritesheet: 'assets/2d/sprites/demon-phone.png', kiintea: true, kehysLeveys: 128, kehysKorkeus: 55, kehyksia: 5, fps: 6, puoli: 'oikea', pysty: 'ala', korkeusProsentti: 0.22 },
+  // { x: 7060, spritesheet: 'assets/2d/sprites/demon-phone.png', kiintea: true, kehysLeveys: 128, kehysKorkeus: 55, kehyksia: 5, fps: 6, puoli: 'oikea', pysty: 'ala', korkeusProsentti: 0.22 },
 
   // "LUKUPOIKA" (6.9.2026, x:10470, Kanelin lukivaikeus-sitaatti "Tekoäly
   // poistaa esteitä ja tuo minut samalle tasolle muiden kanssa." - ks.
@@ -1043,7 +1058,7 @@ const HAHMOKERROKSET = [
   // (ks. esitys-data.js) - kuvitus vastakkaisella puolella tekstiä, sama
   // käytäntö kuin muuallakin. fps:4 (hidas, rauhallinen "lukee, kääntää
   // silloin tällöin sivua" -silmukka, ei nopea animaatio).
-  { x: 10470, spritesheet: 'assets/2d/sprites/lukupoika.png', kiintea: true, kehysLeveys: 260, kehysKorkeus: 363, kehyksia: 8, fps: 4, puoli: 'vasen', pysty: 'ala', korkeusProsentti: 0.42 },
+  { x: 8010, /* Puuro 7.12.2026: Kaneli 10470 -> 9300 */ spritesheet: 'assets/2d/sprites/lukupoika.png', kiintea: true, kehysLeveys: 260, kehysKorkeus: 363, kehyksia: 8, fps: 4, puoli: 'vasen', pysty: 'ala', korkeusProsentti: 0.42 },
 
   // TURTLE + BUNNY vertailu-kuvitus (4.9.2026, x:12840 "Hidas ihminen / Nopea
   // kone" -vertailu, ks. esitys-data.js:n vertailu-kentän kommentti). Jarno:
@@ -1061,8 +1076,8 @@ const HAHMOKERROKSET = [
   // 32x32/kehys), ei vaadi leikkausta - "32PixelBunny"-paketti, EI license/
   // README-tiedostoa kansiossa, lähdettä/lisenssiä ei voitu vahvistaa (sama
   // tilanne kuin Fellowship-paketilla, ks. sen attribuutio-kommentti).
-  { x: 12840, spritesheet: 'assets/2d/sprites/turtle-walk.png', kiintea: true, kehysLeveys: 32, kehysKorkeus: 32, kehyksia: 4, fps: 4, korkeusProsentti: 0.3, kohdistusX: 0.06, kohdistusY: 0.932, paikallinenX: 0, paikallinenY: 29/32 },   // 8.10.2026: jalat oppaan maatasolle (H*0.905), kuvan tyhjä alaosa huomioitu
-  { x: 12840, spritesheet: 'assets/2d/sprites/32PixelBunny/PNG/BunnyRun-Sheet.png', kiintea: true, kehysLeveys: 32, kehysKorkeus: 32, kehyksia: 5, fps: 8, korkeusProsentti: 0.3, kohdistusX: 0.94, kohdistusY: 0.948, paikallinenX: 1, paikallinenY: 27/32 },   // 8.10.2026: jalat oppaan maatasolle
+  { x: 10779, spritesheet: 'assets/2d/sprites/turtle-walk.png', kiintea: true, kehysLeveys: 32, kehysKorkeus: 32, kehyksia: 4, fps: 4, korkeusProsentti: 0.3, kohdistusX: 0.06, kohdistusY: 0.932, paikallinenX: 0, paikallinenY: 29/32 },   // 8.10.2026: jalat oppaan maatasolle (H*0.905), kuvan tyhjä alaosa huomioitu
+  { x: 10779, spritesheet: 'assets/2d/sprites/32PixelBunny/PNG/BunnyRun-Sheet.png', kiintea: true, kehysLeveys: 32, kehysKorkeus: 32, kehyksia: 5, fps: 8, korkeusProsentti: 0.3, kohdistusX: 0.94, kohdistusY: 0.948, paikallinenX: 1, paikallinenY: 27/32 },   // 8.10.2026: jalat oppaan maatasolle
 
   // JARNO SAAPUU LOPPUKIITOKSEEN (4.9.2026, x:13890 "Kiitos!" -pysähdys).
   // Jarno teki itse 9 kehystä omasta pikselihahmostaan (assets/2d/sprites/
@@ -1080,7 +1095,7 @@ const HAHMOKERROKSET = [
   // as fox"). Kävelysykli on jo valmiiksi VASEMMALLE kääntynyt (kävelee siis
   // oikealta kohti keskustaa/kettua, ei tarvitse peilausta).
   {
-    x: 13890,
+    x: 11480,
     saapuu: {
       kavely: 'assets/2d/sprites/jarno/jarno-walk.png', kavelyKehyksia: 4,
       heilutus: 'assets/2d/sprites/jarno/jarno-wave.png', heilutusKehyksia: 5,
@@ -1096,7 +1111,7 @@ const HAHMOKERROKSET = [
   // aaniraita (6.9.2026) - Neil Lawrence, "olemme rakentaneet tietokoneita,
   // jotka tekevät virheitä..." ääneen luettuna, pptx-dia 60. Pelkkä
   // ääniraita, ei omaa kuvaa/videota.
-  { x: 6240, aaniraita: 'Sounds/neillawrence.mp3' },
+  { x: 4950, aaniraita: 'Sounds/neillawrence.mp3' },
 
   // SININEN TULI TORNIN HUIPULLA - KOLMAS VERSIO 6.9.2026. Kaksi aiempaa
   // yritystä hylätty: (1) maisemaan ankkuroitu liekki + lukitseKerrokseen
@@ -1143,7 +1158,7 @@ const HAHMOKERROKSET = [
   // (0.39/1.11) koska vaakaoffsetin pikselimäärä riippuu scrollFactorista
   // (ks. laskeParallaksiX():n kaava).
   {
-    x: 6390,
+    x: 5100,
     kuva: 'kuvat/towerfire.png', pehmea: true,
     ankkuri: { x: 0.5, y: 1 }, // pohja (maasto) osuu "maanpintaan"
     yProsentti: 0.97,
@@ -1156,7 +1171,7 @@ const HAHMOKERROKSET = [
   // kommentti yllä) antennin mitattua paikkaa (0.464 vs. kuvan keskikohta
   // 0.5) vastaavaksi.
   {
-    x: 6390,
+    x: 5100,
     spritesheet: 'assets/2d/sprites/Pixel fire asset pack v1.2/Pixel Fire Asset Pack Colored/fire asset blue/Group 6 - 4/Group 6 - 4.png',
     kehysLeveys: 32, kehysKorkeus: 48, kehyksia: 8, fps: 10,
     ankkuri: { x: 0.5, y: 1 }, // liekin OMA jalka osuu antennin kärkeen
@@ -1172,7 +1187,7 @@ const HAHMOKERROKSET = [
   // lukitseKerrokseen kuin liekillä (liikkuu ja näkyy identtisesti sen
   // kanssa) - vain yProsentti eri (korkeammalla, "liekin päällä").
   {
-    x: 6390,
+    x: 5100,
     spritesheet: 'assets/2d/sprites/Pixel fire asset pack v1.2/Pixel Fire Asset Pack Colored/fire asset smoke/Smoke Light - 1/Smoke Light - 1.png',
     kehysLeveys: 64, kehysKorkeus: 128, kehyksia: 8, fps: 8,
     ankkuri: { x: 0.5, y: 1 },
@@ -1206,14 +1221,14 @@ const HAHMOKERROKSET = [
   // puoli/pysty:'keski' = "center, center", näkyy VAIN tällä yhdellä
   // pysähdyksellä.
   // 6.10.2026: video korvattu koodilla piirretyillä aivoilla (aivot:true, esitys-2d-aivot.js)
-  //{ x: 9840, video: 'assets/2d/video/brains3.webm', kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5, loop: false, aani: true },
+  //{ x: 8550, video: 'assets/2d/video/brains3.webm', kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5, loop: false, aani: true },
 
   // ==========================================================================
   // ZALARIS-MODUULI (media): HR-yleisön kuvat + piilotetut asiakasyritysten
   // esineet + näyteikkuna. KAIKKI kommentoituna - avaa tarvittaessa. Kuvat
   // ovat kuvat/-kansiossa (kuvat/piilotetut/*.png mukana Pohjassa).
   // ==========================================================================
-  // { x: 11100, kuva: 'kuvat/aikirjakansi.png', kiintea: true, puoli: 'vasen', pysty: 'keski', korkeusProsentti: 0.7 }, // Zalaris: kirjankansi x:11100 (Pohjassa sama kuva elää x:11400:ssa)
+  // { x: 9637, kuva: 'kuvat/aikirjakansi.png', kiintea: true, puoli: 'vasen', pysty: 'keski', korkeusProsentti: 0.7 }, // Zalaris: kirjankansi x:11100 (Pohjassa sama kuva elää x:11400:ssa)
   // // ==========================================================================
   // // PIILOTETUT ESINEET - asiakasyritysten tuotteet OSANA MAISEMAA
   // // (8.9.2026, Jarno: "add hidden items to background, on positive slides...
@@ -1304,23 +1319,23 @@ const HAHMOKERROKSET = [
   // // SPRITESHEET, 8 kehystä, hidas fps - rauhallinen pulssi, ei vilkkuva
   // // huomiomagneetti. Teksti vasemmalla -> monitori oikealla, maan tasolla
   // // puiden seassa.
-  // { x: 3040, spritesheet: 'kuvat/piilotetut/siemens-monitori.png',
+  // { x: 2290, spritesheet: 'kuvat/piilotetut/siemens-monitori.png',
   //   kehysLeveys: 26, kehysKorkeus: 22, kehyksia: 8, fps: 6,
   //   lukitseKerrokseen: 'Layer_0003_6.png', syvyysSuhde: 0.611,
-  //   yProsentti: 0.80, korkeusProsentti: 0.075, vainPysahdys: 2940 },
+  //   yProsentti: 0.80, korkeusProsentti: 0.075, vainPysahdys: 2190 },
 
   // // STORA ENSO - pahvilaatikko. TÄMÄ pysähdys on erikoistapaus: sillä on
   // // kupla:true eli keskitetty kuplaefekti (ks. esitys-data.js x:8940), joten
   // // laatikko on työnnetty selvästi vasemmalle JA matalalle maan tasoon,
   // // pois kuplan tieltä.
-  // { x: 8844, kuva: 'kuvat/piilotetut/storaenso-laatikko.png',
+  // { x: 7554, kuva: 'kuvat/piilotetut/storaenso-laatikko.png',
   //   lukitseKerrokseen: '7-middleground.png', syvyysSuhde: 0.722,
-  //   yProsentti: 0.93, korkeusProsentti: 0.062, vainPysahdys: 8940 },
+  //   yProsentti: 0.93, korkeusProsentti: 0.062, vainPysahdys: 7650 },
 
   // // DNA - puhelin. Teksti oikealla -> puhelin vasemmalla, katutasossa.
-  // { x: 10405, kuva: 'kuvat/piilotetut/dna-puhelin.png',
+  // { x: 9115, kuva: 'kuvat/piilotetut/dna-puhelin.png',
   //   lukitseKerrokseen: '10-background.png', syvyysSuhde: 0.833,
-  //   yProsentti: 0.90, korkeusProsentti: 0.07, vainPysahdys: 10470 },
+  //   yProsentti: 0.90, korkeusProsentti: 0.07, vainPysahdys: 9180 },
 
   // // UPM - tukkipino. UPM on listan tuorein asiakas, joten tämä on tietoisesti
   // // yksi selkeimmin luettavista: hieman muita isompi ja lukittu katukerrokseen
@@ -1329,9 +1344,9 @@ const HAHMOKERROKSET = [
   // // kysyi "What is UPM paper ream? What it represents?", eli esine ei
   // // kertonut mitään. Vaihdettu tukkipinoon (Jarnon valinta), ks.
   // // materiaalia/tee-piilotetut-esineet.py:n kommentti.
-  // { x: 11336, kuva: 'kuvat/piilotetut/upm-tukkipino.png',
+  // { x: 9745, kuva: 'kuvat/piilotetut/upm-tukkipino.png',
   //   lukitseKerrokseen: '7-foreground-lane.png', syvyysSuhde: 0.5625,
-  //   yProsentti: 0.92, korkeusProsentti: 0.075, vainPysahdys: 11415 },
+  //   yProsentti: 0.92, korkeusProsentti: 0.075, vainPysahdys: 9781 },
 
   // // ERICSSON - linkkimasto. Masto kuuluu kaupungin taivaanrantaan, ei
   // // katutasoon. Teksti vasemmalla -> masto oikealla.
@@ -1352,33 +1367,33 @@ const HAHMOKERROKSET = [
   // // lukitseKerrokseen vaihdettu samaan rakennuskerrokseen jonka tasossa
   // // masto nyt seisoo. korkeusProsentti 0.17 -> 0.22 ja yProsentti 0.72 ->
   // // 0.82: jalusta alemmas etualan taakse, huippu selvästi kattojen yli.
-  // { x: 11608, kuva: 'kuvat/piilotetut/ericsson-masto.png',
+  // { x: 9869, kuva: 'kuvat/piilotetut/ericsson-masto.png',
   //   lukitseKerrokseen: '5-middleground-buildings.png', syvyysSuhde: 0.4375,
-  //   yProsentti: 0.82, korkeusProsentti: 0.22, vainPysahdys: 11485 },
+  //   yProsentti: 0.82, korkeusProsentti: 0.22, vainPysahdys: 9813 },
 
   // // METSÄ GROUP - pehmopaperirulla. Sama kohtaus kuin UPM/Ericsson mutta eri
   // // pysähdys, joten nämä kolme eivät ole koskaan yhtä aikaa näkyvissä
   // // (vainPysahdys). Teksti oikealla -> rulla vasemmalla.
-  // { x: 11427, kuva: 'kuvat/piilotetut/metsa-paperirulla.png',
+  // { x: 9786, kuva: 'kuvat/piilotetut/metsa-paperirulla.png',
   //   lukitseKerrokseen: '9-foreground-lane.png', syvyysSuhde: 0.8125,
-  //   yProsentti: 0.94, korkeusProsentti: 0.062, vainPysahdys: 11490 },
+  //   yProsentti: 0.94, korkeusProsentti: 0.062, vainPysahdys: 9815 },
 
   // // DANSKE BANK - klassinen pankkirakennus kukkulan rinteessä. Teksti
   // // oikealla -> rakennus vasemmalla.
-  // { x: 12312, kuva: 'kuvat/piilotetut/danske-pankki.png',
+  // { x: 10312, kuva: 'kuvat/piilotetut/danske-pankki.png',
   //   lukitseKerrokseen: 'Hills Layer 04.png', syvyysSuhde: 0.5,
-  //   yProsentti: 0.80, korkeusProsentti: 0.13, vainPysahdys: 12390 },
+  //   yProsentti: 0.80, korkeusProsentti: 0.13, vainPysahdys: 10390 },
 
   // // GIGANTTI - televisio. Teksti oikealla -> tv vasemmalla, rinteessä.
-  // { x: 12937, kuva: 'kuvat/piilotetut/gigantti-tv.png',
+  // { x: 10837, kuva: 'kuvat/piilotetut/gigantti-tv.png',
   //   lukitseKerrokseen: 'Hills Layer 05.png', syvyysSuhde: 0.7,
-  //   yProsentti: 0.90, korkeusProsentti: 0.07, vainPysahdys: 12990 },
+  //   yProsentti: 0.90, korkeusProsentti: 0.07, vainPysahdys: 10868 },
 
   // // SANTANDER - pankkikortti. Tämän pysähdyksen teksti on KESKELLÄ
   // // (puoli:'keski'), joten kortti menee reilusti oikealle ja alas.
-  // { x: 13354, kuva: 'kuvat/piilotetut/santander-kortti.png',
+  // { x: 11084, kuva: 'kuvat/piilotetut/santander-kortti.png',
   //   lukitseKerrokseen: 'Hills Layer 05.png', syvyysSuhde: 0.7,
-  //   yProsentti: 0.93, korkeusProsentti: 0.05, vainPysahdys: 13290 },
+  //   yProsentti: 0.93, korkeusProsentti: 0.05, vainPysahdys: 11046 },
 
   // // ==========================================================================
   // // NÄYTEIKKUNA (x:13800, 8.9.2026, Jarno: "add all of those to as showcase...
@@ -1405,7 +1420,7 @@ const HAHMOKERROKSET = [
   // // (matalat ylös, korkeat alas; kummallakin rivillä esitysjärjestys
   // // vasemmalta oikealle). SPRITESHEET siksi, että Siemensin monitorin
   // // EKG-käyrä jatkaa sykkimistään myös näyteikkunassa.
-  // { x: 13800, spritesheet: 'kuvat/piilotetut/nayteikkuna.png',
+  // { x: 11390, spritesheet: 'kuvat/piilotetut/nayteikkuna.png',
   //   kehysLeveys: 187, kehysKorkeus: 98, kehyksia: 8, fps: 6,
   //   kiintea: true, puoli: 'keski', pysty: 'keski',
   //   korkeusProsentti: 0.45 },
@@ -1422,7 +1437,7 @@ const HAHMOKERROKSET = [
   // "shows only on this place") - EI ekaFrame/viimeinenFrame, niitä käyttää
   // vain maailmaan-ankkuroitu ei-kiintea-video (ks. god-transparent yllä).
   // puoli:'vasen' - vastakkainen puoli kuin tekstin oma puoli:'oikea'.
-  { x: 12390, video: 'assets/2d/video/katri.webm', kiintea: true, puoli: 'oikea', pysty: 'keski', korkeusProsentti: 0.75, loop: false, aani: true },
+  { x: 10390, video: 'assets/2d/video/katri.webm', kiintea: true, puoli: 'oikea', pysty: 'keski', korkeusProsentti: 0.75, loop: false, aani: true },
 ];
 
 // SAVU POISTETTU 1.9.2026 (Jarno: "SMOKE is bad, remove it and let's make it
@@ -1560,15 +1575,20 @@ const TAUSTAMUSIIKIT = [
 ];
 
 const YLITYSHAHMOT = [
+  // Puuro 7.12.2026: Tool Fairin T-800 jahtaa kettua ja tyttöä haku-sivulla (TF 24) -> maksetaan takaisin x:12110 "Sama kone. Uusi tehtävä."
+  { x: -600, /* TF 2400 - 3000 */ spritesheet: 'assets/2d/sprites/t800-walk.png', kehysLeveys: 283, kehysKorkeus: 504, kehyksia: 16, ankkuriX: 0.495, ankkuriY: 0.988, pehmea: true, fps: 10, kesto: 9, korkeusProsentti: 0.42, yProsentti: 0.94, suunta: 1, aloitusViive: 1.5, virtaa: true, jahtaa: { etaisyys: 0.25, nopeus: 340 },
+    siluetti: { vari: 0x2a3048 },
+    silma: { vari: 0xff2a1a, koko: 0.07, pisteet: [[0.452,0.048],[0.411,0.060],[0.372,0.075],[0.345,0.087],[0.355,0.079],[0.394,0.067],[0.450,0.056],[0.503,0.048],[0.563,0.048],[0.602,0.048],[0.615,0.048],[0.612,0.048],[0.598,0.048],[0.545,0.048],[0.483,0.052],[0.448,0.052]] },
+    askeleet: { ruudut: [0, 8], tarina: 0.004, vainEka: true, voimakkuus: 0.12 } },   // 18.10: hiljaisemmat askeleet (oli 0.35)
   // LENTÄVÄ VALAS (8.10.2026, Jarno: Homo Ludens -kohtaan "kuvitukseksi haluan
   // lentävän valaan"). whale.glb (Swim_Vertical, 16 kehystä) paistettu
   // test-glb-render.html:llä kulmasta 180/12 -> nenä oikealle.
   // Rokon basiliski (8.10.2026, Jarno: "isona tekstin takaa kävelevä, oikealta vasemmalle"):
   // assets/basilisk.glb -> basilisk-walk-left.png (16 x 489x237, nokka vasemmalle), x:1760.
-  { x: 1760, spritesheet: 'assets/2d/sprites/basilisk-walk-left.png', kehysLeveys: 489, kehysKorkeus: 237, kehyksia: 16, fps: 16, pehmea: true, maara: 1, virtaa: true, kesto: 11, korkeusProsentti: 0.42, yProsentti: 0.95, suunta: -1, kasvotSuuntaan: -1, aloitusViive: 0.6 },
-  { x: 13740, spritesheet: 'assets/2d/sprites/whale-swim.png', kehysLeveys: 489, kehysKorkeus: 179, kehyksia: 16, fps: 6, maara: 1, virtaa: true, kesto: 18, korkeusProsentti: 0.22, yProsentti: 0.5, suunta: 1, kasvotSuuntaan: 1 },   // 8.10: alemmas + isommaksi
+  { x: 1588, spritesheet: 'assets/2d/sprites/basilisk-walk-left.png', kehysLeveys: 489, kehysKorkeus: 237, kehyksia: 16, fps: 16, pehmea: true, maara: 1, virtaa: true, kesto: 11, korkeusProsentti: 0.42, yProsentti: 0.95, suunta: -1, kasvotSuuntaan: -1, aloitusViive: 0.6 },
+  { x: 11330, spritesheet: 'assets/2d/sprites/whale-swim.png', kehysLeveys: 489, kehysKorkeus: 179, kehyksia: 16, fps: 6, maara: 1, virtaa: true, kesto: 18, korkeusProsentti: 0.22, yProsentti: 0.5, suunta: 1, kasvotSuuntaan: 1 },   // 8.10: alemmas + isommaksi
   // 28.10.2026 (Jarno): TF:n loppusivu x:13950 - valas silmukassa (TF x:5300 -rivi)
-  { x: 13950, spritesheet: 'assets/2d/sprites/whale-swim.png', kehysLeveys: 489, kehysKorkeus: 179, kehyksia: 16, fps: 6, maara: 1, virtaa: true, kesto: 18, korkeusProsentti: 0.22, yProsentti: 0.5, suunta: 1, kasvotSuuntaan: 1 },
+  { x: 11540, spritesheet: 'assets/2d/sprites/whale-swim.png', kehysLeveys: 489, kehysKorkeus: 179, kehyksia: 16, fps: 6, maara: 1, virtaa: true, kesto: 18, korkeusProsentti: 0.22, yProsentti: 0.5, suunta: 1, kasvotSuuntaan: 1 },
 
   // Kävelee ruudun poikki heti Loki-pysähdyksen (x:1365) jälkeen, OMALLA
   // tyhjällä pysähdyksellään (x:1400, esitys-data.js) - Jarnon pyyntö
@@ -1608,7 +1628,7 @@ const YLITYSHAHMOT = [
   // lynx.glb (victory_mirosya, Sketchfab, CC BY 4.0) metarig|run paistettu test-glb-render.html:llä
   // (12 kehystä, sivuprofiili z-akselilta, pad 1.35). Kuva katsoo OIKEALLE (kasvotSuuntaan 1).
   // Tulee vasemmalta ketun takaa, kettu pakenee oikealle (nopeus 520 > ilveksen ~440 px/s), virtaa = toistuu.
-  { x: 4950, spritesheet: 'assets/2d/sprites/lynx-run.png', kehysLeveys: 451, kehysKorkeus: 380, kehyksia: 12, ankkuriX: 0.519, ankkuriY: 1.0, kasvotSuuntaan: 1, pehmea: true, fps: 16, kesto: 5, korkeusProsentti: 0.22, yProsentti: 0.94, suunta: 1, aloitusViive: 1.5, virtaa: true, jahtaa: { etaisyys: 0.25, nopeus: 520 } },
+  { x: 3690, spritesheet: 'assets/2d/sprites/lynx-run.png', kehysLeveys: 451, kehysKorkeus: 380, kehyksia: 12, ankkuriX: 0.519, ankkuriY: 1.0, kasvotSuuntaan: 1, pehmea: true, fps: 16, kesto: 5, korkeusProsentti: 0.22, yProsentti: 0.94, suunta: 1, aloitusViive: 1.5, virtaa: true, jahtaa: { etaisyys: 0.25, nopeus: 520 } },
   // { x: 1400, spritesheet: 'assets/2d/sprites/Mech-walk-200×150px-sprites.png', kehysLeveys: 200, kehysKorkeus: 150, kehyksia: 8, ankkuriX: 0.505, ankkuriY: 0.953, kasvotSuuntaan: 1, fps: 10, kesto: 6, korkeusProsentti: 0.35, yProsentti: 0.94, suunta: -1, virtaa: true }, // virtaa:true (Zalaris 9.9.2026: Mech kiertää uudelleen ja uudelleen, ei vain kerran)
 
   // NERA-VIRTA (3.9.2026, Jarno x:6990 Pravda-propaganda-pysähdys: "there
@@ -1643,7 +1663,7 @@ const YLITYSHAHMOT = [
   // maara 6->3 (3.9.2026, Jarno "there is maybe too many of them, can you
   // half of them? Too much action in screen").
   // pois x:6990:stä 2.10.2026 (propaganda-robotit tilalla, esitys-2d-propaganda.js) - juoksija käytettävissä muualla
-  // { x: 6990, spritesheet: 'assets/2d/sprites/nera-run.png', kehysLeveys: 50, kehysKorkeus: 50, kehyksia: 8, fps: 8, maara: 3, virtaa: true, kesto: 9, korkeusProsentti: 0.15, yProsentti: 0.94, suunta: 1, kasvotSuuntaan: 1, syvyys: 8.5 },
+  // { x: 5700, spritesheet: 'assets/2d/sprites/nera-run.png', kehysLeveys: 50, kehysKorkeus: 50, kehyksia: 8, fps: 8, maara: 3, virtaa: true, kesto: 9, korkeusProsentti: 0.15, yProsentti: 0.94, suunta: 1, kasvotSuuntaan: 1, syvyys: 8.5 },
 
   // LENTÄVÄ ALUS - TESTI (3.9.2026, Jarno "I would like to add also some
   // flying elements, maybe moon backage rockets on sky"). ship-fly.png =
@@ -1661,7 +1681,7 @@ const YLITYSHAHMOT = [
   // maara 3->1, korkeusProsentti 0.09->0.045 (3.9.2026, Jarno "Just one
   // rocket at time, maybe smaller, like far distance") - yksi kerrallaan,
   // puolet aiemmasta koosta, lukee kauempana taivaalla.
-  { x: 6990, spritesheet: 'assets/2d/sprites/ship-fly.png', kehysLeveys: 350, kehysKorkeus: 150, kehyksia: 7, fps: 6, maara: 1, virtaa: true, kesto: 14, korkeusProsentti: 0.045, yProsentti: 0.2, suunta: -1, kasvotSuuntaan: 1 },
+  { x: 5700, spritesheet: 'assets/2d/sprites/ship-fly.png', kehysLeveys: 350, kehysKorkeus: 150, kehyksia: 7, fps: 6, maara: 1, virtaa: true, kesto: 14, korkeusProsentti: 0.045, yProsentti: 0.2, suunta: -1, kasvotSuuntaan: 1 },
 
   // FELLOWSHIP-KÄVELY (3.9.2026, Jarno x:7890, ks. HAHMOKERROKSET-taulukon
   // yläpuolen kommentti tässä tiedostossa) - "What they can do? Walk in
@@ -1695,11 +1715,11 @@ const YLITYSHAHMOT = [
   // slower, or even slower" - myös jalkasykli hidastettu VASTAAVASTI ettei
   // askel näytä "sipsuttelulta" kun eteneminen on paljon hitaampaa mutta
   // jalat liikkuisivat yhtä tiheään).
-  { x: 7890, spritesheet: 'assets/2d/sprites/frodo-walk-left.png', kehysLeveys: 64, kehysKorkeus: 64, kehyksia: 9, fps: 4, virtaa: true, kesto: 53, korkeusProsentti: 0.14, yProsentti: 0.90, ankkuriX: 0.5, ankkuriY: 0.969, suunta: -1, kasvotSuuntaan: -1, syvyys: 7.5, jatkuu: [7895], aloitusViive: 0 },
-  { x: 7890, spritesheet: 'assets/2d/sprites/sam-walk-left.png', kehysLeveys: 64, kehysKorkeus: 64, kehyksia: 9, fps: 4, virtaa: true, kesto: 55, korkeusProsentti: 0.145, yProsentti: 0.915, ankkuriX: 0.5, ankkuriY: 0.969, suunta: -1, kasvotSuuntaan: -1, syvyys: 7.5, jatkuu: [7895], aloitusViive: 3 },
-  { x: 7890, spritesheet: 'assets/2d/sprites/merry-walk-left.png', kehysLeveys: 64, kehysKorkeus: 64, kehyksia: 9, fps: 4, virtaa: true, kesto: 51, korkeusProsentti: 0.13, yProsentti: 0.94, ankkuriX: 0.5, ankkuriY: 0.969, suunta: -1, kasvotSuuntaan: -1, syvyys: 7.5, jatkuu: [7895], aloitusViive: 6 },
-  { x: 7890, spritesheet: 'assets/2d/sprites/pippin-walk-left.png', kehysLeveys: 64, kehysKorkeus: 64, kehyksia: 9, fps: 4, virtaa: true, kesto: 54, korkeusProsentti: 0.13, yProsentti: 0.925, ankkuriX: 0.5, ankkuriY: 0.969, suunta: -1, kasvotSuuntaan: -1, syvyys: 7.5, jatkuu: [7895], aloitusViive: 9 },
-  { x: 7890, spritesheet: 'assets/2d/sprites/legolas-walk-left.png', kehysLeveys: 64, kehysKorkeus: 64, kehyksia: 9, fps: 4, virtaa: true, kesto: 50, korkeusProsentti: 0.15, yProsentti: 0.905, ankkuriX: 0.5, ankkuriY: 0.969, suunta: -1, kasvotSuuntaan: -1, syvyys: 7.5, jatkuu: [7895], aloitusViive: 12 },
+  { x: 6600, spritesheet: 'assets/2d/sprites/frodo-walk-left.png', kehysLeveys: 64, kehysKorkeus: 64, kehyksia: 9, fps: 4, virtaa: true, kesto: 53, korkeusProsentti: 0.14, yProsentti: 0.90, ankkuriX: 0.5, ankkuriY: 0.969, suunta: -1, kasvotSuuntaan: -1, syvyys: 7.5, jatkuu: [6605], aloitusViive: 0 },
+  { x: 6600, spritesheet: 'assets/2d/sprites/sam-walk-left.png', kehysLeveys: 64, kehysKorkeus: 64, kehyksia: 9, fps: 4, virtaa: true, kesto: 55, korkeusProsentti: 0.145, yProsentti: 0.915, ankkuriX: 0.5, ankkuriY: 0.969, suunta: -1, kasvotSuuntaan: -1, syvyys: 7.5, jatkuu: [6605], aloitusViive: 3 },
+  { x: 6600, spritesheet: 'assets/2d/sprites/merry-walk-left.png', kehysLeveys: 64, kehysKorkeus: 64, kehyksia: 9, fps: 4, virtaa: true, kesto: 51, korkeusProsentti: 0.13, yProsentti: 0.94, ankkuriX: 0.5, ankkuriY: 0.969, suunta: -1, kasvotSuuntaan: -1, syvyys: 7.5, jatkuu: [6605], aloitusViive: 6 },
+  { x: 6600, spritesheet: 'assets/2d/sprites/pippin-walk-left.png', kehysLeveys: 64, kehysKorkeus: 64, kehyksia: 9, fps: 4, virtaa: true, kesto: 54, korkeusProsentti: 0.13, yProsentti: 0.925, ankkuriX: 0.5, ankkuriY: 0.969, suunta: -1, kasvotSuuntaan: -1, syvyys: 7.5, jatkuu: [6605], aloitusViive: 9 },
+  { x: 6600, spritesheet: 'assets/2d/sprites/legolas-walk-left.png', kehysLeveys: 64, kehysKorkeus: 64, kehyksia: 9, fps: 4, virtaa: true, kesto: 50, korkeusProsentti: 0.15, yProsentti: 0.905, ankkuriX: 0.5, ankkuriY: 0.969, suunta: -1, kasvotSuuntaan: -1, syvyys: 7.5, jatkuu: [6605], aloitusViive: 12 },
 
   // ARAGORN/BOROMIR/GANDALF (3.9.2026, Jarno "add, others too, they are
   // bigger in LOTR also because hobbits are smaller") - isompi sheet-koko
@@ -1711,10 +1731,10 @@ const YLITYSHAHMOT = [
   // animaatio - sopii itse asiassa teemaan). korkeusProsentti isompi kuin
   // hobiteilla (0.19-0.20 vs. 0.13-0.15) - aikuiset ihmiset/velhot ovat
   // selvästi pidempiä kuin hobitit kirjassa/elokuvissa.
-  { x: 7890, spritesheet: 'assets/2d/sprites/aragorn-walk-left.png', kehysLeveys: 64, kehysKorkeus: 64, kehyksia: 9, fps: 4, virtaa: true, kesto: 52, korkeusProsentti: 0.20, yProsentti: 0.895, ankkuriX: 0.5, ankkuriY: 0.969, suunta: -1, kasvotSuuntaan: -1, syvyys: 7.5, jatkuu: [7895], aloitusViive: 15 },
-  { x: 7890, spritesheet: 'assets/2d/sprites/boromir-walk-left.png', kehysLeveys: 64, kehysKorkeus: 64, kehyksia: 9, fps: 4, virtaa: true, kesto: 56, korkeusProsentti: 0.195, yProsentti: 0.91, ankkuriX: 0.5, ankkuriY: 0.969, suunta: -1, kasvotSuuntaan: -1, syvyys: 7.5, jatkuu: [7895], aloitusViive: 18 },
-  { x: 7890, spritesheet: 'assets/2d/sprites/gandalf-the-grey-walk-left.png', kehysLeveys: 64, kehysKorkeus: 64, kehyksia: 9, fps: 4, virtaa: true, kesto: 49, korkeusProsentti: 0.19, yProsentti: 0.93, ankkuriX: 0.5, ankkuriY: 0.969, suunta: -1, kasvotSuuntaan: -1, syvyys: 7.5, jatkuu: [7895], aloitusViive: 21 },
-  { x: 7890, spritesheet: 'assets/2d/sprites/gandalf-the-white-walk-left.png', kehysLeveys: 64, kehysKorkeus: 64, kehyksia: 9, fps: 4, virtaa: true, kesto: 57.5, korkeusProsentti: 0.19, yProsentti: 0.945, ankkuriX: 0.5, ankkuriY: 0.969, suunta: -1, kasvotSuuntaan: -1, syvyys: 7.5, jatkuu: [7895], aloitusViive: 24 },
+  { x: 6600, spritesheet: 'assets/2d/sprites/aragorn-walk-left.png', kehysLeveys: 64, kehysKorkeus: 64, kehyksia: 9, fps: 4, virtaa: true, kesto: 52, korkeusProsentti: 0.20, yProsentti: 0.895, ankkuriX: 0.5, ankkuriY: 0.969, suunta: -1, kasvotSuuntaan: -1, syvyys: 7.5, jatkuu: [6605], aloitusViive: 15 },
+  { x: 6600, spritesheet: 'assets/2d/sprites/boromir-walk-left.png', kehysLeveys: 64, kehysKorkeus: 64, kehyksia: 9, fps: 4, virtaa: true, kesto: 56, korkeusProsentti: 0.195, yProsentti: 0.91, ankkuriX: 0.5, ankkuriY: 0.969, suunta: -1, kasvotSuuntaan: -1, syvyys: 7.5, jatkuu: [6605], aloitusViive: 18 },
+  { x: 6600, spritesheet: 'assets/2d/sprites/gandalf-the-grey-walk-left.png', kehysLeveys: 64, kehysKorkeus: 64, kehyksia: 9, fps: 4, virtaa: true, kesto: 49, korkeusProsentti: 0.19, yProsentti: 0.93, ankkuriX: 0.5, ankkuriY: 0.969, suunta: -1, kasvotSuuntaan: -1, syvyys: 7.5, jatkuu: [6605], aloitusViive: 21 },
+  { x: 6600, spritesheet: 'assets/2d/sprites/gandalf-the-white-walk-left.png', kehysLeveys: 64, kehysKorkeus: 64, kehyksia: 9, fps: 4, virtaa: true, kesto: 57.5, korkeusProsentti: 0.19, yProsentti: 0.945, ankkuriX: 0.5, ankkuriY: 0.969, suunta: -1, kasvotSuuntaan: -1, syvyys: 7.5, jatkuu: [6605], aloitusViive: 24 },
 
   // RAKETTI LENTÄÄ KUPLAN OHI (4.9.2026, Jarno x:8940 "Algoritmit luovat
   // myös turvaa": ensin "rocket... comes to shoot the bubble, and pass by",
@@ -1734,5 +1754,5 @@ const YLITYSHAHMOT = [
   // Jarno kuvasi. SAMA ship-fly.png kuin x:6990:n taivas-virrassa, EI
   // virtaa:true (kertaluontoinen ohilento, ei jatkuva virta).
   // KORVATTU 3.10.2026 esitys-2d-kilpi.js:llä (alus ampuu, ammukset kimpoavat kilvestä):
-  // { x: 8940, spritesheet: 'assets/2d/sprites/ship-fly.png', kehysLeveys: 350, kehysKorkeus: 150, kehyksia: 7, fps: 6, kesto: 6, korkeusProsentti: 0.07, yProsentti: 0.46, suunta: 1, kasvotSuuntaan: 1, aloitusViive: 2 },
+  // { x: 7650, spritesheet: 'assets/2d/sprites/ship-fly.png', kehysLeveys: 350, kehysKorkeus: 150, kehyksia: 7, fps: 6, kesto: 6, korkeusProsentti: 0.07, yProsentti: 0.46, suunta: 1, kasvotSuuntaan: 1, aloitusViive: 2 },
 ];

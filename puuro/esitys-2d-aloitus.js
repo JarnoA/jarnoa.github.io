@@ -42,8 +42,8 @@ el.innerHTML = '<div class="otsikko">Nuoruus tekoälypuurossa · Jarno Alastalo<
   + 'Selaimen palkkeja ei saa näkyä.</div>'
   + '<button type="button" id="aloitusNappi">⛶&nbsp; Koko näyttö</button>'
   + '<div class="ohje"><b>2.</b> Älä klikkaa hiirellä tämän jälkeen muualle, muuten klikkeri ei toimi.<br>'
-  + '<b>3.</b> Seuraavaksi tulee oppaan valinta: klikkaa yhtä hahmoa (tai paina 1–4).<br>'
-  + '<b>Testiversio:</b> sivuilla on ääntä ja animaatiota. Tarkista, että ääni kuuluu salin kaiuttimista.</div>';
+  + '<b>3.</b> Esitys etenee klikkerillä tai nuolinäppäimillä.<br>'   // PUURO 7.12.2026: ei oppaan valintaa (opas = pupu)
+  + 'Sivuilla on ääntä ja animaatiota. Tarkista, että ääni kuuluu salin kaiuttimista.</div>';
 
 // PUURO 23.11.2026 (Jarno): latausmittari. Lukee esitys-2d.html:n preload()-vaiheen
 // window.__lataus-arvon (Phaserin taustat, hahmot, kuvat) ja odottaa lisäksi sivun

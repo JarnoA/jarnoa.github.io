@@ -24,7 +24,7 @@
 // ============================================================================
 //   {
 //     nimi: 'oma-kohtaus-nimi',
-//     xAlue: [1350, 2250],                          // mistä mihin x-arvoon tämä tausta näkyy
+//     xAlue: [1350, 1806],                          // mistä mihin x-arvoon tämä tausta näkyy
 //     kansio: 'Backrounds/OMA-PAKKA/kerrokset/',    // kansio jossa kerrostiedostot ovat
 //     taustaKorkeusSuhde: 1.0,                      // VALINNAINEN: <1.0 jos pakan kuvat pieniä (ei täytä koko ruudun korkeutta)
 //     taivas: {                                     // VALINNAINEN: proseduraalinen (koodilla piirretty) taivas
@@ -88,7 +88,7 @@ const KOHTAUKSET = [
     // 3.9.2026: pidennetty 2340:sta 3090:aan (Jarno: "notice that linna-eder-1
     // is not goof on this, so remove it continue forest to linna-eder-2") -
     // linna-eder-1 poistettu käytöstä, ks. KOHTAUKSET_VARALLA tiedoston lopussa.
-    xAlue: [0, 3090],
+    xAlue: [1000, 1750],   // PUURO 7.12.2026 ilta (Jarno): metsä loppuu Huolen (1450) ja Kysy miksi (2800) puolivälissä, sivut 37–40 samalla linnataustalla; ennen 3090.  (Jarno): 0-1000 = TF:n öljynjalostamo (sivut 27-33), ks. puuro-tf-oil-plant
     kansio: 'Backrounds/Free Pixel Art Forest/PNG/Background layers/',
     // proseduraalinen taivas (koodilla piirretty, EI kuvatiedosto) korvaa
     // pakkauksen taivaskerrokset KOKONAAN - Jarnon suora ohje: Layer_0011_0,
@@ -132,6 +132,38 @@ const KOHTAUKSET = [
     attribuutio: '"Free Pixel Art Forest" by Eder Muniz (edermunizz.itch.io), modified.'
   },
   {
+    nimi: 'puuro-tf-oil-plant',   // PUURO 7.12.2026: kopio, TF:n tausta sivuille 'Kukaan ei tiedä' ... 'En tiedä ei ollut virheeni' (TF x 3000-4000)
+    xAlue: [0, 1000],
+    kansio: 'Backrounds/Pixel Art Futuristic City - Pack/PNG/oil plant/',
+    taustaKorkeusSuhde: 0.62,
+    taivas: { ylavari: 0xe0c2a8, alavari: 0xe7e4a0,
+      kuu: { vari: 0xffe9c2, sade: 44, x: 0.76, y: 0.22, scrollFactor: 0.03 }
+    },
+    kerrokset: [
+      { tiedosto: '1-background.png', scrollFactor: 0.15 },
+      { tiedosto: '2-background-towers.png', scrollFactor: 0.24 },
+      { tiedosto: '3-background.png', scrollFactor: 0.33 },
+      { tiedosto: '4-background.png', scrollFactor: 0.42 },
+      { tiedosto: '5-background.png', scrollFactor: 0.52 },
+      { tiedosto: '6-background-cópia.png', scrollFactor: 0.61 },
+      { tiedosto: '7-middleground.png', scrollFactor: 0.7 },
+      { tiedosto: '8-middleground.png', scrollFactor: 0.79 },
+      { tiedosto: '10-middleground.png', scrollFactor: 0.88 },
+    ],
+    // ambienssit: nousevat kipinät/hehkuvat hiukkaset laitoksen ympärillä -
+    // dramaattisempi kuin muualla, sopii "oligarkit"/dystooppinen-teema
+    // (Jarnon sisältökuvaus tälle kohtaukselle, ks. thematic remapping).
+    ambienssit: [
+      // 15.9.2026 Jarno: "falling leaves, drifting seeds, smoke wisps, a shooting star" - ks. piirraAmbienssit()
+      { tyyppi: 'savu', maara: 8, vari: 0xd8c8a8, sade: 5, lahteet: [{ x: 0.22, y: 0.58 }, { x: 0.58, y: 0.55 }, { x: 0.86, y: 0.6 }], scrollFactor: 0.25, syvyys: 4.5, alpha: 0.28, elinaika: 7, tuuli: 6 },
+      // 15.9.2026 Jarno: "little subtle things: birds in distance, flies, butterflies" - ks. esitys-2d.html:n piirraAmbienssit() uudet tyypit
+      { tyyppi: 'lintu', maara: 5, vari: 0x8f7f60, koko: 2.2, alueY: [0.10, 0.28], scrollFactor: 0.1, syvyys: -0.5, nopeus: -9 },
+      { tyyppi: 'hyonteinen', maara: 10, vari: 0xd9c9a0, kokoAlue: [0.8, 1.3], alueY: [0.5, 0.7], scrollFactor: 0.7, syvyys: 20, alpha: 0.5 },
+      { tyyppi: 'tulikarpanen', maara: 14, vari: 0xff7a3c, kokoAlue: [1, 2.5], alueY: [0.35, 0.75], scrollFactor: 0.4, syvyys: 6, ajelehdintaSade: 25 },
+    ],
+    attribuutio: '"Pixel Art Futuristic City - Pack" by Eder Muniz (edermunizz.itch.io), CC-BY-4.0.'
+  },
+  {
     nimi: 'linna-eder-2',
     ambienssit: [
       // 15.9.2026 Jarno: "little subtle things: birds in distance, flies, butterflies" - ks. esitys-2d.html:n piirraAmbienssit() uudet tyypit
@@ -155,7 +187,7 @@ const KOHTAUKSET = [
     // reaaliarvoille, ei vain pysähdys-x:ille - sama periaate kuin kaikilla
     // muillakin KOHTAUKSET-rajoilla tässä tiedostossa (koskettavat aina
     // TÄSMÄLLEEN, ei koskaan 1 yksikön rakoa).
-    xAlue: [3090, 3400],   // Oulu 10.11.2026 (Jarno: Google Maps 3840 näytti ensin tämän taustan): raja 3765 -> 3400, ettei pitkän kävelyn kameraviive jätä vanhaa taustaa
+    xAlue: [1750, 2621],   // PUURO 7.12.2026 ilta (Jarno): alku 3090 -> 2125, Kysy miksi / Katso kauempaa / Etsi toista tapaa / Slopaganda samalla taustalla. Oulu 10.11.2026 (Jarno: Google Maps 3840 näytti ensin tämän taustan): raja 3765 -> 3400, ettei pitkän kävelyn kameraviive jätä vanhaa taustaa
     kansio: 'Backrounds/Pixel Art Castle background/PNG/Background 2/',
     taustaKorkeusSuhde: 1.0,
     taivas: { ylavari: 0x9eb6bb, alavari: 0xc8d3d3 },
@@ -189,7 +221,7 @@ const KOHTAUKSET = [
     zoom: 1.0, // ks. sovitaTaustatRuutuun():n zoom-kommentti - ei leikkaa kerrosten yläreunaa
     // Background 3: järven rannalla, oma peilikuva vedessä + valonsäteet -
     // rauhallisin/valoisin näistä kuudesta.
-    xAlue: [3400, 4139], // Oulu 10.11.2026: alku 3765 -> 3400 (ks. linna-eder-2) // ks. linna-eder-2:n xAlue-kommentti - sama raja, aukoton
+    xAlue: [2621, 3149], // Oulu 10.11.2026: alku 3765 -> 3400 (ks. linna-eder-2) // ks. linna-eder-2:n xAlue-kommentti - sama raja, aukoton
     kansio: 'Backrounds/Pixel Art Castle background/PNG/Background 3/',
     taustaKorkeusSuhde: 1.0,
     taivas: { ylavari: 0xcccec0, alavari: 0xcccec0 },
@@ -239,7 +271,7 @@ const KOHTAUKSET = [
     // kommentti). day täyttää TASAN towers-yo:n vanhan tilan [6915,7215],
     // sunset+night jakavat towers:n vanhan tilan [7515,7965] kahtia
     // (epätasainen 300/225/225 mutta EI päällekkäisyyttä/aukkoa).
-    xAlue: [4139, 4590],
+    xAlue: [3149, 3450],
     kansio: 'Backrounds/Pixel Art Castle background/PNG/Background 4/',
     taustaKorkeusSuhde: 1.0,
     taivas: { ylavari: 0x7fadd9, alavari: 0x8ab1d8,
@@ -291,7 +323,7 @@ const KOHTAUKSET = [
   {
     nimi: 'linna-eder-sunset',
     zoom: 1.0, // ks. sovitaTaustatRuutuun():n zoom-kommentti - ei leikkaa kerrosten yläreunaa
-    xAlue: [4590, 5190],
+    xAlue: [3450, 3900],
     kansio: 'Backrounds/Pixel Art Castle background/PNG/Background 4 - sunset/',
     taustaKorkeusSuhde: 1.0,
     taivas: { ylavari: 0xd89468, alavari: 0xe49b69,
@@ -336,7 +368,7 @@ const KOHTAUKSET = [
   {
     nimi: 'linna-eder-night',
     zoom: 1.0, // ks. sovitaTaustatRuutuun():n zoom-kommentti - ei leikkaa kerrosten yläreunaa
-    xAlue: [5190, 6090],
+    xAlue: [3900, 4800],
     kansio: 'Backrounds/Pixel Art Castle background/PNG/Background 4 - night/',
     taustaKorkeusSuhde: 1.0,
     taivas: { ylavari: 0x03317f, alavari: 0x043e8f,
@@ -377,7 +409,7 @@ const KOHTAUKSET = [
   },
   {
     nimi: 'kaupunki-eder-tower-distance-sumu',
-    xAlue: [6090, 7290],
+    xAlue: [4800, 6000],
     kansio: 'Backrounds/Pixel Art Futuristic City - Pack/PNG/tower at distance - fog/',
     taustaKorkeusSuhde: 0.62,
     taivas: { ylavari: 0x907554, alavari: 0x6b5844,
@@ -416,7 +448,7 @@ const KOHTAUKSET = [
   },
   {
     nimi: 'kaupunki-eder-tower-distance',
-    xAlue: [7290, 8040],
+    xAlue: [6000, 6750],
     kansio: 'Backrounds/Pixel Art Futuristic City - Pack/PNG/tower at distance/',
     taustaKorkeusSuhde: 0.62,
     taivas: { ylavari: 0xe0bfab, alavari: 0xe7e3a2,
@@ -447,7 +479,7 @@ const KOHTAUKSET = [
   },
   {
     nimi: 'kaupunki-eder-oil-plant',
-    xAlue: [8040, 9650],
+    xAlue: [6750, 8360],
     kansio: 'Backrounds/Pixel Art Futuristic City - Pack/PNG/oil plant/',
     taustaKorkeusSuhde: 0.62,
     taivas: { ylavari: 0xe0c2a8, alavari: 0xe7e4a0,
@@ -479,7 +511,7 @@ const KOHTAUKSET = [
   },
   {
     nimi: 'kaupunki-eder-towers',
-    xAlue: [9650, 9915],
+    xAlue: [8360, 8625],
     kansio: 'Backrounds/Pixel Art Futuristic City - Pack/PNG/towers/',
     taustaKorkeusSuhde: 0.62,
     taivas: { ylavari: 0xafa887, alavari: 0xf0c17d,
@@ -502,7 +534,7 @@ const KOHTAUKSET = [
   },
   {
     nimi: 'kaupunki-eder-distance',
-    xAlue: [9915, 10590],
+    xAlue: [8625, 9300],
     kansio: 'Backrounds/Pixel Art Futuristic City - Pack/PNG/Distance/',
     taustaKorkeusSuhde: 0.62,
     taivas: { ylavari: 0xdac89a, alavari: 0xe0d89f,
@@ -530,7 +562,7 @@ const KOHTAUKSET = [
   },
   {
     nimi: 'kaupunki-eder-towers-yo',
-    xAlue: [10590, 10990],
+    xAlue: [9300, 9586],
     kansio: 'Backrounds/Pixel Art Futuristic City - Pack/PNG/towers - night/',
     taustaKorkeusSuhde: 0.62,
     taivas: { ylavari: 0x1c505e, alavari: 0x2a3d52,
@@ -553,7 +585,7 @@ const KOHTAUKSET = [
   },
   {
     nimi: 'kaupunki-eder-close-yo',
-    xAlue: [10990, 11190],
+    xAlue: [9586, 9678],
     kansio: 'Backrounds/Pixel Art Futuristic City - Pack/PNG/close - night/',
     taustaKorkeusSuhde: 0.62,
     taivas: { ylavari: 0x202f4a, alavari: 0x1c3847,
@@ -587,7 +619,7 @@ const KOHTAUKSET = [
   },
   {
     nimi: 'kaupunki-eder-cars',
-    xAlue: [11190, 11800],
+    xAlue: [9678, 9957],
     kansio: 'Backrounds/Pixel Art Futuristic City - Pack/PNG/cars/',
     taustaKorkeusSuhde: 0.62,
     taivas: { ylavari: 0xe7b076, alavari: 0xf0d579,
@@ -628,7 +660,7 @@ const KOHTAUKSET = [
     // POIS REITILTÄ 2.10.2026 (Jarno: Katri-videon kukkulatausta alkaa jo
     // "Kone ei ajattele" x:11940:stä). Nollapituinen alue: x:11800 osuu ensin
     // cars-kohtaukseen, joten tätä ei koskaan valita. Palauta: [11790, 12240].
-    xAlue: [11800, 11800],
+    xAlue: [9957, 9957],
     kansio: 'Backrounds/Pixel Art Futuristic City - Pack/PNG/close/',
     taustaKorkeusSuhde: 0.62,
     taivas: { ylavari: 0xd5ccbb, alavari: 0xdfe8b3,
@@ -661,7 +693,7 @@ const KOHTAUKSET = [
     // eder-muniz-hill to fill the cap") - peittää nyt myös entisen
     // kaupunki-eder-distance-2:n alueen, ks. sen täydet asetukset
     // KOHTAUKSET_VARALLA:sta tiedoston lopussa (linna-eder-1:n rinnalla).
-    xAlue: [11800, 13440],   // 2.10.2026: alku 12240 -> 11800, kattaa nyt myös x:11940 "Kone ei ajattele"
+    xAlue: [9957, 11136],   // 2.10.2026: alku 12240 -> 11800, kattaa nyt myös x:11940 "Kone ei ajattele"
     kansio: 'Backrounds/Free Pixel Art Hill/PNG/',
     // Sama tekijä kuin päämetsäkohtaus (Eder Muniz) - eri pakka ("Free
     // Pixel Art Hill" / "Pixel Art Infinite Runner Pack"). Lähdekuvat
@@ -706,7 +738,7 @@ const KOHTAUKSET = [
     // uusille kaupunkikohtauksille tilaa alkaa aiemmin, metsä ei enää
     // veny keinotekoisesti pitkäksi (4950 oli vain aiemman kohtaus-
     // poiston aukontäyttöä, ei metsän oma luonnollinen pituus).
-    xAlue: [13440, 14940],
+    xAlue: [11136, 12530],
     kansio: 'Backrounds/Free Pixel Art Forest/PNG/Background layers/',
     // proseduraalinen taivas (koodilla piirretty, EI kuvatiedosto) korvaa
     // pakkauksen taivaskerrokset KOKONAAN - Jarnon suora ohje: Layer_0011_0,
@@ -830,7 +862,7 @@ const KOHTAUKSET_VARALLA = [
     // eder-distance-2, save it later use. stretch kukkulat-eder-muniz-hill
     // to fill the cap". kukkulat-eder-muniz-hill venytettiin peittämään
     // tämän vanha xAlue [12240,12990] - ei jätetty aukkoa.
-    xAlue: [12240, 12990],
+    xAlue: [10240, 10868],
     kansio: 'Backrounds/Pixel Art Futuristic City - Pack/PNG/Distance/',
     taustaKorkeusSuhde: 0.62,
     taivas: { ylavari: 0xdac89a, alavari: 0xe0d89f,
@@ -863,7 +895,7 @@ const KOHTAUKSET_VARALLA = [
     // Background 1: scifi-tyylinen punainen torni/linna mustan piikki-
     // metsän ja violettien vuorten keskellä - dramaattisin/synkin näistä
     // kuudesta, sopii hyvin heti metsän jälkeen tulevaksi käänteeksi.
-    xAlue: [2340, 3090],
+    xAlue: [1846, 2340],
     kansio: 'Backrounds/Pixel Art Castle background/PNG/Background 1/',
     taustaKorkeusSuhde: 1.0,
     taivas: { ylavari: 0x81abdd, alavari: 0xc4d4ef },
@@ -893,7 +925,7 @@ const KOHTAUKSET_VARALLA = [
   },
   {
     nimi: 'assetpack-moon',
-    xAlue: [14640, 15240],
+    xAlue: [12230, 12830],
     kansio: 'Backrounds/assetpack/parallax/moon/',
     taivas: { ylavari: 0x160f09, alavari: 0x160f09 },
     kerrokset: [
@@ -907,7 +939,7 @@ const KOHTAUKSET_VARALLA = [
   },
   {
     nimi: 'kaupunki-eder-dense',
-    xAlue: [9240, 9840],
+    xAlue: [7950, 8550],
     kansio: 'Backrounds/Pixel Art Futuristic City - Pack/PNG/Dense/',
     taustaKorkeusSuhde: 0.62,
     taivas: { ylavari: 0xaedeb8, alavari: 0xd0efb3,
@@ -945,7 +977,7 @@ const KOHTAUKSET_VARALLA = [
     // pätkästä annettu niille takaisin, ks. alla. Kumpikaan MAKSETTU pakka
     // (tämä Free-versio, EI maksettu, JA Pixel Art Futuristic City - Pack,
     // MAKSETTU) ei jää enää käyttämättömäksi.
-    xAlue: [8040, 8640],
+    xAlue: [6750, 7350],
     kansio: 'Backrounds/Free Pixel Art Futuristic City/PNG/',
     taustaKorkeusSuhde: 0.62,
     taivas: { ylavari: 0xafa887, alavari: 0xf0c17d,
@@ -972,7 +1004,7 @@ const KOHTAUKSET_VARALLA = [
     zoom: 1.0, // ks. sovitaTaustatRuutuun():n zoom-kommentti - ei leikkaa kerrosten yläreunaa
     // Background 5: hehkuva satulinna, kuu + vaaleanpunaiset pilvet -
     // unenomainen/taianomainen tunnelma.
-    xAlue: [5640, 6240],
+    xAlue: [4350, 4950],
     kansio: 'Backrounds/Pixel Art Castle background/PNG/Background 5/',
     taustaKorkeusSuhde: 1.0,
     taivas: { ylavari: 0x277778, alavari: 0x277778,
@@ -1007,7 +1039,7 @@ const KOHTAUKSET_VARALLA = [
     zoom: 1.0, // ks. sovitaTaustatRuutuun():n zoom-kommentti - ei leikkaa kerrosten yläreunaa
     // Background 6: kaukainen linnan siluetti hyvin pimeällä, tähtitaivas -
     // hiljaisin/mystisin näistä kuudesta.
-    xAlue: [6240, 6840],
+    xAlue: [4950, 5550],
     kansio: 'Backrounds/Pixel Art Castle background/PNG/Background 6/',
     taustaKorkeusSuhde: 1.0,
     taivas: { ylavari: 0x111025, alavari: 0x111025,
@@ -1039,7 +1071,7 @@ const KOHTAUKSET_VARALLA = [
     zoom: 1.0, // ks. sovitaTaustatRuutuun():n zoom-kommentti - ei leikkaa kerrosten yläreunaa
     // Background 7: vihreä sumuinen metsälinna kukkulalla - vanha/ikiaikainen
     // tunnelma, kaikki sävyt lähes yksivärisiä.
-    xAlue: [6840, 7440],
+    xAlue: [5550, 6150],
     kansio: 'Backrounds/Pixel Art Castle background/PNG/Background 7/',
     taustaKorkeusSuhde: 1.0,
     taivas: { ylavari: 0xd3dad2, alavari: 0xd3dad2 },

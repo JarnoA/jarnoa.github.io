@@ -10,7 +10,7 @@
 (function(){
 'use strict';
 const TYTTO_ALKAA_X = -1400;   // Oulu 9.11.2026 = TF 1600 - 3000 (ilta: oli 17600)
-const TYTTO_HAIPYY = 200;     // TF-alun jälkeen tyttö häipyy Pohjan metsään kävellessä (x -100..200)
+const TYTTO_HAIPYY = 1900;    // Puuro 7.12.2026: TF 1–36 + Huoli/17-v (x 1550) mukana, häipyy kävellessä välikappaleeseen (x 1600..1900); Oulussa 200
 //   // pysähdys 5 "How much water does AI use?"
 const KOKO = 1.0;             // tytön korkeus = ketun näkyvä korkeus x KOKO
 const TASO = 0.0;             // jalkojen taso: 0 = ketun tassujen linja, + = alemmas (osuus ketun korkeudesta)
