@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Techno-Oligarchy Wrapped 2026</title>
+<meta name="robots" content="noindex, nofollow">
+<script src="https://cdn.counter.dev/script.js" data-id="4dd6d014-e826-4cda-8265-b742387017fc" data-utcoffset="2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IM+Fell+English:ital@0;1&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+/* ======================================================================
+   Techno-Oligarchy Wrapped 2026 – Jarno Alastalo
+   Sivu = 540 x 960 (9:16). PNG-vienti 2x = 1080 x 1920.
+   Ilme: vuoden 2025 DOW Wrapped (iso luku, vihreänkeltainen nauha alhaalla)
+   + Spotify Wrapped 2026 (rae, auravalot, listasivut)
+   + Slopagandan vanhat leikekuvat (Getty CC0) ja töhnänvihreä.
+   ====================================================================== */
+:root{
+  --muste:#13110c; --paperi:#efe6cf; --valk:#f6f1e4;
+  --slop:#7d8b2e; --slopV:#c9d46e; --slopT:#3f4814;
+  --nauha:#dfe48a; --messinki:#d9b35a; --ruoste:#c2502f;
+  --lohi:#f2907f; --violetti:#a79bff; --punainen:#e3412f;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0a0907;color:var(--valk);font-family:'Archivo',system-ui,sans-serif}
+body{min-height:100vh}
+
+/* ---------- sivu ---------- */
+.sivu{position:relative;width:540px;height:960px;overflow:hidden;background:var(--muste);
+  --a1:var(--slop);--a2:var(--violetti);--a3:var(--messinki);isolation:isolate}
+.aura{position:absolute;inset:0;z-index:0;pointer-events:none}
+.aura i{position:absolute;border-radius:50%;filter:blur(26px) saturate(1.3);opacity:1}
+.aura .y1{width:700px;height:340px;left:-80px;top:-190px;
+  background:radial-gradient(closest-side,transparent 30%,var(--a3) 44%,var(--a1) 58%,var(--a2) 72%,transparent 90%)}
+.aura .y2{width:340px;height:170px;left:100px;top:-70px;background:radial-gradient(closest-side,var(--a2),transparent 80%);opacity:.7}
+.aura .a1{width:760px;height:360px;left:-110px;bottom:-230px;
+  background:radial-gradient(closest-side,transparent 30%,var(--a2) 44%,var(--a1) 58%,var(--a3) 70%,transparent 90%)}
+.rae{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.22;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -.2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.sisalto{position:absolute;inset:0;z-index:3}
+
+.ylapalkki{position:absolute;left:28px;right:28px;top:26px;display:flex;justify-content:space-between;align-items:flex-start;z-index:6}
+.alusta{font-weight:800;font-size:15px;letter-spacing:.02em;padding:6px 12px 6px;border:2px solid currentColor;border-radius:999px;font-stretch:110%}
+.kicker{font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;text-align:right;max-width:240px;line-height:1.25;font-stretch:90%}
+.sivunro{position:absolute;right:28px;bottom:10px;z-index:8;font-size:10px;letter-spacing:.1em;color:var(--muste);opacity:.55;font-weight:700}
+
+/* iso luku */
+:lang(en) .iso{padding-bottom:14px}
+.eli{position:absolute;left:28px;right:28px;bottom:166px;z-index:7;font-size:14.5px;line-height:1.42;font-weight:500;color:var(--valk);text-wrap:pretty}
+.eli b{color:var(--slopV);font-weight:800;margin-right:4px}
+.iso{white-space:nowrap;font-weight:900;font-stretch:125%;letter-spacing:-.035em;line-height:.86;color:var(--slopV);
+  text-shadow:0 0 28px color-mix(in srgb,var(--slopV) 45%,transparent)}
+.ala{font-weight:800;font-stretch:112%;font-size:27px;line-height:1.12;letter-spacing:-.01em}
+.pieni{font-weight:600;font-size:16px;line-height:1.35;font-stretch:100%}
+.vanha{font-family:'IM Fell English',serif;font-style:italic;font-weight:400;letter-spacing:0}
+.kone{font-family:'Special Elite',monospace}
+
+/* alanauha (vuoden 2025 tunnus) */
+.nauha{position:absolute;left:0;right:0;bottom:0;z-index:7;min-height:150px;padding:36px 44px 34px;
+  background:var(--nauha);color:var(--muste);display:flex;align-items:center;justify-content:center;
+  clip-path:polygon(7% 0,93% 0,100% 22%,100% 100%,0 100%,0 22%)}
+.nauha p{font-weight:800;font-stretch:88%;font-size:22px;line-height:1.22;text-align:center;text-wrap:balance}
+.nauha.punainen p{color:#b3122a}
+
+/* leikekuvat */
+.leike{position:absolute;filter:drop-shadow(4px 5px 0 rgba(0,0,0,.55));z-index:4}
+.patsas{filter:sepia(.25) contrast(1.08) drop-shadow(4px 5px 0 rgba(0,0,0,.5))}
+.nyki{animation:nyki 1.6s steps(1) infinite}
+@keyframes nyki{0%{transform:var(--t,none) translate(0,0) rotate(0)}25%{transform:var(--t,none) translate(1px,-1px) rotate(-.4deg)}50%{transform:var(--t,none) translate(-1px,0) rotate(.3deg)}75%{transform:var(--t,none) translate(0,1px) rotate(0)}}
+.leima{position:absolute;z-index:6;border:5px solid var(--punainen);color:var(--punainen);font-weight:900;font-stretch:110%;
+  padding:6px 14px 4px;letter-spacing:.06em;mix-blend-mode:screen;opacity:.92;border-radius:6px;
+  -webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence baseFrequency='.08' numOctaves='3'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.6'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence baseFrequency='.08' numOctaves='3'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.6'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+
+/* Spotify-tyyppinen lista */
+.lista{position:absolute;left:32px;right:32px}
+.lista h3{font-weight:800;font-stretch:125%;font-size:22px;color:var(--lohi);text-align:center;margin-bottom:12px;letter-spacing:-.01em}
+.rivi{display:flex;align-items:center;gap:14px;border-top:1.5px solid color-mix(in srgb,var(--lohi) 60%,transparent);padding:12px 2px 11px}
+.rivi:last-child{border-bottom:1.5px solid color-mix(in srgb,var(--lohi) 60%,transparent)}
+.rivi .nro{font-size:22px;color:var(--lohi);width:22px;font-weight:500}
+.rivi .nimi{font-weight:900;font-stretch:125%;font-size:27px;line-height:1;color:var(--lohi);letter-spacing:-.02em}
+.rivi .seli{font-size:12.5px;font-weight:500;margin-top:4px;color:var(--valk);opacity:.85}
+.rivi.eka .nimi{color:var(--valk)}
+.rivi .nuoli{margin-left:auto;color:var(--lohi);font-size:18px}
+
+/* ---------- soitin (katselu selaimessa) ---------- */
+#soitin{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0a0907}
+#kehys{position:absolute;left:50%;top:50%;width:540px;height:960px;transform-origin:center center;transform:translate(-50%,-50%)}
+#kehys .sivu{position:absolute;inset:0;display:none}
+#kehys .sivu.nakyy{display:block}
+#edistys{position:absolute;top:8px;left:12px;right:12px;display:flex;gap:4px;z-index:20}
+#edistys span{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.28);overflow:hidden}
+#edistys span.ok{background:rgba(255,255,255,.9)}
+#napit{position:fixed;right:14px;bottom:14px;display:flex;gap:8px;z-index:30}
+#napit button,#napit a{font:700 13px 'Archivo',sans-serif;background:var(--valk);color:var(--muste);border:0;border-radius:999px;padding:9px 14px;cursor:pointer;text-decoration:none}
+#napit button[aria-pressed=true]{background:var(--slopV)}
+.klikki{position:absolute;top:0;bottom:0;width:40%;z-index:19;cursor:pointer}
+.klikki.vas{left:0}.klikki.oik{right:0}
+#ruudukko{display:none;padding:24px;gap:20px;flex-wrap:wrap;justify-content:center}
+#ruudukko .pienoinen{width:270px;height:480px;overflow:hidden;cursor:pointer;border-radius:6px}
+#ruudukko .pienoinen .sivu{transform:scale(.5);transform-origin:0 0}
+body.ruudukko #soitin{display:none} body.ruudukko #ruudukko{display:flex}
+
+/* ---------- vienti ja tulostus ---------- */
+body.vienti{background:var(--muste);overflow:hidden}
+body.vienti .sivu{position:absolute;left:0;top:0}
+@page{size:540px 960px;margin:0}
+body.tulostus{background:var(--muste)}
+body.tulostus .sivu{break-after:page;page-break-after:always}
+body.vienti .nyki,body.tulostus .nyki{animation:none}
+
+@media (prefers-reduced-motion:reduce){.nyki{animation:none}}
+</style>
+</head>
+<body>
+<div id="soitin">
+  <div id="kehys"><div id="edistys"></div><div class="klikki vas" id="taakse"></div><div class="klikki oik" id="eteen"></div></div>
+</div>
+<div id="ruudukko"></div>
+<div id="napit">
+  <button id="nFi" aria-pressed="true">FI</button>
+  <button id="nEn" aria-pressed="false">EN</button>
+  <button id="nRuudukko">Kaikki sivut</button>
+</div>
+
+<script src="slop.js"></script>
+<script>
+'use strict';
+// ======================================================================
+// AINEISTO. Luvut Jarnon omista datalatauksista 1.–2.12.2026
+// (LinkedIn, Facebook, Instagram, TikTok) ja Spotify Wrapped 2026 -kuvista.
+// Laskentaskriptit: scratchpad/scripts. Lähteet listattu VIENTI/LAHTEET.md.
+// ======================================================================
+// Katselut tunneittain, Suomen aika (Europe/Helsinki, kesäaika huomioitu)
+const TUNNIT = [6629,1465,0,6,0,211,571,2551,8614,11242,7850,5408,4090,6403,5273,6045,7295,7751,8866,9118,9785,11448,25617,26553];
+
+const T = {
+fi:{
+  kaikki:'Kaikki sivut', soitin:'Tarina', eliOts:'Suomeksi:',
+  p1:{ylakulma:'Oletko valmis?', kyltti:'Vuosi 2026<br>paketissa'},
+  p2:{eli:'Yritys voi antaa Metalle asiakasrekisterinsä tai tiedot sivujensa kävijöistä. Meta etsii sinut joukosta, ja yritys maksaa mainoksesta, joka osuu juuri sinuun.', alusta:'Meta', kicker:'Sinun ostajasi', ala:'mainostajaa latasi Metaan listan, jossa olet sinä.', otsikko:'Poimintoja listalta', leima:'MYYTY', lisa:'', nauha:'4 377 yritystä tietää, kuka olet. Sinä tiedät viisi.',
+      rivit:[['Supercell','Ensimmäisenä listalla'],['Anthropic',''],['Tokmanni',''],['Veikkaus',''],['Iittala','']]},
+  p3:{eli:'LinkedIn ei kysy, mitä osaat. Se päättelee sen itse, ja mainostaja voi valita sinut minkä tahansa päätelmän perusteella. Profiiliisi olet merkinnyt 49 taitoa. Kohdennustägejä on kaikkiaan 1 559, viime vuonna 969.', alusta:'LinkedIn', kicker:'Kone tuntee sinut', ala:'taitoa, joilla mainostajat voivat löytää sinut.', otsikko:'Osaamisesi LinkedInin mukaan', tagit:'Kohdennustägejä yhteensä 1 559. Viime vuonna 969.', nauha:'Mainostajille olet ”High Net Worth Individual”. Saman profiilin mukaan yrityksesi liikevaihto on 0–250 000 dollaria.',
+      rivit:[['Theology','Teologia'],['DNA Sequencing',''],['Explosives Engineering',''],['Swim Lessons',''],['Bringing Order to Chaos','']]},
+  p4:{eli:'Meta on päätellyt toiminnastasi, mitkä paikat sinua kiinnostavat. Mainostaja voi valita kohderyhmäkseen vaikkapa ihmiset, joita Pommeri kiinnostaa. Sinä olet yksi heistä.', alusta:'Meta', kicker:'Sinun kartastosi', ala:'paikkaa, joista Meta on päättänyt sinun olevan kiinnostunut.', hakemisto:'Hakemisto', maakunnat:'+ 13 maakuntaa', nauha:'Mainoksia varten Meta piirsi sinusta kartan. Siinä on Pommerin voivodikunta Puolassa.',
+      paikat:['Helsinki','Espoo','Vantaa','Turku','Tampere','Jyväskylä','Lahti','Kuopio','Oulu','Mikkeli','Hämeenlinna','Hyvinkää','Järvenpää','Tuusula','Huittinen','Sastamala','Katinala','Lappi'], pommeri:'Pommerin voivodikunta'},
+  pLok:{alusta:'Meta', kicker:'Lokerot', ala:'lokeroa, joihin Meta on lajitellut sinut mainostajia varten.', lokerot:['Palannut matkoilta 2 viikkoa sitten','Jalkapallofanien kaverit','Ulkomailla asuvien ihmisten kaverit','Äskettäinen matkapuhelinverkon tai laitteen muutos','Säännöllisesti ulkomailla matkustavat','Sitoutuneet ostajat'], eli:'Mainostaja ei näe nimeäsi. Se valitsee lokeron, ja Meta näyttää mainoksen kaikille, jotka ovat siinä. Osa lokeroista ei kerro sinusta mitään, vaan kavereistasi.', nauha:'Meta myy sinua myös kaveriesi perusteella. Olet jalkapallofanien kaveri.'},
+  p5:{eli:'Kun Instagram saa luvan lukea puhelimen yhteystiedot, se kopioi osoitekirjan palvelimilleen. Lupa kysytään puhelimen omistajalta, ei niiltä, joiden tiedot kopioidaan.', alusta:'Instagram', kicker:'Muiden data', ala:'yhteystietoa puhelimestasi on Instagramin palvelimilla.', pieni:'Nimet ja puhelinnumerot.', nauha:'883 ihmistä, jotka eivät hyväksyneet mitään.'},
+  p6:{eli:'Nämä olivat mainoksia, jotka oli puettu henkilökohtaisiksi viesteiksi. Sama teksti lähti monelle, ja nimi vaihdettiin paikalle vasta näytettäessä. LinkedInin antamaan dataan jäi pohja.', alusta:'LinkedIn', kicker:'Henkilökohtaista', ala:'mainosviestiä alkoi tänä vuonna näin.', pieni:'Neljä niistä mainosti LinkedInin omia palveluita.', nauha:'LinkedIn tietää sinusta 1 559 asiaa. Arkistossa olet silti %FIRSTNAME%.'},
+  p7:{eli:'LinkedIn pisteyttää jäsentensä merkittävyyttä asteikolla 0&#8288;–&#8288;5. Pisteitä ei näe profiilista. Ne löytyvät vasta, kun lataa oman datansa, eikä sieltäkään selviä, mihin niitä käytetään.', alusta:'LinkedIn', kicker:'LinkedIn arvioi sinut', ala:'merkittävyytesi. LinkedIn laski sen uudelleen 32 kertaa tänä vuonna.', paatelma:'LinkedInin oma päätelmä sinusta: ”aktiivinen sisällöntuottaja, joka vaikuttaa yleiseen mielipiteeseen”.', todistus:'Todistus', rivit:[['Tapahtumapuhuja',3],['Ajatusjohtajuus',3],['Näkyvyys',3],['Julkinen tavoittavuus',2],['Mediahuomio',2],['Kunnianosoitukset',1]], nauha:'Julkaisit kirjan. Kunnianosoitusten pisteesi putosivat kahdesta yhteen.'},
+  pTiet:{alusta:'LinkedIn', kicker:'Koe, jota et tehnyt', ala:'aihetta, joista LinkedIn on pisteyttänyt tietämyksesi.', asteikko:'Asteikko 1–4', rivit:[['Journalismi ja media-ala',3.48,''],['Tekoälytyökalut',2.68,''],['Videopelit',1.70,'elokuussa 2,51'],['Tekoälylaboratoriot ja -mallit',1.58,''],['Kriketti',1.00,'']], eli:'LinkedIn laskee jäsenilleen tietämyspisteet yli sadasta aiheesta. Profiilissa niitä ei näy, eikä datasta selviä, miten ne lasketaan. Sinun pisteitäsi päivitettiin elokuusta lähtien 15 kertaa.', nauha:'Kirjoitit kirjan tekoälystä. LinkedInin mukaan tekoälylaboratorioiden tuntemuksesi on 1,58 / 4.'},
+  p8:{eli:'Sinä katsoit huviksi. TikTok elää siitä, että se myy katseesi mainostajille. Siksi se kirjasi jokaisen videon, joka tuli ruudullesi, ja oppi niistä, mikä pitää sinut katsomassa.', alusta:'TikTok', kicker:'Huvin vuoksi', yks:'eri videota', tunnit:'noin 350 tuntia. Yli yhdeksän työviikon verran.', s1:['334/334','päivää ruudun ääressä'], s2:['1 183','videota uuden­vuoden­päivänä'], s3:['1 593','videota 3.1.'], kaavio:'Katselut vuorokauden tunneittain', nauha:'Katsoit huviksi 350 tuntia. TikTok myi ne tunnit mainostajille.'},
+  p9:{alusta:'Supercell', kicker:'Piiloraita', ala:'kertaa avasit Clash Royalen.', pieni:'Joka kerta Supercell ilmoitti siitä TikTokille. Metalle se ilmoitti 414 kertaa. Näin pelifirma mittaa, tuovatko sen mainokset pelaajia.', nauha:'Suomalainen peli, kiinalainen omistaja. Pelitietosi menivät TikTokille ja Metalle.'},
+  p10:{eli:'Näillä sivustoilla ja sovelluksissa on TikTokin seuranta. Kun käytit niitä, TikTok sai tiedon ja liitti sen tiliisi, vaikka TikTok ei ollut auki.', alusta:'TikTok', kicker:'TikTokin tietolähteet', ala:'sovellusta ja sivustoa kertoi TikTokille, mitä teit muualla.', ilm:'8 558 ilmoitusta', nauha:'Kesällä DNA kertoi TikTokille 88 kertaa, että selasit sen sivuja. Elokuun lopussa sinulla oli DNA:n liittymä.'},
+  p11:{eli:'LinkedIn ostaa mainospaikkoja muilta sivustoilta. Se tunnisti sinut Forecalla, näytti mainoksen ja kirjasi jokaisen näytön tietoihisi.', alusta:'LinkedIn', kicker:'Sääennuste', ala:'LinkedIn-mainosta näit Forecan sääsivuilla.', pieni:'172 päivänä kesäkuusta marraskuuhun, enimmillään 20 päivässä.', kk:['kesä','heinä','elo','syys','loka','marras'], nauha:'Avasit sääennusteen, ja LinkedIn oli jo siellä.'},
+  p12:{alusta:'TikTok', kicker:'Kirjautumiset', ala:'kirjautumista kuudessa kuukaudessa, 68 eri IP&#8209;osoitteesta.', pieni:'Kaksi puhelinta, kaksi operaattoria. Enimmillään 47 kirjautumista päivässä.', nauha:'Vaihdoit puhelimen 27.8. Neljän tunnin päästä TikTok jatkoi kirjaamista.'},
+  p13:{alusta:'Oxford', kicker:'Vuoden sana 2026', sana:'Slopaganda', maar:'Heikkolaatuista propagandaa, joka on tuotettu generatiivisella tekoälyllä ja levitetty laajasti verkossa, erityisesti sosiaalisessa mediassa.', kasvu:'Sanan käyttö kasvoi vuodessa 1 300 %.', lahde:'Lähde: Oxfordin vuoden sana 2026, Oxford University Press.', nauha:'Kävit Oxfordin sanakirjan kustantajan sivuilla 8.9. Meta sai siitä 19 ilmoitusta.'},
+  p14:{alusta:'Anthropic', kicker:'Lopputekstit', ala:'kertaa Anthropic ja claude.com kertoivat TikTokille, että kävit niiden sivuilla.', pieni:'Clauden tekijä käyttää sivuillaan TikTokin seurantaa. Anthropic on myös Metan listalla yrityksistä, joilla on tietojasi.', yht:'YHTEENSÄ', nauha:'Tämän Wrappedin luvut kokosi Claude. Sekin oli listalla.'},
+  p15:{rooliOts:'Virallinen roolisi 2026', rooli:'Olet<br>suppilo', alarooli:'Syötteet kaatavat sinuun slopia. Sinusta valuu dataa yhtiöille, jotka ovat alla.', top:'Kuka omistaa sinut', topAla:'Merkinnät sinusta vuonna 2026 datassa, jonka sait TikTokilta, Metalta ja LinkedInilta. Muut yhtiöt näkyvät sen kautta, mitä ne kertoivat TikTokille ja Metalle. Nimi on perustaja tai johtaja.', kreditit:'Data: Jarnon omat lataukset LinkedInistä, Metalta ja TikTokista 1.–2.12.2026. Leikekuvat: Georg Strauch, Derrerin suvun sukukirja, J. Paul Getty Museum, CC0.'},
+},
+en:{
+  kaikki:'All pages', soitin:'Story', eliOts:'In plain English:',
+  p1:{ylakulma:'Are you ready?', kyltti:'Your 2026,<br>wrapped'},
+  p2:{eli:'A company can hand Meta its customer register or data on its website visitors. Meta finds you in the pile, and the company pays for an ad aimed at you.', alusta:'Meta', kicker:'Your top buyers', ala:'advertisers uploaded a list to Meta with you on it.', otsikko:'Picks from the list', leima:'SOLD', lisa:'', nauha:'4,377 companies know who you are. You know five.',
+      rivit:[['Supercell','First on the list'],['Anthropic',''],['Tokmanni',''],['Veikkaus',''],['Iittala','']]},
+  p3:{eli:'LinkedIn doesn’t ask what you can do. It works it out itself, and an advertiser can pick you by any of its guesses. You listed 49 skills on your profile. In total there are 1,559 targeting tags, up from 969 last year.', alusta:'LinkedIn', kicker:'The machine knows you', ala:'skills advertisers can use to find you.', otsikko:'Your skills, according to LinkedIn', tagit:'1,559 targeting tags in total. Last year: 969.', nauha:'To advertisers you are a “High Net Worth Individual”. The same profile puts your company’s revenue at $0–250K.',
+      rivit:[['Theology',''],['DNA Sequencing',''],['Explosives Engineering',''],['Swim Lessons',''],['Bringing Order to Chaos','']]},
+  p4:{eli:'Meta has inferred from your activity which places interest you. An advertiser can target, say, people interested in Pomerania. You are one of them.', alusta:'Meta', kicker:'Your atlas', ala:'places Meta has decided you are interested in.', hakemisto:'Index', maakunnat:'+ 13 regions', nauha:'For its ads, Meta drew a map of you. It includes the Pomeranian Voivodeship in Poland.',
+      paikat:['Helsinki','Espoo','Vantaa','Turku','Tampere','Jyväskylä','Lahti','Kuopio','Oulu','Mikkeli','Hämeenlinna','Hyvinkää','Järvenpää','Tuusula','Huittinen','Sastamala','Katinala','Lapland'], pommeri:'Pomeranian Voivodeship'},
+  pLok:{alusta:'Meta', kicker:'Pigeonholes', ala:'categories Meta has sorted you into for advertisers.', lokerot:['Returned from travels 2 weeks ago','Friends of Soccer fans','Friends of those who live abroad','Recent mobile network or device change','Frequent international travelers','Engaged Shoppers'], eli:'Advertisers don’t see your name. They pick a category, and Meta shows the ad to everyone in it. Some categories say nothing about you, only about your friends.', nauha:'Meta also sells you based on your friends. You are a friend of soccer fans.'},
+  p5:{eli:'When Instagram gets permission to read a phone’s contacts, it copies the address book to its servers. It asks the phone’s owner, not the people whose details are copied.', alusta:'Instagram', kicker:'Other people’s data', ala:'contacts from your phone are on Instagram’s servers.', pieni:'Names and phone numbers.', nauha:'883 people who never agreed to anything.'},
+  p6:{eli:'These were ads dressed up as personal messages. The same text went to many people, and the name was swapped in only when shown. The data LinkedIn gave you kept the template.', alusta:'LinkedIn', kicker:'Personalised', ala:'sponsored messages this year began like this.', pieni:'Four of them advertised LinkedIn’s own services.', nauha:'LinkedIn knows 1,559 things about you. In its archive you are still %FIRSTNAME%.'},
+  p7:{eli:'LinkedIn scores its members’ notability on a scale of 0&#8288;–&#8288;5. The score isn’t shown on your profile. It turns up only when you download your own data, and even there it doesn’t say what it is used for.', alusta:'LinkedIn', kicker:'LinkedIn rates you', ala:'your notability. LinkedIn recalculated it 32 times this year.', paatelma:'LinkedIn’s own inference about you: “Active contributor who influences public opinion”.', todistus:'Report card', rivit:[['Event speaker',3],['Thought leadership',3],['Visibility',3],['Public reach',2],['Media recognition',2],['Honors',1]], nauha:'You published a book. Your Honors score dropped from 2 to 1.'},
+  pTiet:{alusta:'LinkedIn', kicker:'The exam you never sat', ala:'topics on which LinkedIn has scored your knowledge.', asteikko:'Scale 1–4', rivit:[['Journalism & Media Industry',3.48,''],['AI Tools & Applications',2.68,''],['Video Games & Esports',1.70,'in August: 2.51'],['Frontier AI Labs & Models',1.58,''],['Cricket',1.00,'']], eli:'LinkedIn gives its members knowledge scores on more than a hundred topics. They aren’t shown on your profile, and the data doesn’t say how they are calculated. Your scores were updated 15 times since August.', nauha:'You wrote a book about AI. According to LinkedIn, your knowledge of frontier AI labs is 1.58 / 4.'},
+  p8:{eli:'You watched for fun. TikTok makes its money by selling your attention to advertisers. That is why it logged every video that reached your screen and learned from them what keeps you watching.', alusta:'TikTok', kicker:'Just for fun', yks:'different videos', tunnit:'about 350 hours. More than nine working weeks.', s1:['334/334','days at the screen'], s2:['1,183','videos on New Year’s Day'], s3:['1,593','videos on Jan 3'], kaavio:'Views by hour of day', nauha:'You watched 350 hours for fun. TikTok sold those hours to advertisers.'},
+  p9:{alusta:'Supercell', kicker:'Hidden track', ala:'times you opened Clash Royale.', pieni:'Every time, Supercell reported it to TikTok. It reported to Meta 414 times. That is how a game company measures whether its ads bring in players.', nauha:'A Finnish game, a Chinese owner. Your gaming data went to TikTok and Meta.'},
+  p10:{eli:'These sites and apps carry TikTok’s tracking. When you used them, TikTok was told and linked it to your account, even with TikTok closed.', alusta:'TikTok', kicker:'TikTok’s informants', ala:'apps and websites told TikTok what you did elsewhere.', ilm:'8,558 reports', nauha:'Over the summer DNA told TikTok 88 times that you browsed its site. By late August you had a DNA subscription.'},
+  p11:{eli:'LinkedIn buys ad space on other websites. It recognised you on Foreca, showed you an ad and logged every showing in your data.', alusta:'LinkedIn', kicker:'Weather forecast', ala:'LinkedIn ads you saw on the Foreca weather site.', pieni:'On 172 days from June to November, up to 20 a day.', kk:['Jun','Jul','Aug','Sep','Oct','Nov'], nauha:'You opened the weather forecast, and LinkedIn was already there.'},
+  p12:{alusta:'TikTok', kicker:'Logins', ala:'logins in six months, from 68 different IP addresses.', pieni:'Two phones, two carriers. Up to 47 logins a day.', nauha:'You switched phones on Aug 27. Four hours later TikTok carried on logging.'},
+  p13:{alusta:'Oxford', kicker:'Word of the year 2026', sana:'Slopaganda', maar:'Low-quality propaganda produced with generative AI and spread widely online, especially on social media.', kasvu:'Use of the word grew 1,300% in a year.', lahde:'Source: Oxford Word of the Year 2026, Oxford University Press.', nauha:'You visited the Oxford dictionary publisher’s website on Sep 8. Meta received 19 reports about it.'},
+  p14:{alusta:'Anthropic', kicker:'End credits', ala:'times Anthropic and claude.com told TikTok that you visited them.', pieni:'The maker of Claude uses TikTok’s tracking on its websites. Anthropic is also on Meta’s list of companies that hold your data.', yht:'TOTAL', nauha:'The numbers in this Wrapped were compiled by Claude. It was on the list too.'},
+  p15:{rooliOts:'Your official role 2026', rooli:'You are<br>the funnel', alarooli:'Your feeds pour slop into you. Data drips out of you to the companies below.', top:'Who owns you', topAla:'Records about you in 2026 in the data you got from TikTok, Meta and LinkedIn. Other companies appear through what they told TikTok and Meta. The name is the founder or CEO.', kreditit:'Data: Jarno’s own downloads from LinkedIn, Meta and TikTok, Dec 1–2, 2026. Cut-outs: Georg Strauch, Genealogy of the Derrer Family, J. Paul Getty Museum, CC0.'},
+}};
+const TIKTOK_LAHTEET = ['Verkkokauppa.com','Iittala','Biltema','DNA','Spotify','Humak','Hammer','Byggmax','Helsinki City Run','Suomen Messut','Thomann','Jula','Gigantti','Ilmarinen','Stockmann','Clas Ohlson','Disney','JustWatch','Airbnb','Bolt','Tori.fi','Strava','Microsoft','Canva','ElevenLabs','Ubisoft','Etsy','Sellpy','McDonald’s','Greenpeace','Punainen Risti','Met Museum','mieli.fi','The Telegraph','EasyPark','Power','Kärkkäinen','Bauhaus','Fairphone','Oulu2026'];
+// Kuka omistaa sinut: vuoden 2026 merkinnät omissa latauksissa + muille alustoille lähetetyt tapahtumat (LAHTEET.md)
+const OLIGARKIT = [['Zhang Yiming','TikTok',191773],['Mark Zuckerberg','Meta',7629],['Ma Huateng','Tencent · Supercell',3577],['Satya Nadella','Microsoft · LinkedIn',2466],['Daniel Ek','Spotify',122],['Brian Chesky','Airbnb',39],['Dario Amodei','Anthropic',18],['Jack Ma','Alibaba · AliExpress',15]];
+// LinkedIn-mainosnäytöt foreca.fi:ssä päivittäin 1.6.–30.11.2026 (LAN Ads Engagement.csv)
+const FORECA = [0,0,0,0,3,14,2,7,4,17,7,13,7,2,6,9,13,3,9,7,8,3,3,3,8,8,8,4,1,7,5,8,10,4,5,8,8,2,3,3,3,6,6,2,0,1,5,7,4,3,2,1,3,6,5,2,4,4,5,5,4,5,3,1,6,6,5,5,9,3,7,4,9,10,4,10,7,20,10,17,9,10,6,9,6,7,4,3,8,7,4,9,8,13,4,9,6,2,10,20,5,4,6,6,12,13,2,15,11,18,12,7,17,8,10,3,9,8,7,12,11,11,7,3,7,6,4,5,1,0,13,7,2,9,5,3,5,17,12,2,3,7,6,4,13,16,20,18,9,16,2,2,0,1,5,3,3,1,0,0,2,1,5,10,8,8,6,1,3,7,6,8,7,2,5,4,1,1,1,0,2,2,0];
+const KK_PITUUS = [30,31,31,30,31,30];
+
+// ======================================================================
+// SIVUT
+// ======================================================================
+const N = 16;
+const pohja = (n, t, aura, sisus, nauha, luokka='') => `
+<section class="sivu ${luokka}" data-n="${n}" style="${aura}">
+  <div class="aura"><i class="y1"></i><i class="y2"></i><i class="a1"></i></div>
+  <div class="rae"></div>
+  ${t && t.alusta ? `<header class="ylapalkki"><span class="alusta">${t.alusta}</span><span class="kicker">${t.kicker}</span></header>` : ''}
+  <div class="sisalto">${sisus}</div>
+  ${nauha ? `<div class="nauha"><p>${nauha}</p></div>` : ''}
+  <footer class="sivunro">__NR__ / ${N}</footer>
+</section>`;
+const luku = (arvo, teksti) => `<span data-luku="${arvo}">${teksti}</span>`;
+const lista = (otsikko, rivit, top) => `
+  <div class="lista" style="top:${top}px"><h3>${otsikko}</h3>
+  ${rivit.map((r,i)=>`<div class="rivi ${i?'':'eka'}"><span class="nro">${i+1}</span><div><div class="nimi">${r[0]}</div>${r[1]?`<div class="seli">${r[1]}</div>`:''}</div><span class="nuoli">${i?'▶':'▮▮'}</span></div>`).join('')}
+  </div>`;
+const yla = (top, sisus) => `<div style="position:absolute;left:28px;right:28px;top:${top}px;z-index:6">${sisus}</div>`;
+
+function rakenna(k){
+  const t = T[k], s = [];
+  const eli = x => x ? `<div class="eli"><b>${t.eliOts}</b>${x}</div>` : '';
+  const muoto = v => k==='fi' ? v.toLocaleString('fi-FI').replace(/ /g,' ') : v.toLocaleString('en-US');
+
+  // 1 KANSI
+  s.push(pohja(1,null,'--a1:#7d8b2e;--a2:#8f86ff;--a3:#d9b35a',`
+    <div style="position:absolute;left:30px;top:44px;z-index:6">
+      <div style="font-size:13px;font-weight:800;letter-spacing:.12em;color:var(--violetti);text-transform:uppercase;margin-bottom:14px">${t.p1.ylakulma}</div>
+      <div style="font-weight:900;font-stretch:118%;font-size:62px;line-height:.9;letter-spacing:-.03em">Techno-<br>Oligarchy<br><span style="color:var(--slopV)">Wrapped</span></div>
+      <div class="iso" style="font-size:44px;margin-top:10px;color:var(--valk);text-shadow:none">2026</div>
+    </div>
+    <img class="leike patsas" src="kuvat/musk.png" style="width:430px;right:-120px;top:250px;z-index:3">
+    <img class="leike patsas" src="kuvat/sam.png" style="height:330px;right:-6px;top:470px;z-index:3">
+    <img class="leike patsas" src="kuvat/mark.png" style="height:350px;right:120px;top:460px;z-index:3">
+    <img class="leike patsas" src="kuvat/bezos.png" style="height:300px;right:215px;top:520px;z-index:2;opacity:.9">
+    <img class="leike nyki" src="kuvat/mies.png" style="width:360px;left:-40px;bottom:-30px;z-index:5">
+    <div class="leike nyki" style="--t:rotate(-6deg);transform:rotate(-6deg);left:34px;bottom:150px;z-index:6;background:#c9e09a;padding:18px 24px;box-shadow:4px 5px 0 rgba(0,0,0,.55)">
+      <div style="font-weight:900;font-stretch:92%;font-size:34px;line-height:1.02;color:var(--punainen);text-align:center">${t.p1.kyltti}</div>
+    </div>`, ''));
+
+  // 2 OSTAJAT
+  s.push(pohja(2,t.p2,'--a1:#7d8b2e;--a2:#ff5a6e;--a3:#8f86ff',
+    yla(84,`<div class="iso" style="font-size:130px;font-stretch:108%">${luku(4377, muoto(4377))}</div>
+      <div class="ala" style="max-width:450px;margin-top:4px;font-size:25px">${t.p2.ala}</div>`)+`
+    ${lista(t.p2.otsikko, t.p2.rivit, 330)}
+    <div class="leima" style="right:30px;top:376px;transform:rotate(-9deg);font-size:34px">${t.p2.leima}</div>
+    <div class="pieni" style="position:absolute;left:32px;right:32px;top:704px;font-size:14px;opacity:.9">${t.p2.lisa}</div>${eli(t.p2.eli)}`, t.p2.nauha));
+
+  // 3 TAIDOT
+  s.push(pohja(3,t.p3,'--a1:#2a62c9;--a2:#7d8b2e;--a3:#f2907f',
+    yla(84,`<div class="iso" style="font-size:120px">${luku(994,'994')}</div>
+      <div class="ala" style="font-size:24px;margin-top:4px;max-width:440px">${t.p3.ala}</div>`)+`
+    ${lista(t.p3.otsikko, t.p3.rivit, 318)}
+${eli(t.p3.eli)}`, t.p3.nauha));
+
+  // 4 KARTASTO
+  s.push(pohja(4,t.p4,'--a1:#3f4814;--a2:#d9b35a;--a3:#2ee6d6',
+    yla(84,`<div class="iso" style="font-size:180px">${luku(32,'32')}</div>
+      <div class="ala" style="font-size:24px;margin-top:6px;max-width:450px">${t.p4.ala}</div>`)+`
+    <div class="leike" style="left:40px;right:40px;top:372px;background:var(--paperi);color:#2a1d0c;padding:16px 24px 18px;transform:rotate(-1.2deg)">
+      <div class="vanha" style="text-align:center;font-size:24px;border-bottom:1.5px solid #2a1d0c;padding-bottom:4px;margin-bottom:8px;font-style:normal;letter-spacing:.2em;text-transform:uppercase">${t.p4.hakemisto}</div>
+      <div class="vanha" style="columns:2;column-gap:24px;font-size:17px;line-height:1.28;font-style:normal">
+        ${t.p4.paikat.map(p=>`<div>${p}</div>`).join('')}
+        <div style="color:#b3122a;font-style:italic">${t.p4.pommeri}</div>
+        <div style="opacity:.7;font-style:italic">${t.p4.maakunnat}</div>
+      </div>
+    </div>${eli(t.p4.eli)}`, t.p4.nauha));
+
+  // 4B LOKEROT
+  s.push(pohja(41,t.pLok,'--a1:#2ee6d6;--a2:#c2502f;--a3:#d9b35a',
+    yla(84,`<div class="iso" style="font-size:180px">${luku(30,'30')}</div>
+      <div class="ala" style="font-size:24px;margin-top:6px;max-width:450px">${t.pLok.ala}</div>`)+`
+    <div style="position:absolute;left:30px;right:30px;top:372px;display:grid;grid-template-columns:1fr 1fr;gap:10px;background:#3b2412;padding:12px;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.6)">
+      ${t.pLok.lokerot.map((l,i)=>`<div style="background:linear-gradient(#6b4423,#55341a);border:2px solid #2a170a;border-radius:4px;height:92px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 10px 16px">
+        <div class="kone" style="background:var(--paperi);color:${i===1?'#b3122a':'var(--muste)'};outline:3px solid var(--messinki);outline-offset:0;font-size:12.5px;line-height:1.2;text-align:center;padding:6px 8px;width:100%">${l}</div>
+        <i style="position:absolute;bottom:6px;left:50%;width:22px;height:8px;margin-left:-11px;border-radius:0 0 11px 11px;background:var(--messinki);border:1.5px solid #2a170a"></i></div>`).join('')}
+    </div>${eli(t.pLok.eli)}`, t.pLok.nauha));
+
+  // 5 YHTEYSTIEDOT
+  const sar = 31, riv = 29, kortit = [];
+  for (let i=0;i<883;i++){ const x=(i%sar)*15.6, y=Math.floor(i/sar)*9.4, w=6+((i*37)%7);
+    kortit.push(`<rect x="${x}" y="${y}" width="13.4" height="7.4" fill="#efe6cf"/><rect x="${x+1.6}" y="${y+2.2}" width="${w}" height="3" fill="#13110c"/>`); }
+  s.push(pohja(5,t.p5,'--a1:#c2502f;--a2:#8f86ff;--a3:#7d8b2e',
+    yla(84,`<div class="iso" style="font-size:180px">${luku(883,'883')}</div>
+      <div class="ala" style="font-size:24px;margin-top:6px;max-width:450px">${t.p5.ala}</div>
+      <div class="pieni" style="margin-top:10px;opacity:.9">${t.p5.pieni}</div>`)+`
+    <svg viewBox="0 0 484 274" style="position:absolute;left:28px;top:400px;width:484px;height:274px">${kortit.join('')}</svg>${eli(t.p5.eli)}`, t.p5.nauha));
+
+  // 6 %FIRSTNAME%
+  s.push(pohja(6,t.p6,'--a1:#2a62c9;--a2:#c9d46e;--a3:#ff5a6e',
+    yla(84,`<div class="iso" style="font-size:180px">${luku(12,'12')}</div>
+      <div class="ala" style="font-size:24px;margin-top:6px;max-width:450px">${t.p6.ala}</div>`)+`
+    ${[['2026-01-06',-3,330],['2026-06-22',2,420],['2026-11-10',-1.5,510]].map(([d,r,y],i)=>`
+      <div class="leike kone" style="left:${36+i*14}px;right:${50-i*10}px;top:${y}px;transform:rotate(${r}deg);background:var(--paperi);color:var(--muste);padding:14px 18px 16px;z-index:${5+i}">
+        <div style="font-size:11px;opacity:.6;margin-bottom:6px">${d} · LinkedIn</div>
+        <div style="font-size:30px;line-height:1.1">Hi <span style="background:#ffe36e;padding:0 3px">%FIRSTNAME%</span>,</div>
+      </div>`).join('')}
+    <div class="pieni" style="position:absolute;left:32px;right:32px;top:634px;opacity:.9">${t.p6.pieni}</div>${eli(t.p6.eli)}`, t.p6.nauha));
+
+  // 7 TODISTUS
+  s.push(pohja(7,t.p7,'--a1:#2a62c9;--a2:#c9d46e;--a3:#8f86ff',
+    yla(84,`<div class="iso" style="font-size:150px;font-stretch:104%">${k==='fi'?'1,55':'1.55'}<span style="font-size:54px;letter-spacing:0;opacity:.8"> / 5</span></div>
+      <div class="ala" style="font-size:23px;margin-top:22px;max-width:450px">${t.p7.ala}</div>
+      <div class="pieni" style="margin-top:12px;max-width:450px;opacity:.9">${t.p7.paatelma}</div>`)+`
+    <div class="leike" style="left:56px;right:56px;top:420px;background:var(--paperi);color:#2a1d0c;padding:16px 26px 18px;transform:rotate(1.4deg)">
+      <div class="vanha" style="text-align:center;font-size:26px;font-style:normal;letter-spacing:.24em;text-transform:uppercase;border-bottom:1.5px solid #2a1d0c;padding-bottom:4px;margin-bottom:10px">${t.p7.todistus}</div>
+      ${t.p7.rivit.map(([n,v])=>`<div style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px dotted rgba(42,29,12,.5);padding:5px 0 4px">
+        <span class="vanha" style="font-size:19px;font-style:normal">${n}</span><span class="kone" style="font-size:24px;color:${v<2?'#b3122a':'#2a1d0c'}">${v}</span></div>`).join('')}
+    </div>${eli(t.p7.eli)}`, t.p7.nauha));
+
+  // 7B TIETÄMYS
+  s.push(pohja(71,t.pTiet,'--a1:#2a62c9;--a2:#ff5a6e;--a3:#c9d46e',
+    yla(84,`<div class="iso" style="font-size:190px">${luku(117,'117')}</div>
+      <div class="ala" style="font-size:24px;margin-top:6px;max-width:450px">${t.pTiet.ala}</div>`)+`
+    <div style="position:absolute;left:28px;right:28px;top:372px">
+      <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.7;margin-bottom:10px">${t.pTiet.asteikko}</div>
+      ${t.pTiet.rivit.map(([n,v,sel],i)=>{ const pun = i===3; const arvo = k==='fi'?v.toFixed(2).replace('.',','):v.toFixed(2);
+        return `<div style="margin-bottom:13px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;font-weight:800;font-size:17px;color:${pun?'#ff6b5e':'var(--valk)'}"><span>${n}${sel?` <span style="font-weight:500;font-size:12.5px;opacity:.75">· ${sel}</span>`:''}</span><span style="font-stretch:115%">${arvo}</span></div>
+        <div style="height:12px;margin-top:5px;background:rgba(246,241,228,.12);border-radius:6px;overflow:hidden"><div style="height:100%;width:${(v-1)/3*100}%;min-width:6px;background:${pun?'#ff6b5e':'var(--slopV)'};border-radius:6px"></div></div></div>`; }).join('')}
+    </div>${eli(t.pTiet.eli)}`, t.pTiet.nauha));
+
+  // 8 TIKTOK
+  const mx = Math.max(...TUNNIT);
+  s.push(pohja(8,t.p8,'--a1:#7d8b2e;--a2:#ff5a6e;--a3:#2ee6d6',
+    yla(92,`<div class="iso" style="font-size:94px;font-stretch:108%">${luku(129903, muoto(129903))}</div>
+      <div class="ala" style="font-size:40px;margin-top:2px">${t.p8.yks}</div>
+      <div class="pieni" style="margin-top:10px;font-size:18px;max-width:430px">${t.p8.tunnit}</div>`)+`
+    <div style="position:absolute;left:28px;right:28px;top:322px;display:flex;gap:10px">
+      ${[t.p8.s1,t.p8.s2,t.p8.s3].map(x=>`<div style="flex:1;border:1.5px solid rgba(246,241,228,.35);border-radius:10px;padding:12px 10px">
+        <div style="font-weight:900;font-stretch:115%;font-size:25px;color:var(--slopV);white-space:nowrap">${x[0]}</div>
+        <div style="font-size:12.5px;font-weight:600;margin-top:4px;opacity:.9;hyphens:manual">${x[1]}</div></div>`).join('')}
+    </div>
+    <div style="position:absolute;left:28px;right:28px;top:470px">
+      <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.7;margin-bottom:8px">${t.p8.kaavio}</div>
+      <div style="display:flex;align-items:flex-end;gap:3px;height:190px">
+        ${TUNNIT.map((v,h)=>`<div style="flex:1;height:${Math.max(2,v/mx*100)}%;background:${(v===mx)?'var(--slopV)':'rgba(201,212,110,.35)'};border-radius:2px 2px 0 0"></div>`).join('')}
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;opacity:.6;margin-top:4px;font-weight:600"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
+    </div>${eli(t.p8.eli)}`, t.p8.nauha));
+
+  // 9 CLASH ROYALE
+  s.push(pohja(9,t.p9,'--a1:#2f6dff;--a2:#d9b35a;--a3:#7d8b2e',
+    yla(84,`<div class="iso" style="font-size:136px;font-stretch:112%;color:var(--messinki);text-shadow:0 0 28px rgba(217,179,90,.45)">${luku(1743, muoto(1743))}</div>
+      <div class="ala" style="margin-top:4px">${t.p9.ala}</div>
+      <div class="pieni" style="margin-top:10px;max-width:270px">${t.p9.pieni}</div>`)+`
+    <img class="leike nyki" src="kuvat/mies.png" style="width:420px;right:-60px;bottom:40px">
+    <svg class="leike nyki" viewBox="0 0 120 80" style="width:140px;right:84px;bottom:512px;--t:rotate(-8deg);transform:rotate(-8deg);z-index:5">
+      <path d="M8 72 L4 18 L32 44 L60 6 L88 44 L116 18 L112 72 Z" fill="#e8c047" stroke="#20160a" stroke-width="3.5" stroke-linejoin="round"/>
+      <rect x="8" y="62" width="104" height="12" fill="#c9952a" stroke="#20160a" stroke-width="3"/>
+      <circle cx="60" cy="42" r="7" fill="#c2502f" stroke="#20160a" stroke-width="2.5"/><circle cx="30" cy="54" r="5" fill="#2f6dff" stroke="#20160a" stroke-width="2"/><circle cx="90" cy="54" r="5" fill="#2f6dff" stroke="#20160a" stroke-width="2"/>
+    </svg>`, t.p9.nauha));
+
+  // 10 TIETOLÄHTEET
+  s.push(pohja(10,t.p10,'--a1:#3f4814;--a2:#c2502f;--a3:#7d8b2e',
+    yla(84,`<div class="iso" style="font-size:190px">${luku(131,'131')}</div>
+      <div class="ala" style="max-width:440px;margin-top:6px">${t.p10.ala}</div>
+      <div class="pieni" style="margin-top:8px;color:var(--slopV);font-weight:800;font-size:19px">${t.p10.ilm}</div>`)+`
+    <div style="position:absolute;left:24px;right:24px;top:470px;display:flex;flex-wrap:wrap;gap:6px 6px;align-content:flex-start;height:262px;overflow:hidden">
+      ${TIKTOK_LAHTEET.map(x=>`<span class="kone" style="font-size:13.5px;padding:5px 8px 4px;background:${x==='DNA'?'var(--punainen)':'var(--paperi)'};color:${x==='DNA'?'#fff':'var(--muste)'};transform:rotate(${((x.length*37)%7-3)*.6}deg);box-shadow:2px 2px 0 rgba(0,0,0,.5)">${x}</span>`).join('')}
+    </div>${eli(t.p10.eli)}`, t.p10.nauha));
+
+  // 11 FORECA
+  const fmax = Math.max(...FORECA); let fi = 0;
+  const kalenteri = KK_PITUUS.map((pit,m)=>{
+    const solut = [...Array(31)].map((_,d)=>{ if (d>=pit) return '<i></i>'; const v = FORECA[fi++];
+      return `<i style="background:${v?`rgba(201,212,110,${.25+.75*v/fmax})`:'transparent'};border:1px solid rgba(201,212,110,${v?0:.35})"></i>`; }).join('');
+    return `<div style="display:flex;align-items:center;gap:8px"><span style="width:44px;font-size:11px;font-weight:700;text-transform:uppercase;opacity:.75">${t.p11.kk[m]}</span><div class="kalrivi">${solut}</div></div>`;
+  }).join('');
+  s.push(pohja(11,t.p11,'--a1:#4aa7ff;--a2:#c9d46e;--a3:#ffffff',
+    yla(84,`<div class="iso" style="font-size:150px;font-stretch:112%">${luku(1139, muoto(1139))}</div>
+      <div class="ala" style="font-size:24px;margin-top:6px;max-width:450px">${t.p11.ala}</div>
+      <div class="pieni" style="margin-top:10px;opacity:.9">${t.p11.pieni}</div>`)+`
+    <style>.kalrivi{display:grid;grid-template-columns:repeat(31,11px);gap:3px}.kalrivi i{display:block;width:11px;height:22px;border-radius:2px}</style>
+    <div style="position:absolute;left:28px;top:450px;display:flex;flex-direction:column;gap:6px">${kalenteri}</div>
+    <svg class="leike nyki" viewBox="0 0 100 70" style="width:120px;right:30px;top:640px;--t:rotate(4deg);transform:rotate(4deg)">
+      <circle cx="34" cy="30" r="16" fill="#e8c047" stroke="#20160a" stroke-width="3"/>
+      ${[...Array(8)].map((_,i)=>`<line x1="34" y1="6" x2="34" y2="0" stroke="#20160a" stroke-width="3" transform="rotate(${i*45} 34 30)"/>`).join('')}
+      <path d="M30 58 Q30 40 48 42 Q54 30 68 36 Q84 34 84 48 Q96 50 92 60 Z" fill="#efe6cf" stroke="#20160a" stroke-width="3" stroke-linejoin="round"/>
+    </svg>${eli(t.p11.eli)}`, t.p11.nauha));
+
+  // 13 SLOPAGANDA
+  s.push(pohja(13,t.p13,'--a1:#7d8b2e;--a2:#3f4814;--a3:#c9d46e',`
+    <canvas class="slopcanvas" width="1080" height="1920" style="position:absolute;inset:0;width:540px;height:960px;z-index:4"></canvas>
+    <div style="position:absolute;left:28px;right:28px;top:84px;z-index:5">
+      <div class="iso" style="font-size:72px;font-stretch:104%">${t.p13.sana}</div>
+      <div class="vanha" style="font-size:20px;line-height:1.3;margin-top:12px;max-width:460px;color:var(--paperi)">”${t.p13.maar}”</div>
+      <div class="pieni" style="margin-top:12px;color:var(--slopV);font-weight:800">${t.p13.kasvu}</div>
+      <div class="pieni" style="margin-top:4px;font-size:11.5px;opacity:.75">${t.p13.lahde}</div>
+    </div>`, t.p13.nauha));
+
+  // 14 LOPPUTEKSTIT
+  const kuitti = (a,b) => `<div style="display:flex;justify-content:space-between"><span>${a}</span><span>${b}</span></div>`;
+  s.push(pohja(14,t.p14,'--a1:#c2502f;--a2:#d9b35a;--a3:#8f86ff',
+    yla(84,`<div class="iso" style="font-size:240px;color:#e8a36a;text-shadow:0 0 30px rgba(232,163,106,.45)">${luku(15,'15')}</div>
+      <div class="ala" style="max-width:460px;font-size:26px">${t.p14.ala}</div>
+      <div class="pieni" style="margin-top:16px;max-width:440px;opacity:.9">${t.p14.pieni}</div>`)+`
+    <div class="leike kone nyki" style="left:110px;right:110px;top:500px;--t:rotate(-2.5deg);transform:rotate(-2.5deg);background:var(--paperi);color:var(--muste);font-size:12.5px;line-height:1.55;padding:16px 18px 20px;clip-path:polygon(0 0,100% 0,100% 96%,95% 100%,90% 96%,85% 100%,80% 96%,75% 100%,70% 96%,65% 100%,60% 96%,55% 100%,50% 96%,45% 100%,40% 96%,35% 100%,30% 96%,25% 100%,20% 96%,15% 100%,10% 96%,5% 100%,0 96%)">
+      <div style="text-align:center;font-size:14px;margin-bottom:8px">TIKTOK · 2026</div>
+      ${kuitti('a.claude.com',9)}${kuitti('a.anthropic.com',5)}${kuitti('Anthropic, PBC',1)}
+      <div style="border-top:1.5px dashed var(--muste);margin:8px 0 6px"></div>
+      ${kuitti('Pageview',6)}${kuitti('LandingPageView',5)}${kuitti('EngagedSession',3)}${kuitti('Customer file upload',1)}
+      <div style="border-top:1.5px dashed var(--muste);margin:8px 0 6px"></div>
+      ${kuitti(`<b>${t.p14.yht}</b>`,'<b>15</b>')}
+    </div>`, t.p14.nauha));
+
+  // 15 ROOLI + OLIGARKIT
+  s.push(pohja(15,null,'--a1:#c2502f;--a2:#7d8b2e;--a3:#d9b35a;background:#5d1220',`
+    <div style="position:absolute;left:28px;top:30px;z-index:6;font-weight:800;font-size:18px;line-height:1.05">Techno-Oligarchy<br><span style="color:var(--slopV)">Wrapped</span></div>
+    <div class="iso" style="position:absolute;right:28px;top:26px;font-size:46px;color:var(--valk);text-shadow:none;z-index:6">2026</div>
+    <img class="leike nyki" src="kuvat/mies.png" style="height:260px;left:16px;top:86px;z-index:2">
+    <img class="leike patsas" src="kuvat/mark.png" style="height:270px;right:36px;top:76px;z-index:2">
+    <div style="position:absolute;left:44px;right:24px;top:340px;z-index:6">
+      <div style="display:inline-block;background:#8f1d2c;padding:8px 16px;font-weight:800;font-size:17px;letter-spacing:.04em;text-transform:uppercase">${t.p15.rooliOts}</div>
+      <div style="background:#8f1d2c;padding:6px 20px 16px;margin-top:6px">
+        <div class="iso" style="font-size:68px;font-stretch:100%;color:var(--messinki);text-shadow:none;line-height:.95">${t.p15.rooli}</div>
+        <div class="ala" style="font-size:18px;line-height:1.3;margin-top:10px;color:var(--valk)">${t.p15.alarooli}</div>
+      </div>
+    </div>
+    <div style="position:absolute;left:28px;right:28px;top:648px;z-index:6;background:#100b08;border-radius:16px;padding:14px 20px 12px">
+      <div style="font-weight:800;font-size:19px;color:var(--ruoste);letter-spacing:.02em">${t.p15.top.toUpperCase()}</div>
+      <div style="font-size:10.5px;line-height:1.35;opacity:.75;margin:3px 0 8px">${t.p15.topAla}</div>
+      ${OLIGARKIT.map((o,i)=>`<div style="display:flex;gap:8px;font-size:14px;line-height:1.5;font-weight:700"><span style="opacity:.5;width:12px">${i+1}</span><span>${o[0]}</span><span style="opacity:.6;font-weight:500">${o[1]}</span><span style="margin-left:auto;color:var(--slopV)">${muoto(o[2])}</span></div>`).join('')}
+    </div>
+    <div style="position:absolute;left:28px;right:28px;bottom:16px;z-index:6;font-size:9.5px;line-height:1.35;opacity:.7">${t.p15.kreditit}</div>`, ''));
+  let nr = 0;  // sivunumerot järjestyksen mukaan, joten sivun voi poistaa
+  return s.join('').replace(/__NR__/g, () => String(++nr).padStart(2,'0'));
+}
+
+// ======================================================================
+// NÄKYMÄT: soitin, ruudukko, vienti (PNG), tulostus (PDF)
+// ======================================================================
+const q = new URLSearchParams(location.search);
+let kieli = q.get('kieli') === 'en' ? 'en' : 'fi';
+const vienti = q.has('vienti'), tulostus = q.has('tulostus');
+const ladattu = () => Promise.all([document.fonts.ready, ...[...document.images].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))]);
+
+function slopSivulle(juuri, jaadyta){
+  const c = juuri.querySelector('.slopcanvas'); if(!c) return;
+  WrappedSlop.kiinnita(c);
+  const aja = () => WrappedSlop.valmis() ? (jaadyta ? WrappedSlop.jaadyta(9.6) : WrappedSlop.kaynnista()) : setTimeout(aja,80);
+  aja();
+}
+function laskeYlos(juuri){
+  juuri.querySelectorAll('[data-luku]').forEach(el=>{
+    const loppu = +el.dataset.luku, teksti = el.textContent, alku = performance.now();
+    const f = v => kieli==='fi' ? Math.round(v).toLocaleString('fi-FI').replace(/ /g,' ') : Math.round(v).toLocaleString('en-US');
+    const askel = n => { const p = Math.min(1,(n-alku)/1100), e = 1-Math.pow(1-p,3);
+      el.textContent = p<1 ? f(loppu*e) : teksti; if(p<1) requestAnimationFrame(askel); };
+    requestAnimationFrame(askel);
+  });
+}
+
+if (vienti || tulostus){
+  document.body.className = vienti ? 'vienti' : 'tulostus';
+  document.getElementById('soitin').remove(); document.getElementById('napit').remove(); document.getElementById('ruudukko').remove();
+  document.documentElement.lang = kieli;
+  const html = rakenna(kieli);
+  if (vienti){
+    const tmp = document.createElement('div'); tmp.innerHTML = html;
+    const n = +q.get('sivu') || 1;
+    document.body.appendChild(tmp.querySelectorAll('.sivu')[n-1]);
+  } else document.body.insertAdjacentHTML('beforeend', html);
+  ladattu().then(()=>{ slopSivulle(document.body, true); setTimeout(()=>document.body.dataset.valmis='1', 300); });
+} else {
+  let nyt = 0;
+  const kehys = document.getElementById('kehys'), edistys = document.getElementById('edistys');
+  function sovita(){ const s = Math.min(innerWidth/540, (innerHeight-20)/960); kehys.style.transform = `translate(-50%,-50%) scale(${s})`; }
+  function piirra(){
+    kehys.querySelectorAll('.sivu').forEach(e=>e.remove());
+    kehys.insertAdjacentHTML('beforeend', rakenna(kieli));
+    edistys.innerHTML = [...Array(N)].map(()=>'<span></span>').join('');
+    document.getElementById('ruudukko').innerHTML = [...Array(N)].map((_,i)=>`<div class="pienoinen" data-i="${i}">${rakenna(kieli).split('</section>')[i]}</section></div>`).join('');
+    document.getElementById('nRuudukko').textContent = document.body.classList.contains('ruudukko') ? T[kieli].soitin : T[kieli].kaikki;
+    nayta(nyt);
+  }
+  function nayta(i){
+    nyt = Math.max(0, Math.min(N-1, i));
+    WrappedSlop.pysayta();
+    kehys.querySelectorAll('.sivu').forEach((e,j)=>e.classList.toggle('nakyy', j===nyt));
+    edistys.querySelectorAll('span').forEach((e,j)=>e.classList.toggle('ok', j<=nyt));
+    const s = kehys.querySelector('.sivu.nakyy'); laskeYlos(s); slopSivulle(s, false);
+    try{ localStorage.setItem('wrapped26-sivu', nyt); }catch(e){}
+  }
+  try{ nyt = +localStorage.getItem('wrapped26-sivu') || 0; }catch(e){}
+  document.getElementById('eteen').onclick = () => nayta(nyt+1);
+  document.getElementById('taakse').onclick = () => nayta(nyt-1);
+  addEventListener('keydown', e => { if(e.key==='ArrowRight'||e.key===' ') nayta(nyt+1); if(e.key==='ArrowLeft') nayta(nyt-1); });
+  const vaihda = k => { kieli = k; document.documentElement.lang = k; document.getElementById('nFi').setAttribute('aria-pressed', k==='fi'); document.getElementById('nEn').setAttribute('aria-pressed', k==='en'); piirra(); };
+  document.getElementById('nFi').onclick = () => vaihda('fi');
+  document.getElementById('nEn').onclick = () => vaihda('en');
+  document.getElementById('nRuudukko').onclick = () => { document.body.classList.toggle('ruudukko'); piirra(); };
+  document.getElementById('ruudukko').onclick = e => { const p = e.target.closest('.pienoinen'); if(!p) return; document.body.classList.remove('ruudukko'); nyt = +p.dataset.i; piirra(); };
+  addEventListener('resize', sovita); sovita(); vaihda(kieli);
+}
+</script>
+</body>
+</html>
