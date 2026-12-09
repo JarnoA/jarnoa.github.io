@@ -252,11 +252,12 @@ const HAHMOKERROKSET = [
     korkeusProsentti: 0.5, yProsentti: 0.999, ankkuri: { x: 0.5, y: 1 },
     lukitseKerrokseen: 'Layer_0000_9.png', syvyysSuhde: 0.98, omaLiike: -15, omaLiikeAlkaen: -2550 },   // TF 1350 / 450
   { x: -2550, spritesheet: 'assets/2d/sprites/gilgamesh-kirves.png', kehysLeveys: 742, kehysKorkeus: 1090, kehyksia: 2, fps: 0.9, korkeusProsentti: 0.61, scrollFactor: 2.5, syvyysSuhde: 0.85, yProsentti: 0.27, ankkuri: { x: 0.6, y: -0.1 } },   // TF 450
-  { x: -2875, kuva: 'kuvat/pimea-netti.jpg', pehmea: true, kiintea: true, kohdistusX: 0.09, kohdistusY: 0.9, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.27, ponnahdus: true, viive: 300, kallistus: -4 },   // OULU TF-alku
-  { x: -2875, kuva: 'kuvat/oudot-tyypit.jpg', pehmea: true, kiintea: true, kohdistusX: 0.21, kohdistusY: 0.9, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.27, ponnahdus: true, viive: 550, kallistus: 3 },   // OULU TF-alku
-  { x: -2875, kuva: 'kuvat/sometarinoita-suomesta.jpg', pehmea: true, kiintea: true, kohdistusX: 0.33, kohdistusY: 0.9, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.27, ponnahdus: true, viive: 800, kallistus: -2 },   // OULU TF-alku
-  { x: -2875, kuva: 'kuvat/80-nakokulmaa.jpg', pehmea: true, kiintea: true, kohdistusX: 0.69, kohdistusY: 0.9, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.27, ponnahdus: true, viive: 1050, kallistus: 3 },   // OULU TF-alku
-  { x: -2875, kuva: 'kuvat/musta-laatikko.jpg', pehmea: true, kiintea: true, kohdistusX: 0.84, kohdistusY: 0.9, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.34, ponnahdus: true, viive: 1300, kallistus: -3 },   // OULU TF-alku
+  // POIS 9.12.2026 (Jarno: "B, poista kannet"): kirjankannet jäivät välillä leijumaan seuraaville sivuille (ponnahdusviive), sivulle jää nimi + logot
+//  { x: -2875, kuva: 'kuvat/pimea-netti.jpg', pehmea: true, kiintea: true, kohdistusX: 0.09, kohdistusY: 0.9, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.27, ponnahdus: true, viive: 300, kallistus: -4 },   // OULU TF-alku
+//  { x: -2875, kuva: 'kuvat/oudot-tyypit.jpg', pehmea: true, kiintea: true, kohdistusX: 0.21, kohdistusY: 0.9, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.27, ponnahdus: true, viive: 550, kallistus: 3 },   // OULU TF-alku
+//  { x: -2875, kuva: 'kuvat/sometarinoita-suomesta.jpg', pehmea: true, kiintea: true, kohdistusX: 0.33, kohdistusY: 0.9, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.27, ponnahdus: true, viive: 800, kallistus: -2 },   // OULU TF-alku
+//  { x: -2875, kuva: 'kuvat/80-nakokulmaa.jpg', pehmea: true, kiintea: true, kohdistusX: 0.69, kohdistusY: 0.9, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.27, ponnahdus: true, viive: 1050, kallistus: 3 },   // OULU TF-alku
+//  { x: -2875, kuva: 'kuvat/musta-laatikko.jpg', pehmea: true, kiintea: true, kohdistusX: 0.84, kohdistusY: 0.9, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.34, ponnahdus: true, viive: 1300, kallistus: -3 },   // OULU TF-alku
   { x: -2875, kuva: 'kuvat/suomi24etc-ilman-kantta.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.70 },   // OULU TF-alku
   // "jarnocat" x:690 (esitys-data.js: "TÄHÄN VIDEO GENERATIVE" -paikkamerkki,
   // 4.9.2026 Jarno: "add one video..." sitten korjaus "video should be only
