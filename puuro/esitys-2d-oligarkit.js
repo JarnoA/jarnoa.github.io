@@ -126,6 +126,71 @@ function piirraTiedot(){
     const k = s * e, x = px + siirto + dx*s + (s - k)/2, y = py + dy*s + (s - k)/2;
     ikoni(n, x, y, k);
   });
+  riipus(M, t);
+}
+// Muse-riipus Markin rinnassa (9.12.2026, Jarno: "Muse tamagotchi ... heiluttaa ... sanoo 'Tiedän sinut'",
+// "saa olla vähän liioitellun isokin"). Koodilla: musta kiiltävä riipus sinisessä nyörissä, sisällä
+// kermanvalkoinen pehmohahmo, joka heiluttaa. Ponnahtaa kuvakkeiden jälkeen, puhekupla vasemmalle.
+const RIIPUS = { x: .47, y: .5 }, RIIPUS_KUPLA = 'Tiedän sinut';
+function riipus(M, t){
+  const e = pomppu(Math.min(1, (t - 5.4) / .5)); if (e <= 0) return;
+  const S = M.h * .2 * e, cx = M.x + M.w*RIIPUS.x, cy = M.y + M.h*RIIPUS.y, ylä = cy - S*.5;
+  ctx.save();
+  // nyöri kaulan ympäri
+  ctx.strokeStyle = '#2f6fe0'; ctx.lineWidth = Math.max(2, S*.035); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(M.x + M.w*.39, M.y + M.h*.375); ctx.lineTo(cx, ylä + S*.02); ctx.lineTo(M.x + M.w*.56, M.y + M.h*.375); ctx.stroke();
+  // pieni keinunta nyörin varassa
+  ctx.translate(cx, ylä); ctx.rotate(.05*Math.sin(t*1.4)); ctx.translate(-cx, -ylä);
+  const lev = S*1.05, kor = S, x0 = cx - lev/2, y0 = cy - kor/2;
+  // kuori
+  const kg = ctx.createLinearGradient(x0, y0, x0 + lev, y0 + kor); kg.addColorStop(0, '#3a3d42'); kg.addColorStop(.5, '#0c0d0f'); kg.addColorStop(1, '#2a2c30');
+  ctx.fillStyle = kg; ctx.beginPath(); ctx.roundRect(x0, y0, lev, kor, S*.3); ctx.fill();
+  // ruutu
+  const r = S*.07, sx = x0 + r, sy = y0 + r, sw = lev - r*2, sh = kor - r*2;
+  ctx.save(); ctx.beginPath(); ctx.roundRect(sx, sy, sw, sh, S*.24); ctx.clip();
+  ctx.fillStyle = '#000'; ctx.fillRect(sx, sy, sw, sh);
+  // hahmo
+  const hx = cx, hy = cy + S*.04;
+  const turkki = (x, y, rx, ry) => { const g = ctx.createRadialGradient(x - rx*.3, y - ry*.35, 0, x, y, Math.max(rx, ry)*1.1);
+    g.addColorStop(0, '#f7f0e2'); g.addColorStop(.7, '#ddd2bf'); g.addColorStop(1, '#a89d8b'); ctx.fillStyle = g; };
+  const kasi = (px, py, kulma) => { ctx.save(); ctx.translate(px, py); ctx.rotate(kulma);
+    turkki(0, -S*.11, S*.06, S*.13); ctx.beginPath(); ctx.ellipse(0, -S*.11, S*.06, S*.13, 0, 0, 7); ctx.fill(); ctx.restore(); };
+  kasi(hx - S*.24, hy + S*.1, Math.PI - .35);                       // vasen käsi roikkuu
+  kasi(hx + S*.22, hy + S*.04, .55 + .4*Math.sin(t*7));             // oikea käsi heiluttaa
+  turkki(hx, hy + S*.2, S*.3, S*.32); ctx.beginPath(); ctx.ellipse(hx, hy + S*.2, S*.3, S*.32, 0, 0, 7); ctx.fill();
+  turkki(hx, hy - S*.13, S*.21, S*.2); ctx.beginPath(); ctx.ellipse(hx, hy - S*.13, S*.21, S*.2, 0, 0, 7); ctx.fill();
+  // kasvot
+  ctx.fillStyle = '#f8e4d4'; ctx.beginPath(); ctx.ellipse(hx, hy - S*.1, S*.135, S*.105, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(238,118,118,.45)';
+  ctx.beginPath(); ctx.ellipse(hx - S*.085, hy - S*.065, S*.026, S*.016, 0, 0, 7); ctx.ellipse(hx + S*.085, hy - S*.065, S*.026, S*.016, 0, 0, 7); ctx.fill();
+  const silma = 1 - Math.max(0, Math.sin(t*1.3) > .985 ? 1 : 0)*.85;   // räpäytys
+  ctx.fillStyle = '#141414';
+  ctx.beginPath(); ctx.ellipse(hx - S*.055, hy - S*.115, S*.019, S*.019*silma, 0, 0, 7); ctx.ellipse(hx + S*.055, hy - S*.115, S*.019, S*.019*silma, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#141414'; ctx.lineWidth = Math.max(1, S*.009);
+  ctx.beginPath(); ctx.arc(hx, hy - S*.085, S*.03, .2*Math.PI, .8*Math.PI); ctx.stroke();
+  // alaosa häipyy mustaan
+  const hg = ctx.createLinearGradient(0, hy + S*.12, 0, sy + sh); hg.addColorStop(0, 'rgba(0,0,0,0)'); hg.addColorStop(1, 'rgba(0,0,0,.92)');
+  ctx.fillStyle = hg; ctx.fillRect(sx, hy + S*.12, sw, sy + sh - hy - S*.12);
+  ctx.restore();
+  // kamera ja kiilto
+  ctx.strokeStyle = '#3a3d42'; ctx.lineWidth = Math.max(1, S*.012);
+  ctx.beginPath(); ctx.arc(cx, sy + sh - S*.07, S*.035, 0, 7); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = Math.max(1, S*.015);
+  ctx.beginPath(); ctx.roundRect(x0 + S*.02, y0 + S*.02, lev - S*.04, kor - S*.04, S*.28); ctx.stroke();
+  ctx.restore();
+  // puhekupla vasemmalle, sama tyyli kuin Samin kuplassa
+  const e2 = pomppu(Math.min(1, (t - 6.4) / .5)); if (e2 <= 0) return;
+  const kx = cx - lev*.5, ky = cy - kor*.15, f = Math.max(14, M.h*.05);
+  ctx.save(); ctx.font = `bold ${f}px Georgia, 'EB Garamond', serif`;
+  const bl = ctx.measureText(RIIPUS_KUPLA).width + f*1.2, bk = f*2.05;
+  const bx = Math.max(8, kx - f*.8 - bl), by = Math.max(8, ky - bk - f*.4);
+  ctx.translate(kx, ky); ctx.scale(e2, e2); ctx.translate(-kx, -ky);
+  ctx.fillStyle = 'rgba(250,247,238,.96)'; ctx.strokeStyle = '#2a2a2a'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.roundRect(bx, by, bl, bk, f*.5); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(bx + bl - f*2, by + bk - 2); ctx.lineTo(kx, ky); ctx.lineTo(bx + bl - f*.8, by + bk - 2); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(bx + bl - f*2, by + bk); ctx.lineTo(kx, ky); ctx.lineTo(bx + bl - f*.8, by + bk); ctx.stroke();
+  ctx.fillStyle = '#1d1d1d'; ctx.textBaseline = 'top'; ctx.fillText(RIIPUS_KUPLA, bx + f*.6, by + f*.4);
+  ctx.restore();
 }
 let pelkkaTaivas = false;
 function piirra(t){

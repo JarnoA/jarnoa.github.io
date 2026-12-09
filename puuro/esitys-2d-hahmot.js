@@ -368,7 +368,10 @@ const HAHMOKERROKSET = [
   { x: 1712, kuva: 'kuvat/murros-kirja.png', pehmea: true, kiintea: true, kohdistusX: 0.20, kohdistusY: 0.894, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.227 },
   { x: 1712, kuva: 'kuvat/murros-tv.png', pehmea: true, kiintea: true, kohdistusX: 0.50, kohdistusY: 0.93, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.401 },
   { x: 855, kuva: 'kuvat/pesukone2.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.3 },
-  { x: 3750, kuva: 'kuvat/otsikot.png', pehmea: true, kiintea: true, puoli: 'vasen', pysty: 'keski', korkeusProsentti: 0.5 },
+  // POIS 8.12.2026 (Jarno: "otsikot jäävät tekstin alle"; palkanlaskenta + työvuorolista pois, tilalle assets/otsikko3.png):
+  // { x: 3750, kuva: 'kuvat/otsikot.png', pehmea: true, kiintea: true, puoli: 'vasen', pysty: 'keski', korkeusProsentti: 0.5 },
+  // kuvat/otsikot-puuro.png = essee + 80 miljoonan elokuva + Musk (koottu otsikot.png:stä ja otsikko3.png:stä), ruudun alaosaan keskelle, otsikko ylhäällä
+  { x: 3750, kuva: 'kuvat/otsikot-puuro.png', pehmea: true, kiintea: true, kohdistusX: 0.5, kohdistusY: 0.93, paikallinenX: 0.5, paikallinenY: 1, korkeusProsentti: 0.45 }, // 8.12.2026 (Jarno: "pienennä hieman"): 0.55 -> 0.45
   { x: 4956, kuva: 'kuvat/ouro.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5 },
   { x: 5250, kuva: 'kuvat/nursedoc.png', pehmea: true, kiintea: true, puoli: 'keski', pysty: 'keski', korkeusProsentti: 0.5 },
   // ZALARIS-MODUULI: x:6541/6542 (payroll.png/amazon.png) - avaa yhdessä esitys-data.js:n
@@ -1620,11 +1623,12 @@ const YLITYSHAHMOT = [
   // EI virtaa - yksi ylitys, tyhjä metsä jää. Seuraava klikkaus tuo ketun
   // takaisin (ks. esitys-2d.html: jahtaa/pako). Kettu 340 px/s > T-800:n
   // ~260 px/s (1080p, kesto 9) - ei jää kiinni.
-  { x: 1400, spritesheet: 'assets/2d/sprites/t800-walk.png', kehysLeveys: 283, kehysKorkeus: 504, kehyksia: 16, ankkuriX: 0.495, ankkuriY: 0.988, pehmea: true, fps: 10, kesto: 9, korkeusProsentti: 0.42, yProsentti: 0.94, suunta: 1, aloitusViive: 1.5, virtaa: true, jahtaa: { etaisyys: 0.25, nopeus: 340 },
-    // LIMBO-käsittely 2.10.2026: tumma siluetti, punainen silmä (pisteet mitattu t800-walk.png:n 16 ruudusta), raskaat askeleet
-    siluetti: { vari: 0x2a3048 },
-    silma: { vari: 0xff2a1a, koko: 0.07, pisteet: [[0.452,0.048],[0.411,0.060],[0.372,0.075],[0.345,0.087],[0.355,0.079],[0.394,0.067],[0.450,0.056],[0.503,0.048],[0.563,0.048],[0.602,0.048],[0.615,0.048],[0.612,0.048],[0.598,0.048],[0.545,0.048],[0.483,0.052],[0.448,0.052]] },
-    askeleet: { ruudut: [0, 8], tarina: 0.004, vainEka: true } }, // aloitusViive: kettu ehtii ensin keskelle ennen kuin T-800 ilmestyy sen taakse. virtaa: koko jahti toistuu (kettu kävelee takaisin vasemmalta, T-800 odottaa) niin kauan kuin pysähdyksellä ollaan
+  // POIS 8.12.2026 (Jarno: "miksi sinne tuli terminator?"): vanha T-800-jahti osui uuteen siltasivuun x:1400 (pullo/syöte/chatti); sen oma sivu on poistettu Puurosta
+//  { x: 1400, spritesheet: 'assets/2d/sprites/t800-walk.png', kehysLeveys: 283, kehysKorkeus: 504, kehyksia: 16, ankkuriX: 0.495, ankkuriY: 0.988, pehmea: true, fps: 10, kesto: 9, korkeusProsentti: 0.42, yProsentti: 0.94, suunta: 1, aloitusViive: 1.5, virtaa: true, jahtaa: { etaisyys: 0.25, nopeus: 340 },
+//    // LIMBO-käsittely 2.10.2026: tumma siluetti, punainen silmä (pisteet mitattu t800-walk.png:n 16 ruudusta), raskaat askeleet
+//    siluetti: { vari: 0x2a3048 },
+//    silma: { vari: 0xff2a1a, koko: 0.07, pisteet: [[0.452,0.048],[0.411,0.060],[0.372,0.075],[0.345,0.087],[0.355,0.079],[0.394,0.067],[0.450,0.056],[0.503,0.048],[0.563,0.048],[0.602,0.048],[0.615,0.048],[0.612,0.048],[0.598,0.048],[0.545,0.048],[0.483,0.052],[0.448,0.052]] },
+//    askeleet: { ruudut: [0, 8], tarina: 0.004, vainEka: true } }, // aloitusViive: kettu ehtii ensin keskelle ennen kuin T-800 ilmestyy sen taakse. virtaa: koko jahti toistuu (kettu kävelee takaisin vasemmalta, T-800 odottaa) niin kauan kuin pysähdyksellä ollaan
   // ILVES-JAHTI (Oulu 10.11.2026, Jarno: "lynx glb… juoksu… kuten 1 terminator, ajaa guiden pois ruudulta, loop"):
   // lynx.glb (victory_mirosya, Sketchfab, CC BY 4.0) metarig|run paistettu test-glb-render.html:llä
   // (12 kehystä, sivuprofiili z-akselilta, pad 1.35). Kuva katsoo OIKEALLE (kasvotSuuntaan 1).

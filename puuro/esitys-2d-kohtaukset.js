@@ -88,7 +88,7 @@ const KOHTAUKSET = [
     // 3.9.2026: pidennetty 2340:sta 3090:aan (Jarno: "notice that linna-eder-1
     // is not goof on this, so remove it continue forest to linna-eder-2") -
     // linna-eder-1 poistettu käytöstä, ks. KOHTAUKSET_VARALLA tiedoston lopussa.
-    xAlue: [1000, 1750],   // PUURO 7.12.2026 ilta (Jarno): metsä loppuu Huolen (1450) ja Kysy miksi (2800) puolivälissä, sivut 37–40 samalla linnataustalla; ennen 3090.  (Jarno): 0-1000 = TF:n öljynjalostamo (sivut 27-33), ks. puuro-tf-oil-plant
+    xAlue: [1000, 1750],   // PUURO 8.12.2026 (Jarno): raja sivujen 37 (1350) ja 38 Kysy miksi (1850) välissä, sivut 38–43 linnataustalla. PUURO 7.12.2026 ilta (Jarno): metsä loppuu Huolen (1450) ja Kysy miksi (2800) puolivälissä, sivut 37–40 samalla linnataustalla; ennen 3090.  (Jarno): 0-1000 = TF:n öljynjalostamo (sivut 27-33), ks. puuro-tf-oil-plant
     kansio: 'Backrounds/Free Pixel Art Forest/PNG/Background layers/',
     // proseduraalinen taivas (koodilla piirretty, EI kuvatiedosto) korvaa
     // pakkauksen taivaskerrokset KOKONAAN - Jarnon suora ohje: Layer_0011_0,

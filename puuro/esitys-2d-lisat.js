@@ -69,7 +69,9 @@ function pullo(x, y, h, vari, merkki, alpha){
   ctx.globalAlpha = alpha; const w = h*0.42;
   ctx.fillStyle = vari; pyorea(x - w/2, y - h, w, h, w*0.3); ctx.fill();
   ctx.fillStyle = '#c8ccd4'; ctx.fillRect(x - w*0.15, y - h - h*0.12, w*0.3, h*0.14);
-  teksti(merkki, x, y - h*0.5, h*0.22, '#fff'); ctx.globalAlpha = 1;
+  // 8.12.2026 (Jarno: "pulloon uusi"): NEW -> UUSI, fontti pienenee niin että sana mahtuu pullon leveyteen
+  ctx.font = `800 100px Georgia,serif`; const mahtuu = w*0.85 / (ctx.measureText(merkki).width / 100);
+  teksti(merkki, x, y - h*0.5, Math.min(h*0.22, mahtuu), '#fff'); ctx.globalAlpha = 1;
 }
 function jaakaappi(k, t){
   const h = H*0.36, w = h*0.55, x = W*0.74 - w/2, y = H*0.9 - h;
@@ -83,7 +85,7 @@ function jaakaappi(k, t){
   const ph = H*0.12, px0 = x - w*0.45, py = H*0.9;
   const ulos = ease((k - 0.25) / 0.25), sisaan = ease((k - 0.55) / 0.3);
   if (k < 0.55) pullo(px0 + ulos*W*0.15, py, ph, PUNA, 'CFC', 1 - ulos);
-  if (k > 0.5) pullo(px0 - (1 - sisaan)*W*0.15, py, ph, VIHREA, 'NEW', sisaan);
+  if (k > 0.5) pullo(px0 - (1 - sisaan)*W*0.15, py, ph, VIHREA, 'UUSI', sisaan);
 }
 
 // --- kartta + nastat + suurennuslasi --------------------------------------------

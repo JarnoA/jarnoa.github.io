@@ -72,13 +72,17 @@ function piirraKehys(sp, f, x, y, korkeus){
 }
 
 // rivi-DOM: rivi i (1..3) näkyy -> yksi laama; rivi 4 -> kiihdytys
-let riviTehty = [];
+// 8.12.2026 (Puuro, Jarno: "kissat voisivat pysyä 2 x pidempään ainakin, sitten laamat alkavat tulla"):
+// jokainen laama tulee VIIVE s sen rivin jälkeen, joka sen laukaisee -> ensimmäinen ~2,8 s (ennen 1,2 s)
+const VIIVE = 1.6;
+let riviTehty = [], riviNakyi = [];
 function tarkistaRivit(t){
   const rivit = document.querySelectorAll('#teksti .leipa-rivi');
   const nakyy = i => rivit.length ? (rivit[i] && rivit[i].classList.contains('nakyy')) : (i < 3 ? t >= AJASTIN[i] : t >= KIIHDYTYS);
-  for (let i = 1; i <= 2; i++) if (!riviTehty[i] && nakyy(i)) { riviTehty[i] = true; vaihdaLaamaksi(t); }
-  if (!riviTehty[0] && nakyy(0) && t > 1.2) { riviTehty[0] = true; vaihdaLaamaksi(t); }
-  if (kiihtyyAlkaen == null && nakyy(3)) { kiihtyyAlkaen = t; seuraavaLaama = t + .9; }
+  const valmis = i => { if (riviNakyi[i] == null && nakyy(i)) riviNakyi[i] = t; return riviNakyi[i] != null && t >= riviNakyi[i] + VIIVE; };
+  for (let i = 1; i <= 2; i++) if (!riviTehty[i] && valmis(i)) { riviTehty[i] = true; vaihdaLaamaksi(t); }
+  if (!riviTehty[0] && valmis(0) && t > 1.2 + VIIVE) { riviTehty[0] = true; vaihdaLaamaksi(t); }
+  if (kiihtyyAlkaen == null && valmis(3)) { kiihtyyAlkaen = t; seuraavaLaama = t + .9; }
 }
 
 function piirra(t, dt){
@@ -132,7 +136,7 @@ window.naytaLaamat = function(p){
     aktiivinen = false; cancelAnimationFrame(rafId); cv.style.opacity = 0;
     return;
   }
-  koko(); alusta(); riviTehty = [];
+  koko(); alusta(); riviTehty = []; riviNakyi = [];
   aktiivinen = true; alku = performance.now(); edellinen = alku; cv.style.opacity = 1;
   cancelAnimationFrame(rafId); rafId = requestAnimationFrame(silmukka);
 };
