@@ -15,8 +15,11 @@ const BIOMES = [
   { name: 'Driftrock',       base: 10,   amp: 22, f: 0.005,  shape: 0, det: 1.1, lo: 0x3f4f70, hi: 0x8a9fba },
   { name: 'The Empty City',  base: 6,    amp: 7,  f: 0.004,  shape: 0, det: 0.15, lo: 0x3f444c, hi: 0x6c7078 },
   { name: 'The Old Columns', base: 8,    amp: 20, f: 0.005,  shape: 3, det: 0.4, lo: 0x6f8452, hi: 0xc9c088 },
-  { name: 'The Mammoth Steppe', base: 8, amp: 24, f: 0.0045, shape: 0, det: 0.7, lo: 0x7f98aa, hi: 0xc3d2de }
+  { name: 'The Mammoth Steppe', base: 8, amp: 24, f: 0.0045, shape: 0, det: 0.7, lo: 0x7f98aa, hi: 0xc3d2de },
+  // From here on, regions exist only in worlds whose theme asks for them (see W.setRealm), so older worlds keep their shape.
+  { name: 'The Clover Meadows', base: 6, amp: 13, f: 0.004, shape: 0, det: 0.5, lo: 0x4f9a5a, hi: 0xc4e89a }
 ];
+const BASE_BIOMES = 11;
 BIOMES.forEach((b, i) => { b.o = i * 37.7; });
 
 const LM_TYPES = ['gate', 'tree', 'monolith', 'skeleton', 'tower', 'head', 'circle', 'geyser', 'pyramid', 'castle', 'robot', 'ship'];
@@ -53,7 +56,7 @@ function makeSwirlTex() {
 }
 
 function buildWorld(scene, baseSeed, foundIds, gotIds) {
-  const W = { realm: 0, hue: 0, grav: 1, active: new Map(), chunks: new Map(), bId: 0, bW: 1 };
+  const W = { realm: 0, hue: 0, grav: 1, theme: {}, active: new Map(), chunks: new Map(), bId: 0, bW: 1 };
   let SEED = 1, n1, n2, lastCx = NaN, lastCz = NaN, scanT = 0;
   const queue = [], tintCache = new Map(), lmCache = new Map();
   const R = 3, RR = 3.8 * 3.8, RR2 = 4.6 * 4.6;
@@ -95,7 +98,11 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
   const _d = new Float32Array(9), _b = new Int8Array(9), _ids = new Int8Array(9), _w = new Float32Array(9);
   let _n = 0;
   const _c = [0, 0, 0];
-  function biomeOf(a, b) { return (W.realm === 0 && a === 0 && b === 0) ? 0 : Math.floor(hash(a, b, 3) * BIOMES.length); }
+  function biomeOf(a, b) {
+    if (W.realm === 0 && a === 0 && b === 0) return 0;
+    const list = W.theme.biomes;
+    return list ? list[Math.floor(hash(a, b, 3) * list.length)] : Math.floor(hash(a, b, 3) * BASE_BIOMES);
+  }
   function weights(x, z) {
     const wx = x + (n1(x * 0.0035, z * 0.0035) - 0.5) * 260;
     const wz = z + (n1(x * 0.0035 + 71.3, z * 0.0035 - 19.7) - 0.5) * 260;
@@ -483,6 +490,12 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
         if (u < 0.55) { F.crystals(B, G, x, y, z, r, [tint(0xbfe8ff), tint(0xffffff)], null, false); return 0; }
         if (u < 0.6) { F.ribs(B, x, y, z, r, tint(0xf6efdc)); return 0; }
         F.tuft(B, x, y, z, r, tint(0xc8c0a0)); return 0;
+      case 11:
+        if (wet) return 0;
+        if (u < 0.09) return F.puffTree(B, x, y, z, r, tint(0x6b4a3a), [tint(0xffffff), tint(0xffd9e8), tint(0xbfe8a0)]);
+        if (u < 0.14) return F.stone(B, x, y, z, r, tint(0x9aa39a), 0.5 + r() * 1.1);
+        if (u < 0.72) { F.flower(B, G, x, y, z, r, tint(0x5fbf6a), tint([0xfff3a0, 0xffa8d8, 0xffffff, 0xb8a8ff][Math.floor(r() * 4)])); return 0; }
+        F.tuft(B, x, y, z, r, tint(0x8fdc8a)); return 0;
       default:
         return 0;
     }
@@ -828,12 +841,14 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     return queue.length;
   };
 
-  W.setRealm = function (r) {
+  // theme: { biomes: [ids a world is made of], hue, grav } - all optional
+  W.setRealm = function (r, theme) {
+    W.theme = theme || {};
     for (const [key, ch] of W.chunks) dropChunk(key, ch);
     for (const o of Array.from(W.active.values())) dropLandmark(o);
     W.realm = r; SEED = (baseSeed + r * 7919) | 0;
     n1 = makeNoise(SEED); n2 = makeNoise(SEED + 1);
-    W.hue = W.hueFor(r); W.grav = W.gravFor(r);
+    W.hue = W.theme.hue != null ? W.theme.hue : W.hueFor(r); W.grav = W.theme.grav != null ? W.theme.grav : W.gravFor(r);
     tintCache.clear(); lmCache.clear(); queue.length = 0; lastCx = NaN; scanT = 0;
     for (const b of BIOMES) { b.loC = tint(b.lo); b.hiC = tint(b.hi); }
     const wc = tint(0x2a8fa8); water.material.color.setRGB(wc[0], wc[1], wc[2]);

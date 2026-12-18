@@ -1,6 +1,7 @@
 'use strict';
 // Minni's habits, taken from the family's own list "Minni on mahdoton". Each one can be found once.
-// t: the line as the family wrote it. h: a small pointer shown in the journal until it is found.
+// t: the line as the family wrote it. Ids 34-36 were added later from what Jarno told about Minni.
+// They turn up one at a time, with quiet hours or days in between (see "pacing" below).
 const HABITS = [
   { id: 1, t: 'Minni syö nessuja', h: 'Something soft and white is lying around.' },
   { id: 2, t: 'Minni kakkaa nessuja', h: 'What goes in must come out.' },
@@ -33,13 +34,16 @@ const HABITS = [
   { id: 31, t: 'Yhtenä päivänä Minni löysi kuun seinältä ja tuijotti sitä.', h: 'A moon on a wall.' },
   { id: 32, t: 'Minni tuijottaa seinällä olevaa kuuta', h: 'The moon on the wall, once more.' },
   { id: 33, t: 'Minni söi kaikki lääkkeet pussista', h: 'A paper bag from the pharmacy.' },
+  { id: 34, t: 'Minni rakastaa pupuja', h: '' },
+  { id: 35, t: 'Minni jahtaa mielellään ystävällisiä peuroja', h: '' },
+  { id: 36, t: 'Minni on rescue', h: '' },
   { id: 14, t: 'Minni on kuitenkin ihana', h: 'Find all the others first.' }
 ];
 const HABIT_LAST = 14;
 // Which thing in the world belongs to which habit.
 const HABIT_KINDS = {
   tissues: [1], cookpot: [3], trousers: [4], dog: [5], tv: [7], bowl: [10], cocoa: [13], basket: [15], rug: [16], armchair: [17],
-  toy: [18], ball: [19], ducks: [20], dung: [21], sauna: [23], scouts: [25], oven: [28], moon: [31, 32], medbag: [33]
+  toy: [18], ball: [19], ducks: [20], dung: [21], sauna: [23], scouts: [25], oven: [28], moon: [31, 32], medbag: [33], crate: [36]
 };
 
 function buildHabits(env) {
@@ -50,6 +54,8 @@ function buildHabits(env) {
   const byId = {}; HABITS.forEach(h => { byId[h.id] = h; });
   const spots = new Map(), queue = [], loose = [];
   let scanT = 0, first = null, finaleT = 0, hinted = false;
+  const HOUR = 3600e3;
+  let sessionT = 0, sessionNeed = 150 + rnd() * 330;
 
   // ---------- small building helpers ----------
   const basic = (c, o) => new THREE.MeshBasicMaterial(Object.assign({ color: c }, o || {}));
@@ -70,17 +76,81 @@ function buildHabits(env) {
   const markMat = new THREE.SpriteMaterial({ map: W.glowTex, color: 0xffc46a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
 
   // ---------- finding a habit ----------
-  function reveal(id) {
+  // Only the habit whose turn it is can be found. After it, nothing new turns up for hours or days.
+  const armed = id => save.hNext === id;
+  const kindOf = id => Object.keys(HABIT_KINDS).find(k => HABIT_KINDS[k].indexOf(id) >= 0) || null;
+  function quietMs() { const r = rnd(); return (r < 0.55 ? 2 + rnd() * 6 : r < 0.85 ? 8 + rnd() * 22 : 36 + rnd() * 60) * HOUR; }
+  function reveal(id, force) {
     if (found.has(id)) return false;
+    if (!force && id !== save.hNext && id !== 2) return false;
     found.add(id); save.habits.push(id); queue.push(id);
     if (id === 1) save.nessuT = 0;
+    save.hNext = 0; save.hSpot = null; save.hAt = Date.now() + quietMs();
     env.persist();
     return true;
+  }
+  function eligible(id) {
+    if (found.has(id) || id === HABIT_LAST || id === 2) return false;
+    if (id === 32) return found.has(31);
+    if (id === 22) return found.has(10);
+    if (id === 9) return env.party.length > 0;
+    if (id === 34) return env.life.rabbits();
+    if (id === 35) return env.life.deer();
+    return true;
+  }
+  function placeSpot() {
+    for (let i = 0; i < 14; i++) {
+      const a = rnd() * TAU, d = 95 + rnd() * 75 - i * 3, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d;
+      if (W.ground(x, z) > 1.5) { save.hSpotN = (save.hSpotN || 0) + 1; save.hSpot = { x, z, r: W.realm, rot: rnd() * TAU, n: save.hSpotN }; return true; }
+    }
+    return false;
+  }
+  function arm(id) {
+    const start = !found.size && first && W.realm === 0;
+    if (id == null) {
+      if (found.size >= HABITS.length - 1) id = HABIT_LAST;
+      else if (start) id = 1;
+      else { const pool = HABITS.map(h => h.id).filter(eligible); if (!pool.length) return; id = pool[Math.floor(rnd() * pool.length)]; }
+    }
+    save.hNext = id; save.hArm = save.playT || 0; save.hSpot = null;
+    if (kindOf(id)) {
+      if (id === 1 && start) save.hSpot = { x: first.x, z: first.z, r: 0, rot: 0.6, n: 0 };
+      else if (!placeSpot()) { save.hNext = 0; return; }
+    }
+    if (id === 11) fl.t = 25 + rnd() * 50;
+    if (id === 26 && !wx.on) wx.t = Math.min(wx.t, 30 + rnd() * 60);
+    env.persist();
+  }
+  function pace() {
+    const id = save.hNext;
+    if (!id) {
+      if (found.size < HABITS.length && Date.now() >= (save.hAt || 0) && (sessionT > sessionNeed || !found.size) && !queue.length && !env.acting()) arm();
+      return;
+    }
+    if (found.has(id)) { save.hNext = 0; return; }
+    if (id === HABIT_LAST) return;
+    if (kindOf(id)) {
+      const h = save.hSpot;
+      if (!h || h.r !== W.realm || (save.playT - save.hArm > 240 && Math.hypot(h.x - P.x, h.z - P.z) > 330)) { if (placeSpot()) save.hArm = save.playT; }
+    } else if (save.playT - save.hArm > 480 || !eligible(id)) arm();   // it is not happening: let another one have its turn
   }
   function firstOpen(kind) { return HABIT_KINDS[kind].find(id => !found.has(id)); }
 
   // ---------- the things in the world ----------
   const BUILD = {
+    crate(s) {
+      const grey = flat(0xb8c0c8), dk = flat(0x5a626c);
+      s.g.add(box(1.5, 0.08, 1.1, dk, 0, 0.04, 0));
+      s.g.add(box(1.5, 1.0, 0.07, grey, 0, 0.55, -0.55)); s.g.add(box(1.5, 1.0, 0.07, grey, 0, 0.55, 0.55));
+      s.g.add(box(0.07, 1.0, 1.1, grey, -0.75, 0.55, 0)); s.g.add(box(1.6, 0.08, 1.2, grey, 0, 1.09, 0)); s.g.add(box(0.5, 0.07, 0.12, dk, 0, 1.17, 0));
+      const door = new THREE.Group(); door.position.set(0.75, 0.55, 0.55); door.rotation.y = 2.0;
+      for (let i = 0; i < 5; i++) door.add(box(0.04, 0.95, 0.04, dk, 0, 0, -0.1 - i * 0.22));
+      door.add(box(0.04, 0.05, 1.05, dk, 0, 0.47, -0.54)); door.add(box(0.04, 0.05, 1.05, dk, 0, -0.47, -0.54)); s.g.add(door);
+      s.g.add(box(0.95, 0.06, 0.8, flat(0xc8443a), -0.1, 0.11, 0));
+      s.heart = glow(0xff8fb8, 0.01); s.heart.position.set(0, 1.5, 0); s.g.add(s.heart);
+      s.r = 3; s.pose = 'sniff'; s.dur = 3.4; s.hold = 3.2; s.next = 'sit'; s.nextDur = 16; s.col = 0.9;
+      s.upd = (t) => { const k = s.state ? clamp(s.t / 2.5, 0, 1) : 0; s.heart.visible = k > 0.02; s.heart.scale.setScalar(0.01 + k * (1.7 + Math.sin(t * 3) * 0.2)); s.heart.position.y = 1.4 + k * 0.9; };
+    },
     tissues(s) {
       s.g.add(box(0.7, 0.35, 0.45, flat(0x7fb8e8), 0, 0.18, 0));
       s.bits = []; const wm = flat(0xffffff);
@@ -318,18 +388,16 @@ function buildHabits(env) {
   };
 
   function spotInfo(a, b) {
-    if (W.hash(a, b, 41) > 0.62) return null;
+    if (W.hash(a, b, 41) > 0.3) return null;
     const r = mulberry32(W.hashI(a, b, 42));
     return { id: W.realm + ':h:' + a + ':' + b, x: (a + 0.15 + 0.7 * r()) * HC, z: (b + 0.15 + 0.7 * r()) * HC, pick: r(), rot: r() * TAU };
   }
   function pickKind(info) {
     if (info.kind) return info.kind;
     const loaded = new Set(); for (const s of spots.values()) loaded.add(s.kind);
-    const names = Object.keys(HABIT_KINDS);
-    let pool = names.filter(k => !loaded.has(k) && firstOpen(k) != null);
-    if (!pool.length) pool = names.filter(k => !loaded.has(k));
-    if (!pool.length) pool = names;
-    return pool[Math.floor(info.pick * pool.length) % pool.length];
+    // away from the one whose turn it is, only things already found stand around, as scenery
+    const pool = Object.keys(HABIT_KINDS).filter(k => !loaded.has(k) && firstOpen(k) == null);
+    return pool.length ? pool[Math.floor(info.pick * pool.length) % pool.length] : null;
   }
   const NOROT = { rug: 1, toy: 1, ball: 1, ducks: 1 }, UPRIGHT = { sauna: 1, moon: 1, scouts: 1, trousers: 1, tv: 1, oven: 1, armchair: 1, cookpot: 1, dog: 1, cocoa: 1 };
   const up = new THREE.Vector3(0, 1, 0), nrm = new THREE.Vector3();
@@ -346,7 +414,8 @@ function buildHabits(env) {
     return best;
   }
   function addSpot(info) {
-    const at = settle(info), kind = pickKind(info);
+    const kind = pickKind(info); if (!kind) return;
+    const at = settle(info);
     const s = { info, kind, x: at[0], z: at[1], y: at[2], g: new THREE.Group(), state: 0, t: 0, r: 2.5, pose: 'sit', extra: null };
     // lean with the ground so flat things do not sink into a slope
     const k = UPRIGHT[kind] ? 0.3 : 1, g = (x, z) => W.ground(s.x + x, s.z + z);
@@ -354,7 +423,7 @@ function buildHabits(env) {
     s.g.position.set(s.x, s.y, s.z); s.g.quaternion.setFromUnitVectors(up, nrm);
     if (!NOROT[kind]) s.g.rotateY(info.rot);
     BUILD[s.kind](s);
-    if (firstOpen(s.kind) != null) { s.mark = new THREE.Sprite(markMat); scene.add(s.mark); }
+    if (info.live) { s.mark = new THREE.Sprite(markMat); scene.add(s.mark); }
     scene.add(s.g); spots.set(info.id, s);
   }
   function dropSpot(s) {
@@ -365,7 +434,7 @@ function buildHabits(env) {
   }
   function trigger(s, playing) {
     s.state = 1; s.t = 0;
-    const id = firstOpen(s.kind), fresh = id != null && reveal(id);
+    const id = firstOpen(s.kind), fresh = !!s.info.live && id != null && reveal(id);
     if (fresh) { done.add(s.info.id); save.spots.push(s.info.id); if (save.spots.length > 500) save.spots.splice(0, 100); }
     if (s.mark) { scene.remove(s.mark); s.mark = null; }
     if (s.on) s.on();
@@ -405,8 +474,8 @@ function buildHabits(env) {
   const fl = { t: 85 + rnd() * 50, on: 0, hit: false };
   function updateFly(t, dt, playing) {
     if (!fl.on) {
-      if (playing) fl.t -= dt;
-      if (fl.t <= 0 && playing && P.onGround && !P.swim && !env.acting() && env.day() > 0.5) { fl.on = 0.001; fl.hit = false; fly.visible = true; Sfx.buzz(); }
+      if (playing && armed(11)) fl.t -= dt;
+      if (fl.t <= 0 && armed(11) && playing && P.onGround && !P.swim && !env.acting() && env.day() > 0.5) { fl.on = 0.001; fl.hit = false; fly.visible = true; Sfx.buzz(); }
       return;
     }
     fl.on += dt;
@@ -432,7 +501,7 @@ function buildHabits(env) {
   // ---------- the last one ----------
   const hearts = [];
   function finale() {
-    reveal(HABIT_LAST);
+    reveal(HABIT_LAST, true);
     for (let i = 0; i < 14; i++) { const h = glow(0xff8fb8, 1); h.userData = { a: i * 0.45, v: 1.2 + rnd() * 1.4, r: 0.8 + rnd() * 1.6, t: -i * 0.18 }; scene.add(h); hearts.push(h); }
     env.act('excited', { hold: 0, dur: 5, next: 'sit', nextDur: 20 }); env.partyHop();
   }
@@ -449,13 +518,13 @@ function buildHabits(env) {
   // ---------- every frame ----------
   let idleT = 0, idleCd = 12, idleDone = false, rainIn = 0, prevTime = save.time, bumpCd = 0;
   function idleHabit() {
-    if (!found.has(8)) { reveal(8); dropRag(); env.act('circle', { dur: 2.8, next: 'lie', nextDur: 40 }); return; }
-    if (!found.has(9) && env.party.length) {
+    if (armed(8)) { reveal(8); dropRag(); env.act('circle', { dur: 2.8, next: 'lie', nextDur: 40 }); return; }
+    if (armed(9) && env.party.length) {
       const f = env.party[0], d = Math.hypot(P.x - f.x, P.z - f.z) || 1;
       reveal(9); env.act('lick', { dur: 6, face: { x: f.x, z: f.z }, to: { x: f.x + (P.x - f.x) / d * 1.7, z: f.z + (P.z - f.z) / d * 1.7 }, rate: 1.5 }); Sfx.lap(); f.hop = 1; return;
     }
-    if (!found.has(22) && found.has(10)) { reveal(22); env.act('lick', { dur: 7 }); Sfx.lap(); return; }
-    if (!found.has(24)) { reveal(24); env.act('roll', { dur: 5.5, next: 'lie', nextDur: 30 }); setTimeout(() => Sfx.sigh(), 4200); return; }
+    if (armed(22)) { reveal(22); env.act('lick', { dur: 7 }); Sfx.lap(); return; }
+    if (armed(24)) { reveal(24); env.act('roll', { dur: 5.5, next: 'lie', nextDur: 30 }); setTimeout(() => Sfx.sigh(), 4200); return; }
     env.act(rnd() < 0.5 ? 'lie' : 'sit', { dur: 40 });
   }
   function update(t, dt, playing) {
@@ -465,11 +534,12 @@ function buildHabits(env) {
       const a0 = Math.floor(P.x / HC), b0 = Math.floor(P.z / HC);
       const consider = info => {
         if (!info || spots.has(info.id) || done.has(info.id)) return;
-        if (Math.hypot(info.x - P.x, info.z - P.z) < 175 && W.ground(info.x, info.z) > 1.2) addSpot(info);
+        if (Math.hypot(info.x - P.x, info.z - P.z) < (info.live ? 215 : 175) && W.ground(info.x, info.z) > 1.2) addSpot(info);
       };
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) consider(spotInfo(a0 + i, b0 + j));
-      if (first && W.realm === 0) consider(first);
-      for (const s of Array.from(spots.values())) if (Math.hypot(s.x - P.x, s.z - P.z) > 240) dropSpot(s);
+      const hs = save.hSpot, hk = save.hNext ? kindOf(save.hNext) : null;
+      if (hk && hs && hs.r === W.realm) consider({ id: W.realm + ':h:n' + hs.n, x: hs.x, z: hs.z, kind: hk, pick: 0, rot: hs.rot, live: true });
+      for (const s of Array.from(spots.values())) if (Math.hypot(s.x - P.x, s.z - P.z) > (s.info.live ? 280 : 240)) dropSpot(s);
       for (let i = loose.length - 1; i >= 0; i--) { const l = loose[i]; l.life -= 0.8; if (l.life <= 0 || Math.hypot(l.o.position.x - P.x, l.o.position.z - P.z) > 200) { scene.remove(l.o); loose.splice(i, 1); } }
     }
     for (const s of spots.values()) {
@@ -484,7 +554,8 @@ function buildHabits(env) {
     }
     updateRain(dt, playing); updateFly(t, dt, playing); updateHearts(t, dt);
     if (!playing) return;
-    save.playT = (save.playT || 0) + dt; bumpCd -= dt;
+    save.playT = (save.playT || 0) + dt; bumpCd -= dt; sessionT += dt;
+    pace();
 
     // what the tissues turn into
     if (found.has(1) && !found.has(2)) {
@@ -492,11 +563,11 @@ function buildHabits(env) {
       if (save.nessuT > 40 && P.onGround && !P.swim && !env.acting()) { reveal(2); env.act('squat', { hold: 2.4, dur: 4 }); setTimeout(dropPile, 1800); }
     }
     // somebody is always in the way
-    if (!found.has(20)) for (const m of env.mammoths) if (m.live && Math.hypot(m.x - P.x, m.z - P.z) < 6.5) { reveal(20); break; }
+    if (armed(20)) for (const m of env.mammoths) if (m.live && Math.hypot(m.x - P.x, m.z - P.z) < 6.5) { reveal(20); break; }
     // rain
-    if (wx.level > 0.8) { rainIn += dt; if (rainIn > 14 && !found.has(26) && P.onGround && !P.swim && !env.acting()) { reveal(26); env.act('squat', { hold: 2.6, dur: 3.2, next: 'sit', nextDur: 5 }); setTimeout(() => Sfx.whine(), 2800); } } else rainIn = 0;
+    if (wx.level > 0.8) { rainIn += dt; if (rainIn > 14 && armed(26) && P.onGround && !P.swim && !env.acting()) { reveal(26); env.act('squat', { hold: 2.6, dur: 3.2, next: 'sit', nextDur: 5 }); setTimeout(() => Sfx.whine(), 2800); } } else rainIn = 0;
     // sunrise: the alarm clock
-    if (prevTime > 0.9 && save.time < 0.1) { Sfx.ring(); reveal(27); env.act('excited', { hold: 0, dur: 2.2 }); env.boost(10); }
+    if (prevTime > 0.9 && save.time < 0.1 && armed(27)) { Sfx.ring(); reveal(27); env.act('excited', { hold: 0, dur: 2.2 }); env.boost(10); }
     prevTime = save.time;
     // standing still
     const still = P.onGround && !P.swim && Math.hypot(P.vx, P.vz) < 0.4;
@@ -505,7 +576,7 @@ function buildHabits(env) {
     else if (!env.acting() || idleDone) {
       idleT += dt;
       // a cat that already walks with Minni counts too
-      if (idleT > 4 && !found.has(6)) { const c = env.party.find(f => f.info.kind === 'cat'); if (c) { reveal(6); c.hop = 1; Sfx.meow(); } }
+      if (idleT > 4 && armed(6)) { const c = env.party.find(f => f.info.kind === 'cat'); if (c) { reveal(6); c.hop = 1; Sfx.meow(); } }
       if (idleT > 12 && idleCd <= 0 && !idleDone && !queue.length && !env.bannerBusy()) { idleDone = true; idleCd = 40; idleHabit(); }
     }
     // show what was found, one at a time
@@ -513,9 +584,9 @@ function buildHabits(env) {
       const id = queue.shift();
       env.banner('Minni on mahdoton', byId[id].t, id === HABIT_LAST ? 14 : 8);
       if (id === HABIT_LAST) Sfx.finale(); else Sfx.habit();
-      if (!hinted && !save.habitHint) { hinted = true; save.habitHint = true; env.hint('That was one of Minni\'s habits. There are ' + HABITS.length + ', and the journal keeps the ones you find.', 9); }
+      if (!hinted && !save.habitHint) { hinted = true; save.habitHint = true; env.hint('That was one of Minni\'s habits. There are ' + HABITS.length + '. They turn up slowly, one at a time, and the journal keeps them.', 10); }
     }
-    if (found.size === HABITS.length - 1 && !found.has(HABIT_LAST) && !queue.length && !env.bannerBusy()) { finaleT += dt; if (finaleT > 5) finale(); }
+    if (armed(HABIT_LAST) && found.size === HABITS.length - 1 && !queue.length && !env.bannerBusy()) { finaleT += dt; if (finaleT > 5) finale(); }
   }
 
   return {
@@ -524,15 +595,20 @@ function buildHabits(env) {
     onMeet(f) { if (f.info.kind === 'cat') reveal(6); },
     onBark() { if (save.time > 0.9 || save.time < 0.08) { if (reveal(29)) env.partyHop(); } },
     onBump(speed) {
-      if (speed < 5 || bumpCd > 0 || env.acting()) return;
+      if (!armed(30) || speed < 5 || bumpCd > 0 || env.acting()) return;
       const b = W.biomeAt(P.x, P.z);
       if (b !== 0 && b !== 1 && b !== 6 && b !== 10) return;
       bumpCd = 5; Sfx.knock(); reveal(30); setTimeout(() => env.autoBark(2), 450);
     },
     clear() { for (const s of Array.from(spots.values())) dropSpot(s); scanT = 0; },
-    setFirst(x, z) { first = { id: '0:h:first', x, z, kind: 'tissues', pick: 0, rot: 0.6 }; },
+    setFirst(x, z) { first = { x, z }; },
+    onRabbit() { if (!armed(34) || (env.acting() && !env.resting()) || queue.length || env.bannerBusy() || !P.onGround || P.swim) return; reveal(34); env.act('excited', { hold: 1.6, dur: 3, next: 'lie', nextDur: 14 }); },
+    onChase() { if (armed(35) && reveal(35)) env.autoBark(2); },
+    next: () => save.hNext || 0,
     list() { return HABITS.map(h => ({ id: h.id, t: h.t, h: h.h, found: found.has(h.id) })); },
     count: () => found.size, total: HABITS.length, spots,
-    debug: { reveal, wx, fl, found, startFinale: finale, n: 0, spawn(kind, dist, rot) { const d = dist || 8; addSpot({ id: 'dbg' + (this.n++), x: P.x + Math.sin(P.yaw) * d, z: P.z + Math.cos(P.yaw) * d, kind, pick: 0, fixed: true, rot: rot == null ? P.yaw + Math.PI : rot }); } }
+    debug: { reveal: id => reveal(id, true), arm, wx, fl, found, startFinale: finale, n: 0,
+      ready() { save.hAt = 0; sessionNeed = 0; }, quiet: () => Math.max(0, (save.hAt || 0) - Date.now()),
+      spawn(kind, dist, rot) { const d = dist || 8; const open = firstOpen(kind); if (open != null) { save.hNext = open; save.hSpot = null; } addSpot({ id: 'dbg' + (this.n++), x: P.x + Math.sin(P.yaw) * d, z: P.z + Math.cos(P.yaw) * d, kind, pick: 0, fixed: true, live: true, rot: rot == null ? P.yaw + Math.PI : rot }); } }
   };
 }

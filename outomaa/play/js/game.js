@@ -5,7 +5,7 @@
   let save, booted = false;
 
   function fresh() {
-    return { seed: (Math.random() * 2147483647) | 0, realm: 0, x: null, z: null, yaw: 0, wisps: 0, dist: 0, found: [], got: [], friends: [], party: [], realms: 1, time: 0.07, sound: true, hinted: false, habits: [], spots: [], playT: 0, nessuT: 0, habitHint: false };
+    return { seed: (Math.random() * 2147483647) | 0, realm: 0, x: null, z: null, yaw: 0, wisps: 0, dist: 0, found: [], got: [], friends: [], party: [], realms: 1, time: 0.07, sound: true, hinted: false, habits: [], spots: [], playT: 0, nessuT: 0, habitHint: false, hNext: 0, hAt: 0, hSpot: null, themes: {}, themeN: 0 };
   }
   function loadSave(hot) {
     let s = null;
@@ -47,7 +47,25 @@
 
     const foundIds = new Set(save.found.map(f => f.id)), gotIds = new Set(save.got);
     const W = buildWorld(scene, save.seed, foundIds, gotIds);
-    W.setRealm(save.realm);
+    // Worlds beyond the first each have a theme. The first three new ones are fixed, after that they alternate with wild ones.
+    const THEMES = {
+      home: { deer: 'hills', buns: 'hills' },
+      wild: {},
+      meadow: { title: 'The Land of Rabbits and Deer', biomes: [11, 11, 11, 0, 0, 11, 6, 4, 9], hue: 0, grav: 1, deer: 'all', buns: 'all', specks: 'petals' },
+      isles: { title: 'The Thousand Isles', biomes: [4, 4, 4, 4, 3, 0, 4, 3], hue: 0.02, grav: 1, sea: true, specks: 'specks' },
+      winter: { title: 'The Long Winter', biomes: [10, 10, 2, 7, 10, 4], hue: 0, grav: 1, specks: 'snow', aurora: true }
+    };
+    const SPECIAL = ['meadow', 'isles', 'winter'];
+    if (!save.themes || typeof save.themes !== 'object') save.themes = {};
+    function themeName(r) { return r === 0 ? 'home' : (save.themes[r] || 'wild'); }
+    function assignTheme(r) {
+      if (r === 0 || save.themes[r]) return;
+      const n = save.themeN || 0; save.themeN = n + 1;
+      save.themes[r] = n < 3 ? SPECIAL[n] : (n % 2 ? 'wild' : SPECIAL[Math.floor(n / 2) % 3]);
+    }
+    const realmRnd = r => mulberry32((save.seed ^ Math.imul(r + 3, 69069)) | 0);
+    let theme = THEMES[themeName(save.realm)];
+    W.setRealm(save.realm, theme);
 
     // ---------- sky ----------
     const skyMat = new THREE.ShaderMaterial({
@@ -77,15 +95,50 @@
     planet.position.set(-640, 420, -820); planet.rotation.z = 0.3; planet.renderOrder = -8; skyBox.add(planet);
     const sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.glowTex, color: 0xfff0c8, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
     sunSprite.scale.setScalar(420); sunSprite.renderOrder = -7; skyBox.add(sunSprite);
+    // Small moons: how many, where and what colour differs from world to world.
+    const moons = [];
+    for (let i = 0; i < 3; i++) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ fog: false, transparent: true, depthWrite: false }));
+      m.renderOrder = -8; m.visible = false; skyBox.add(m); moons.push(m);
+    }
+    // Northern lights, for the worlds that have them.
+    const auroraTex = (() => {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'), img = g.createImageData(64, 64);
+      for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) {
+        const v = 1 - y / 63, a = Math.pow(Math.sin(Math.min(1, v * 1.15) * Math.PI), 1.5) * (0.55 + 0.45 * Math.sin(x * 0.9) * Math.sin(x * 0.23 + 1)), i = (y * 64 + x) * 4;
+        img.data[i] = 60 + v * 150; img.data[i + 1] = 255 - v * 120; img.data[i + 2] = 150 + v * 100; img.data[i + 3] = Math.max(0, a) * 255;
+      }
+      g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.repeat.x = 3; return t;
+    })();
+    const auroras = [];
+    for (let i = 0; i < 3; i++) {
+      const geo = new THREE.CylinderGeometry(1100, 1100, 460, 24, 1, true, i * 2.1, 1.5 + i * 0.3);
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: auroraTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+      m.position.y = 430 + i * 70; m.renderOrder = -8; m.visible = false; skyBox.add(m); auroras.push(m);
+    }
+    let auroraOn = false;
 
     const SKY0 = { dayTop: 0x3f8fd0, dayHor: 0xffd6c8, duskHor: 0xff8a70, nightTop: 0x0a0f2e, nightHor: 0x2b2a66 };
     const sky = {}, cTop = skyMat.uniforms.top.value, cHor = skyMat.uniforms.hor.value, sunDir = new THREE.Vector3();
-    let dayNow = 1;
+    let dayNow = 1, speckV = 0.35;
     const grey = new THREE.Color();
     function applyRealmStyle() {
       for (const k in SKY0) { sky[k] = new THREE.Color(SKY0[k]); if (W.hue) sky[k].offsetHSL(W.hue * 0.7, 0, 0); }
       planetMat.color.setHSL((0.07 + W.hue * 1.3) % 1, 0.6, 0.72);
       ringMat.color.setHSL((0.55 + W.hue * 1.3) % 1, 0.5, 0.8);
+      // what only this world has in its sky and air
+      const r = realmRnd(W.realm), nMoon = W.realm === 0 ? 0 : 1 + Math.floor(r() * 3);
+      moons.forEach((m, i) => {
+        m.visible = i < nMoon; if (!m.visible) return;
+        const a = r() * TAU, el = 0.25 + r() * 0.6;
+        m.position.set(Math.cos(a) * Math.cos(el) * 1300, Math.sin(el) * 1300, Math.sin(a) * Math.cos(el) * 1300);
+        m.scale.setScalar(22 + r() * 60); m.material.color.setHSL(r(), 0.35 + r() * 0.3, 0.72);
+      });
+      auroraOn = !!theme.aurora || (W.realm > 0 && themeName(W.realm) === 'wild' && r() < 0.3);
+      const sk = theme.specks || (W.realm === 0 ? 'specks' : ['specks', 'petals', 'fireflies', 'embers', 'specks'][Math.floor(r() * 5)]);
+      const SK = { specks: [0xfff4c8, 0.6, 0.35, 0.8], petals: [0xffc4dc, 0.75, -1.1, 0.95], snow: [0xffffff, 0.55, -2.4, 0.95], fireflies: [0xc8ff7a, 0.8, 0.12, 0.9], embers: [0xff9a4a, 0.55, 1.3, 0.85] }[sk];
+      specks.material.color.setHex(SK[0]); specks.material.size = SK[1]; speckV = SK[2]; specks.material.opacity = SK[3];
+      specks.material.blending = sk === 'petals' || sk === 'snow' ? THREE.NormalBlending : THREE.AdditiveBlending; specks.material.needsUpdate = true;
     }
     function updateSky(dt) {
       save.time = (save.time + dt / DAY) % 1;
@@ -102,6 +155,8 @@
       hemi.color.setHex(0x8f9cff).lerp(new THREE.Color(0xffffff), day); hemi.intensity = lerp(0.6, 0.6, day);
       starMat.opacity = (1 - day) * 0.9;
       planetMat.opacity = lerp(1, 0.55, day); ringMat.opacity = lerp(0.6, 0.3, day);
+      for (const m of moons) m.material.opacity = lerp(1, 0.5, day);
+      auroras.forEach((m, i) => { m.visible = auroraOn && day < 0.6; m.material.opacity = auroraOn ? (1 - day) * (0.62 + 0.22 * Math.sin(save.time * 300 + i * 2)) : 0; m.rotation.y += dt * 0.006 * (i % 2 ? 1 : -1); });
       sunSprite.position.copy(sunDir).multiplyScalar(1400); sunSprite.material.opacity = smooth(-0.12, 0.1, el);
       lantern.intensity = lerp(1.5, 0.3, day);
       W.setGlow(lerp(1, 0.82, day));
@@ -222,7 +277,7 @@
       const tx = P.x + Math.cos(a) * off, tz = P.z - Math.sin(a) * off;
       whale.yaw = Math.atan2(tx - whale.x, tz - whale.z); whale.y = P.y + 80 + rnd() * 45;
     }
-    function resetCreatures() { for (const j of jellies) placeJelly(j, true); for (const h of hoppers) placeHopper(h); placeWhale(330); for (const m of mammoths) placeMammoth(m); placeFlock(160); }
+    function resetCreatures() { for (const j of jellies) placeJelly(j, true); for (const h of hoppers) placeHopper(h); placeWhale(330); for (const m of mammoths) placeMammoth(m); placeFlock(160); life.setTheme(theme, W.realm); }
     let chirpCd = 0;
     function updateCreatures(t, dt) {
       chirpCd -= dt;
@@ -458,6 +513,13 @@
       });
     }
 
+    // ---------- deer, rabbits, fish, whales and the locals of each world ----------
+    const life = buildLife({
+      scene, W, P, save, flat, dark, ell, makeCritter,
+      get cam() { return cam; }, joy: v => { happy = Math.max(happy, v); }, hint: (text, secs) => hint(text, secs),
+      onRabbit: () => habits.onRabbit(), onChase: () => habits.onChase()
+    });
+
     // ---------- input ----------
     const inp = { mx: 0, my: 0, lookX: 0, lookY: 0, jump: false, jumpEdge: false };
     const keys = {};
@@ -529,12 +591,12 @@
       const hl = habits.list(), nh = hl.filter(h => h.found).length;
       head('Minni on mahdoton · ' + nh + ' / ' + hl.length);
       for (const h of hl.filter(h => h.found)) { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = h.t; li.appendChild(b); list.appendChild(li); }
-      for (const h of hl.filter(h => !h.found)) { const li = document.createElement('li'); li.className = 'todo'; li.textContent = h.h; list.appendChild(li); }
+      if (nh < hl.length) { const li = document.createElement('li'); li.className = 'todo'; li.textContent = (nh ? 'The rest turn up in their own time, one at a time. ' : 'They turn up in their own time, one at a time. ') + 'Sometimes the next day, sometimes after many days.'; list.appendChild(li); }
       head('Places');
       if (!save.found.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Nothing found yet. Walk toward a column of light.'; list.appendChild(li); }
       for (const f of save.found.slice(0, 80)) {
         const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
-        b.textContent = f.n; s.textContent = (LM_LABEL[f.t] || 'Place') + ' · Realm ' + (f.r + 1);
+        b.textContent = f.n; s.textContent = (LM_LABEL[f.t] || 'Place') + ' · World ' + (f.r + 1);
         li.appendChild(b); li.appendChild(s); list.appendChild(li);
       }
     }
@@ -557,12 +619,15 @@
 
     // ---------- moving between realms ----------
     function enterRealm(r) {
-      W.setRealm(r); save.realm = r; save.realms = Math.max(save.realms, r + 1);
+      assignTheme(r); theme = THEMES[themeName(r)];
+      W.setRealm(r, theme); save.realm = r; save.realms = Math.max(save.realms, r + 1);
       W.update(P.x, P.z, 999); W.updateLandmarks(P.x, P.z, 0, 1);
       P.y = Math.max(W.ground(P.x, P.z), -0.95); P.vy = 0; P.onGround = true;
       applyRealmStyle(); clearFriends(); habits.clear(); endAct(); resetCreatures(); lastRegion = -1;
       const g = W.grav < 0.7 ? 'The air is light here.' : W.grav > 1 ? 'The ground pulls harder here.' : 'A new land.';
-      banner('Realm ' + (r + 1), g, 5); persist();
+      banner('World ' + (r + 1), theme.title || (life.localName() ? 'Home of the ' + life.localName() : g), 6);
+      if (theme.title ? W.grav !== 1 : true) hint(g, 6);
+      persist();
     }
     function travel() { if (trans) return; trans = { t: 0, done: false }; Sfx.gate(); fade.classList.add('on'); }
 
@@ -587,8 +652,8 @@
     const want = new THREE.Vector3(), lookAt = new THREE.Vector3();
 
     const habits = buildHabits({
-      scene, W, P, save, flat, dark, ell, cam, party, mammoths, makeCritter, poseCritter, banner, hint, persist, autoBark,
-      act: setAct, acting: () => !!act.kind, faceTo: p => { act.face = p; }, bannerBusy: () => bannerT > 0, day: () => dayNow,
+      scene, W, P, save, flat, dark, ell, cam, party, mammoths, makeCritter, poseCritter, banner, hint, persist, autoBark, life,
+      act: setAct, acting: () => !!act.kind, resting: () => act.kind === 'lie' || act.kind === 'sit', faceTo: p => { act.face = p; }, bannerBusy: () => bannerT > 0, day: () => dayNow,
       mouth: () => ({ x: P.x + Math.sin(P.yaw) * 1.25, y: P.y + act.liftNow + 1.45, z: P.z + Math.cos(P.yaw) * 1.25 }),
       shove(ux, uz, v) { P.vx = ux * v; P.vz = uz * v; if (P.onGround) { P.vy = 5.5; P.onGround = false; P.air = 0; } },
       boost: secs => { boostT = secs; }, partyHop: () => { for (const f of party) f.hop = 1; }
@@ -625,7 +690,7 @@
       inp.lookX = 0; inp.lookY = 0;
       const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), rx = -fz, rz = fx;
       const dx = fx * my + rx * mx, dz = fz * my + rz * mx;
-      const speed = (P.swim ? 5.5 : (P.glide > 0.5 ? 17 : 12.5)) * (boostT > 0 ? 1.5 : 1);
+      const speed = (P.swim ? (theme.sea ? 9 : 7) : (P.glide > 0.5 ? 17 : 12.5)) * (boostT > 0 ? 1.5 : 1);
       const acc = Math.min(1, dt * (P.onGround ? 9 : 3));
       P.vx += (dx * speed - P.vx) * acc; P.vz += (dz * speed - P.vz) * acc;
       if (mag > 0.1) P.yaw += angDiff(Math.atan2(dx, dz), P.yaw) * Math.min(1, dt * 10);
@@ -672,6 +737,11 @@
       headG.rotation.x = -barkT * 1.6 + Math.sin(t * 0.7) * 0.04; headG.rotation.z = run < 0.1 ? Math.sin(t * 0.4) * 0.12 : 0;
       lampGlow.scale.setScalar(0.9 + Math.sin(t * 5) * 0.08 + Math.min(1, save.wisps * 0.01));
       body.rotation.set(0, 0, 0); headG.rotation.y = 0;
+      if (P.swim && P.onGround && !act.kind) {   // dog paddle: nose up, legs busy, bobbing
+        const pd = Math.sin(t * 11) * 0.75;
+        legs[0].rotation.x = 0.5 + pd; legs[1].rotation.x = 0.5 - pd; legs[2].rotation.x = -0.3 - pd * 0.6; legs[3].rotation.x = -0.3 + pd * 0.6;
+        body.rotation.x = -0.16; body.position.y = Math.sin(t * 3.2) * 0.05 - 0.02; headG.rotation.x = -0.28; tail.rotation.x = -1.5;
+      }
       if (act.kind) {
         const e = Math.min(1, act.t * 3.5), k = act.kind;
         const L = (f, b) => { legs[0].rotation.x = legs[1].rotation.x = f; legs[2].rotation.x = legs[3].rotation.x = b; };
@@ -733,7 +803,7 @@
       // specks wrap around the camera
       const a = spPos;
       for (let i = 0; i < SP * 3; i += 3) {
-        a[i + 1] += dt * 0.35; a[i] += Math.sin(a[i + 1] * 0.7 + i) * dt * 0.3;
+        a[i + 1] += dt * speckV; a[i] += Math.sin(a[i + 1] * 0.7 + i) * dt * (speckV < -0.5 ? 0.9 : 0.3);
         let d = a[i] - cam.pos.x; if (d > 35) a[i] -= 70; else if (d < -35) a[i] += 70;
         d = a[i + 2] - cam.pos.z; if (d > 35) a[i + 2] -= 70; else if (d < -35) a[i + 2] += 70;
         d = a[i + 1] - cam.pos.y; if (d > 22) a[i + 1] -= 30; else if (d < -8) a[i + 1] += 30;
@@ -771,7 +841,7 @@
       if (left > 16) W.update(P.x, P.z, 2);
       W.updateLandmarks(P.x, P.z, T, dt);
       updateCreatures(T, dt);
-      updateFriends(T, dt, mode === 'play'); updateHerds(T, dt);
+      updateFriends(T, dt, mode === 'play'); updateHerds(T, dt); life.update(T, dt, mode === 'play');
       habits.update(T, dt, mode === 'play');
       updateSky(mode === 'journal' ? 0 : dt);
       updateCamera(dt);
@@ -786,7 +856,7 @@
     window.__w = {
       P, W, cam, inp, keys, get save() { return save; }, get mode() { return mode; },
       start: startPlay, tp(x, z) { P.x = x; P.z = z; W.update(x, z, 999); P.y = Math.max(W.ground(x, z), -0.95); P.vy = 0; cam.pos.set(x, P.y + 5, z - 9); },
-      setTime(v) { save.time = v; }, travel, renderer, friends, party, bark, mammoths, habits, act, get firstFriend() { return firstFriend; }
+      setTime(v) { save.time = v; }, travel, renderer, friends, party, bark, mammoths, habits, life, act, enterRealm, get theme() { return theme; }, get firstFriend() { return firstFriend; }
     };
   }
 
