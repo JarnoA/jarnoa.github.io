@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Outomaa</title>
+<meta name="claude:search" content="Outomaa is a relaxing endless exploration game for phones. You walk and glide on foot through a strange, wonderful world that never ends: glowing mushroom woods, crystal fields, coral dunes, still water, bone deserts, lantern jungles and floating rocks. Columns of light lead to landmarks such as stone circles, giant trees, towers, floating stones and gates that open into new realms with different gravity and colours. There is nothing to win and nothing can hurt you. Also called a walking simulator, wandering game, cozy explorer or infinite procedural world.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#120e24">
+<style>
+:root {
+  /* One screen: the world fills it. Text sits in the corners on soft dark pills; the lamp colour marks what you can press. */
+  --ink: #f7f1ff;
+  --soft: rgba(247, 241, 255, 0.8);
+  --deep: rgba(18, 14, 36, 0.62);
+  --deeper: rgba(18, 14, 36, 0.9);
+  --lamp: #ffd98a;
+  --mint: #9dfff0;
+  --line: rgba(247, 241, 255, 0.3);
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
+  --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #120e24; color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.4; touch-action: none; user-select: none; -webkit-user-select: none; overscroll-behavior: none; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
+
+#hud { position: fixed; inset: 0; }
+#stick { position: absolute; left: 0; top: 0; bottom: 0; width: 45%; }
+#look { position: absolute; right: 0; top: 0; bottom: 0; width: 55%; }
+#base { position: fixed; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; border: 2px solid var(--line); background: rgba(18, 14, 36, 0.25); opacity: 0; transition: opacity 0.15s; pointer-events: none; }
+#base.on { opacity: 1; }
+#knob { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; border-radius: 50%; background: var(--lamp); opacity: 0.85; transform: translate(-50%, -50%); }
+
+#region { position: absolute; left: calc(var(--sl) + 18px); top: calc(var(--st) + 16px); font-family: var(--serif); font-style: italic; font-size: 22px; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6); opacity: 0; transition: opacity 1.2s; pointer-events: none; }
+#region.on { opacity: 1; }
+#top { position: absolute; right: calc(var(--sr) + 14px); top: calc(var(--st) + 12px); display: flex; gap: 10px; align-items: center; }
+#wisps { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--deep); font-weight: 600; font-variant-numeric: tabular-nums; }
+#wisps i { width: 12px; height: 12px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 10px 3px rgba(255, 217, 138, 0.7); }
+#menuBtn { width: 48px; height: 48px; border-radius: 50%; background: var(--deep); display: grid; place-items: center; }
+#menuBtn span { display: block; width: 18px; height: 2px; background: var(--ink); box-shadow: 0 6px 0 var(--ink), 0 -6px 0 var(--ink); }
+
+#banner { position: absolute; left: 50%; top: calc(var(--st) + 14%); transform: translate(-50%, 10px); text-align: center; padding: 12px 26px 14px; border-radius: 18px; background: var(--deep); opacity: 0; transition: opacity 0.6s, transform 0.6s; pointer-events: none; max-width: 86vw; }
+#banner.on { opacity: 1; transform: translate(-50%, 0); }
+#banner small { display: block; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lamp); }
+#banner strong { display: block; font-family: var(--serif); font-style: italic; font-weight: 400; font-size: clamp(22px, 4.2vw, 32px); line-height: 1.15; }
+#hint { position: absolute; left: 50%; bottom: calc(var(--sb) + 22px); transform: translateX(-50%); width: min(430px, 70vw); text-align: center; font-size: 15px; padding: 10px 16px; border-radius: 14px; background: var(--deep); color: var(--soft); opacity: 0; transition: opacity 0.8s; pointer-events: none; }
+#hint.on { opacity: 1; }
+#jump { position: absolute; right: calc(var(--sr) + 22px); bottom: calc(var(--sb) + 22px); width: 96px; height: 96px; border-radius: 50%; border: 2px solid var(--lamp); background: var(--deep); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 14px; }
+#jump.on { background: rgba(255, 217, 138, 0.32); }
+
+.ov { position: fixed; inset: 0; display: flex; padding: calc(var(--st) + 20px) calc(var(--sr) + 24px) calc(var(--sb) + 24px) calc(var(--sl) + 24px); }
+#title { align-items: flex-end; background: linear-gradient(to top, rgba(18, 14, 36, 0.86), rgba(18, 14, 36, 0) 62%); }
+#title .in { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 520px; }
+h1 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: clamp(56px, 13vw, 104px); line-height: 0.95; margin: 0; text-shadow: 0 2px 30px rgba(0, 0, 0, 0.5); }
+#title p { margin: 0; color: var(--soft); }
+#title .lead { font-size: 19px; color: var(--ink); }
+.btn { min-height: 52px; padding: 0 30px; border-radius: 26px; background: var(--lamp); color: #2a1d0a; font-weight: 700; font-size: 17px; }
+#go { margin-top: 14px; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); font-weight: 600; }
+
+#journal { align-items: center; justify-content: center; background: rgba(10, 8, 24, 0.55); touch-action: pan-y; }
+#journal .panel { width: min(560px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 20px; background: var(--deeper); border: 1px solid var(--line); }
+#journal h2 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 30px; margin: 0; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.stats div { display: flex; flex-direction: column; gap: 2px; }
+.stats b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.stats span { font-size: 13px; color: var(--soft); }
+#found { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 60px; flex: 1; border-top: 1px solid var(--line); touch-action: pan-y; }
+#found li { display: flex; flex-direction: column; padding: 9px 0; border-bottom: 1px solid rgba(247, 241, 255, 0.12); }
+#found li b { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 19px; }
+#found li span, #found li.empty { font-size: 13px; color: var(--soft); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.row .btn { min-height: 46px; padding: 0 20px; font-size: 15px; }
+
+#fade { position: fixed; inset: 0; background: #fff; opacity: 0; transition: opacity 0.7s; pointer-events: none; }
+#fade.on { opacity: 1; }
+#fatal { position: fixed; left: 12px; right: 12px; bottom: 12px; padding: 12px; border-radius: 10px; background: #5a1420; color: #fff; font-size: 14px; }
+@media (max-height: 420px) {
+  h1 { font-size: 64px; }
+  #journal .panel { padding: 14px; gap: 10px; }
+  #jump { width: 84px; height: 84px; }
+}
+@media (max-width: 480px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" hidden>
+  <div id="stick"><div id="base"><div id="knob"></div></div></div>
+  <div id="look"></div>
+  <div id="region"></div>
+  <div id="top">
+    <div id="wisps" aria-label="Lights gathered"><i></i><b id="wispN">0</b></div>
+    <button id="menuBtn" type="button" aria-label="Open journal"><span></span></button>
+  </div>
+  <div id="banner"><small></small><strong></strong></div>
+  <div id="hint"></div>
+  <button id="jump" type="button">Jump</button>
+</div>
+
+<div id="title" class="ov">
+  <div class="in">
+    <h1>Outomaa</h1>
+    <p class="lead">An endless strange land.</p>
+    <p id="titleNote">Nothing to win. Walk and see.</p>
+    <button id="go" class="btn" type="button">Wander</button>
+  </div>
+</div>
+
+<div id="journal" class="ov" hidden>
+  <div class="panel">
+    <h2>Journal</h2>
+    <div class="stats">
+      <div><b id="stDist">0 m</b><span>walked</span></div>
+      <div><b id="stPlaces">0</b><span>places found</span></div>
+      <div><b id="stWisps">0</b><span>lights gathered</span></div>
+      <div><b id="stRealms">1</b><span>realms seen</span></div>
+    </div>
+    <ul id="found"></ul>
+    <div class="row">
+      <button id="closeBtn" class="btn" type="button">Back to walking</button>
+      <button id="soundBtn" class="btn ghost" type="button">Sound: on</button>
+      <button id="resetBtn" class="btn ghost" type="button">Start a new world</button>
+    </div>
+  </div>
+</div>
+
+<div id="fade"></div>
+<div id="fatal" hidden></div>
+
+<script src="three.min.js"></script>
+<script src="js/util.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/world.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
