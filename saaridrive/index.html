@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<title>Saari Drive | Computer Says Yes Lab</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Saari Drive on ajopeli Android-puhelimelle. Saarella saa ajaa minne haluaa.">
+<meta name="theme-color" content="#14171c">
+<meta property="og:title" content="Saari Drive">
+<meta property="og:description" content="Ajopeli Android-puhelimelle. Saarella saa ajaa minne haluaa.">
+<meta property="og:image" content="https://csy.fi/saaridrive/saaridrive.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Chakra+Petch:ital,wght@0,600;0,700;1,700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: one left-aligned column. Picture, name, two buttons, then the install steps. */
+  --asphalt: #14171c;
+  --ink: #f3efe4;
+  --signal: #ffc533;
+  --line: rgba(243, 239, 228, 0.28);
+  --muted: rgba(243, 239, 228, 0.78);
+  --display: "Chakra Petch", "Avenir Next Condensed", "Roboto Condensed", system-ui, sans-serif;
+  --body: "Barlow", "Roboto", "Helvetica Neue", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { background: var(--asphalt); }
+body { margin: 0; background: var(--asphalt); color: var(--ink); font-family: var(--body); font-weight: 500; font-size: 18px; line-height: 1.5; }
+main { max-width: 720px; margin: 0 auto; padding: 24px 20px 64px; display: flex; flex-direction: column; gap: 28px; }
+img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); }
+h1 { font-family: var(--display); font-style: italic; font-weight: 700; font-size: clamp(48px, 13vw, 88px); line-height: 0.9; text-transform: uppercase; margin: 0; }
+h1 span { color: var(--signal); }
+h2 { font-family: var(--display); font-weight: 700; font-size: 24px; line-height: 1.15; margin: 0 0 10px; }
+p { margin: 0; max-width: 60ch; }
+.intro { display: flex; flex-direction: column; gap: 12px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.btn { display: inline-flex; flex-direction: column; justify-content: center; min-height: 60px; padding: 10px 24px; border-radius: 10px; border: 2px solid var(--signal); background: var(--signal); color: var(--asphalt); font-family: var(--display); font-weight: 700; font-size: 20px; line-height: 1.15; text-decoration: none; }
+.btn small { font-family: var(--body); font-weight: 600; font-size: 13px; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn:focus-visible, a:focus-visible { outline: 3px solid #4fd0e0; outline-offset: 3px; }
+ol { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 8px; max-width: 60ch; }
+.note { color: var(--muted); font-size: 16px; display: flex; flex-direction: column; gap: 8px; }
+footer { border-top: 1px solid var(--line); padding-top: 18px; font-size: 15px; color: var(--muted); }
+footer a { color: var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <img src="saaridrive.jpg" width="1200" height="540" alt="Oranssi auto ajaa kylän läpi hämärässä. Ruudun reunoilla ovat pelin ohjauspainikkeet ja nopeusmittari.">
+
+  <div class="intro">
+    <h1>Saari <span>Drive</span></h1>
+    <p>Ajopeli Android-puhelimelle. Saarella saa ajaa minne haluaa, tietä pitkin tai suoraan metsän läpi.</p>
+    <p>Saarelta löytyy kaksitoista paikkaa, jotka piirtyvät karttaan vasta kun ajat niiden luo. Kisoja on, jos niitä kaipaa.</p>
+  </div>
+
+  <div class="actions">
+    <a class="btn" href="SaariDrive.apk" download>Lataa Androidille<small>APK, 0,2 Mt, Android 8 tai uudempi</small></a>
+    <a class="btn ghost" href="play/">Pelaa selaimessa</a>
+  </div>
+
+  <section>
+    <h2>Asennus</h2>
+    <ol>
+      <li>Avaa tämä sivu Android-puhelimella ja paina Lataa Androidille.</li>
+      <li>Avaa ladattu tiedosto. Puhelin kysyy, saako selain asentaa sovelluksia. Salli se.</li>
+      <li>Peli ei tule Play-kaupasta, joten puhelin voi varoittaa tuntemattomasta sovelluksesta. Asennuksen voi silti jatkaa.</li>
+      <li>Avaa Saari Drive ja käännä puhelin vaakaan.</li>
+    </ol>
+  </section>
+
+  <div class="note">
+    <p>Vasen peukalo ohjaa. Oikealla ovat kaasu, jarru, käsijarru ja nitro.</p>
+    <p>Sovellus ei käytä verkkoyhteyttä eikä kerää tietoja. Pelitilanne tallentuu vain omaan puhelimeesi.</p>
+    <p>Peli on tehty Clauden kanssa joulukuussa 2026.</p>
+  </div>
+
+  <footer><a href="https://csy.fi/">Computer Says Yes Lab</a></footer>
+</main>
+</body>
+</html>
