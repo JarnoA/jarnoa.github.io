@@ -12,18 +12,22 @@ const BIOMES = [
   { name: 'The Still Water', base: -1.2, amp: 9,  f: 0.008,  shape: 0, det: 0.4, lo: 0x1d4d5e, hi: 0x4fae9a },
   { name: 'Paleground',      base: 8,    amp: 26, f: 0.005,  shape: 3, det: 0.5, lo: 0xa8977a, hi: 0xe2d5b2 },
   { name: 'Lantern Thicket', base: 7,    amp: 26, f: 0.007,  shape: 0, det: 1.0, lo: 0x123f3a, hi: 0x2f8f58 },
-  { name: 'Driftrock',       base: 10,   amp: 22, f: 0.005,  shape: 0, det: 1.1, lo: 0x3f4f70, hi: 0x8a9fba }
+  { name: 'Driftrock',       base: 10,   amp: 22, f: 0.005,  shape: 0, det: 1.1, lo: 0x3f4f70, hi: 0x8a9fba },
+  { name: 'The Empty City',  base: 6,    amp: 7,  f: 0.004,  shape: 0, det: 0.15, lo: 0x3f444c, hi: 0x6c7078 },
+  { name: 'The Old Columns', base: 8,    amp: 20, f: 0.005,  shape: 3, det: 0.4, lo: 0x6f8452, hi: 0xc9c088 },
+  { name: 'The Mammoth Steppe', base: 8, amp: 24, f: 0.0045, shape: 0, det: 0.7, lo: 0x7f98aa, hi: 0xc3d2de }
 ];
 BIOMES.forEach((b, i) => { b.o = i * 37.7; });
 
-const LM_TYPES = ['gate', 'tree', 'monolith', 'skeleton', 'tower', 'head', 'circle', 'geyser'];
-const LM_LABEL = { gate: 'Gate', tree: 'Great tree', monolith: 'Floating stone', skeleton: 'Old bones', tower: 'Tower', head: 'Stone face', circle: 'Stone circle', geyser: 'Spring' };
-const LM_COLOR = { gate: 0xc79bff, tree: 0x9dffc8, monolith: 0x8fe8ff, skeleton: 0xfff0d0, tower: 0xffd27a, head: 0xffb0a0, circle: 0xa8c8ff, geyser: 0x7dfff0 };
+const LM_TYPES = ['gate', 'tree', 'monolith', 'skeleton', 'tower', 'head', 'circle', 'geyser', 'pyramid', 'castle', 'robot', 'ship'];
+const LM_LABEL = { gate: 'Gate', tree: 'Great tree', monolith: 'Floating stone', skeleton: 'Old bones', tower: 'Tower', head: 'Stone face', circle: 'Stone circle', geyser: 'Spring', pyramid: 'Pyramid', castle: 'Castle ruin', robot: 'Sleeping machine', ship: 'Stranded ship' };
+const LM_COLOR = { gate: 0xc79bff, tree: 0x9dffc8, monolith: 0x8fe8ff, skeleton: 0xfff0d0, tower: 0xffd27a, head: 0xffb0a0, circle: 0xa8c8ff, geyser: 0x7dfff0, pyramid: 0xffe6a0, castle: 0xffb0c0, robot: 0xff9a6a, ship: 0xc8e0ff };
 const NAME_ADJ = ['Humming', 'Sleeping', 'Patient', 'Hollow', 'Singing', 'Last', 'Drowsy', 'Quiet', 'Crooked', 'Kind', 'Forgotten', 'Blue', 'Old', 'Listening', 'Gentle', 'Seventh', 'Wandering', 'Bright'];
 const NAME_NOUN = {
   gate: ['Gate', 'Door', 'Ring'], tree: ['Tree', 'Elder', 'Canopy'], monolith: ['Stone', 'Needle', 'Monolith'],
   skeleton: ['Bones', 'Ribs', 'Giant'], tower: ['Tower', 'Spire', 'Lamp'], head: ['Face', 'Dreamer', 'Watcher'],
-  circle: ['Circle', 'Choir', 'Council'], geyser: ['Spring', 'Breath', 'Fountain']
+  circle: ['Circle', 'Choir', 'Council'], geyser: ['Spring', 'Breath', 'Fountain'],
+  pyramid: ['Pyramid', 'Stair', 'Tomb'], castle: ['Castle', 'Keep', 'Walls'], robot: ['Machine', 'Engine', 'Sentinel'], ship: ['Ship', 'Voyager', 'Wreck']
 };
 const NAME_SYL = ['ou', 've', 'la', 'mi', 'so', 'ka', 'ne', 'ru', 'tai', 'lu', 'vi', 'no', 'sa', 'hel', 'ume', 'ila', 'aro', 'yo'];
 
@@ -61,6 +65,7 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     return (h ^ (h >>> 16)) >>> 0;
   }
   const hash = (a, b, s) => hashI(a, b, s) / 4294967296;
+  W.hash = hash; W.hashI = hashI;
 
   // Colours are stored for the first realm; later realms turn the whole palette around the colour wheel.
   function tint(hex) {
@@ -334,6 +339,72 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
       const e = _m.elements, k = 0.62, bx = e[12] + e[4] * k, by = e[13] + e[5] * k, bz = e[14] + e[6] * k;
       G.add(T.box, M(bx, by, bz, 1.27, 0.14, 0.87, rx, ry, rz), glow);
       return 0.9;
+    },
+    building(B, G, x, y, z, r, cols, ox, oz) {
+      const gx = Math.round((ox + x) / 18) * 18 - ox, gz = Math.round((oz + z) / 18) * 18 - oz;
+      const w = 7 + r() * 6, d = 7 + r() * 6, h = 8 + r() * r() * 46, c = tint([0x8a909c, 0xa09a90, 0x76808e, 0x9a8a84][Math.floor(r() * 4)]);
+      const dk = [c[0] * 0.6, c[1] * 0.6, c[2] * 0.6];
+      B.add(T.box, M(gx, y - 3, gz, w, h + 3, d), dk, c);
+      if (r() < 0.45) B.add(T.cap, M(gx + (r() - 0.5) * w * 0.3, y + h - 0.1, gz + (r() - 0.5) * d * 0.3, w * 0.55, 1.1, d * 0.55), tint(0x3f7a4a), tint(0x6fae5a));
+      for (let k = 1; k < 3; k++) B.add(T.box, M(gx, y + h * k / 3, gz, w + 0.3, 0.35, d + 0.3), dk);
+      if (r() < 0.4) B.add(T.box, M(gx + (r() - 0.5) * w * 0.4, y + h, gz + (r() - 0.5) * d * 0.4, w * 0.4, 2 + r() * 4, d * 0.4), c);
+      if (r() < 0.3) B.add(T.cyl, M(gx, y + h, gz, 0.08, 5 + r() * 5, 0.08), dk);
+      const lit = tint(0xffd27a), n = Math.floor(r() * 6);
+      for (let i = 0; i < n; i++) {
+        const side = Math.floor(r() * 4), wy = y + 2 + r() * (h - 4), t = (r() - 0.5) * 0.7;
+        const sx = side === 0 ? w / 2 : side === 1 ? -w / 2 : t * w, sz = side === 2 ? d / 2 : side === 3 ? -d / 2 : t * d;
+        G.add(T.box, M(gx + sx, wy, gz + sz, side < 2 ? 0.14 : 1, 1.3, side < 2 ? 1 : 0.14), lit);
+      }
+      cols.push(ox + gx, oz + gz, Math.max(w, d) * 0.5);
+    },
+    lamp(B, G, x, y, z, r, c, glow) {
+      const a = r() * 6;
+      B.add(T.cyl, M(x, y - 0.3, z, 0.09, 6.3, 0.09, (r() - 0.5) * 0.2, 0, (r() - 0.5) * 0.2), c);
+      const e = _m.elements, tx = e[4] + e[12], ty = e[5] + e[13], tz = e[6] + e[14];
+      seg(B, T.cyl, tx, ty, tz, Math.sin(a), 0, Math.cos(a), 1.4, 0.07, c);
+      if (r() < 0.6) G.add(T.ico, M(tx + Math.sin(a) * 1.4, ty - 0.25, tz + Math.cos(a) * 1.4, 0.3, 0.3, 0.3), glow);
+    },
+    wreck(B, x, y, z, r, c) {
+      const ry = r() * 6, rz = (r() - 0.5) * 0.2;
+      B.add(T.box, M(x, y - 0.2, z, 2, 1.1, 4.4, 0, ry, rz), c);
+      B.add(T.box, M(x, y + 0.85, z, 1.8, 0.8, 2.1, 0, ry, rz), [c[0] * 0.7, c[1] * 0.7, c[2] * 0.7]);
+      return 1.9;
+    },
+    column(B, x, y, z, r, c, c2) {
+      const u = r(), h = u < 0.4 ? 1.2 + r() * 3 : 6 + r() * 2;
+      if (u < 0.15) { const a = r() * 6; seg(B, T.cyl, x, y + 0.5, z, Math.sin(a), 0.05, Math.cos(a), 5 + r() * 2, 0.55, c2); return 0; }
+      B.add(T.box, M(x, y - 0.5, z, 1.6, 0.9, 1.6), c);
+      B.add(T.cyl, M(x, y + 0.4, z, 0.55, h, 0.55), c, c2);
+      if (u >= 0.4) B.add(T.box, M(x, y + 0.4 + h, z, 1.5, 0.45, 1.5), c2);
+      return 0.75;
+    },
+    colonnade(B, x, y, z, r, c, c2, cols, ox, oz) {
+      const a = r() * 6, dx = Math.sin(a), dz = Math.cos(a), h = 6.5, top = r() < 0.7;
+      for (let i = 0; i < 4; i++) {
+        const px = x + dx * (i - 1.5) * 3.3, pz = z + dz * (i - 1.5) * 3.3;
+        B.add(T.box, M(px, y - 0.6, pz, 1.5, 1, 1.5, 0, a, 0), c);
+        B.add(T.cyl, M(px, y + 0.4, pz, 0.5, h, 0.5), c, c2);
+        cols.push(ox + px, oz + pz, 0.7);
+      }
+      if (top) { B.add(T.box, M(x, y + 0.4 + h, z, 1.4, 0.9, 11.6, 0, a, 0), c2); B.add(T.box, M(x, y + 1.3 + h, z, 1.8, 0.3, 12, 0, a, 0), c); }
+    },
+    statue(B, x, y, z, r, c, c2) {
+      const ry = r() * 6;
+      B.add(T.box, M(x, y - 0.4, z, 1.4, 1.9, 1.4, 0, ry, 0), c);
+      B.add(T.cylT, M(x, y + 1.5, z, 0.5, 1.9, 0.38, 0, ry, 0), c2);
+      if (r() < 0.7) B.add(T.ball, M(x, y + 3.75, z, 0.38, 0.42, 0.38), c2);
+      return 0.9;
+    },
+    cypress(B, x, y, z, r, c, c2) {
+      const h = 6 + r() * 6, w = 0.8 + r() * 0.6;
+      B.add(T.cone, M(x, y - 0.3, z, w, h, w, 0, r() * 6, 0), c, c2);
+      return 0.45;
+    },
+    pine(B, x, y, z, r, bark, c, snow) {
+      const s = 0.8 + r() * 1.3;
+      B.add(T.cyl, M(x, y - 0.3, z, 0.22 * s, 2.4 * s, 0.22 * s), bark);
+      for (let i = 0; i < 3; i++) B.add(T.cone, M(x, y + (1.4 + i * 1.7) * s, z, (2 - i * 0.5) * s, 2.8 * s, (2 - i * 0.5) * s, 0, r() * 6, 0), c, snow);
+      return 0.35 * s;
     }
   };
 
@@ -384,11 +455,36 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
         if (u < 0.5) return F.bulb(B, G, x, y, z, r, tint(0x1f6f58), tint([0xffe36a, 0x7dffb0, 0xff8a5c][Math.floor(r() * 3)]));
         if (u < 0.75) { F.fan(B, x, y, z, r, tint(0x1a5f4a), tint(0x58c87a)); return 0; }
         F.tuft(B, x, y, z, r, tint(0x3fae6a)); return 0;
-      default:
+      case 7:
         if (u < 0.28) { F.floatRock(B, G, x, y, z, r, tint(0x66708c), tint(0x7fc8a0), tint(0x8fe8ff)); return 0; }
         if (u < 0.4) return F.monolith(B, G, x, y, z, r, tint(0x2e3448), tint(0x8fe8ff));
         if (u < 0.58) return F.stone(B, x, y, z, r, tint(0x7a86a0), 0.8 + r() * 2);
         F.tuft(B, x, y, z, r, tint(0x8fb8a8)); return 0;
+      case 8:
+        if (u < 0.34) { F.building(B, G, x, y, z, r, cols, ox, oz); return 0; }
+        if (u < 0.48) { F.lamp(B, G, x, y, z, r, tint(0x2a2c32), tint(0xffe0a0)); return 0; }
+        if (u < 0.57) return F.wreck(B, x, y, z, r, tint(r() < 0.5 ? 0x8a4a34 : 0x4a5a6a));
+        if (u < 0.72) return F.stone(B, x, y, z, r, tint(0x6a6c72), 0.6 + r() * 1.5);
+        F.tuft(B, x, y, z, r, tint(0x6f9a5a)); return 0;
+      case 9:
+        if (wet) return 0;
+        if (u < 0.15) { F.colonnade(B, x, y, z, r, tint(0xbdb6a6), tint(0xefe9db), cols, ox, oz); return 0; }
+        if (u < 0.36) return F.column(B, x, y, z, r, tint(0xbdb6a6), tint(0xefe9db));
+        if (u < 0.44) return F.statue(B, x, y, z, r, tint(0xbdb6a6), tint(0xefe9db));
+        if (u < 0.62) return F.cypress(B, x, y, z, r, tint(0x1f4a34), tint(0x4f8a4a));
+        if (u < 0.7) { F.arch(B, x, y, z, r, tint(0xd8d2c2), cols, ox, oz); return 0; }
+        if (u < 0.8) return F.stone(B, x, y, z, r, tint(0xcfc9b8), 0.6 + r() * 1.3);
+        if (u < 0.9) { F.flower(B, G, x, y, z, r, tint(0x7f9a52), tint(0xff7a6a)); return 0; }
+        F.tuft(B, x, y, z, r, tint(0xa8b068)); return 0;
+      case 10:
+        if (wet) return 0;
+        if (u < 0.3) return F.pine(B, x, y, z, r, tint(0x4a3a34), tint(0x1f4a44), [0.95, 0.97, 1]);
+        if (u < 0.45) return F.stone(B, x, y, z, r, tint(0x8a96a2), 0.8 + r() * 2.2);
+        if (u < 0.55) { F.crystals(B, G, x, y, z, r, [tint(0xbfe8ff), tint(0xffffff)], null, false); return 0; }
+        if (u < 0.6) { F.ribs(B, x, y, z, r, tint(0xf6efdc)); return 0; }
+        F.tuft(B, x, y, z, r, tint(0xc8c0a0)); return 0;
+      default:
+        return 0;
     }
   }
 
@@ -478,7 +574,7 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     const first = W.realm === 0 && a === 0 && b === 0;
     if (!first && hash(a, b, 11) > 0.74) L = null;
     else {
-      const tr = hash(a, b, 14), type = first ? 'circle' : (tr < 0.16 ? 'gate' : LM_TYPES[1 + Math.min(6, Math.floor((tr - 0.16) / 0.84 * 7))]);
+      const tr = hash(a, b, 14), type = first ? 'circle' : (tr < 0.16 ? 'gate' : LM_TYPES[1 + Math.min(LM_TYPES.length - 2, Math.floor((tr - 0.16) / 0.84 * (LM_TYPES.length - 1)))]);
       const r = mulberry32(hashI(a, b, 15));
       const nouns = NAME_NOUN[type];
       let place = ''; const ns = 2 + Math.floor(r() * 2);
@@ -599,6 +695,72 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
       col.material.userData.own = true; o.group.add(col);
       o.update = t => { col.scale.y = 22 + Math.sin(t * 2.4) * 6; col.material.opacity = 0.26 + 0.1 * Math.sin(t * 3.1); };
       o.lift = 5.4;
+    },
+    pyramid(o, B, G, r) {
+      const sand = tint(0xc8a868), sand2 = tint(0xf0dca8);
+      for (let i = 0; i < 7; i++) { const w = 32 - i * 4.4; B.add(T.box, M(0, -2 + i * 3.4, 0, w, i ? 3.4 : 5.4, w), sand, sand2); }
+      B.add(T.box, M(0, -2, 15.5, 4, 3.4, 6), sand2); G.add(T.box, M(0, 0.2, 18.6, 2.2, 3, 0.2), tint(0x2a1d10));
+      G.add(T.oct, M(0, 24.5, 0, 1.7, 2.6, 1.7), tint(0xffe6a0));
+      const orb = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.glowTex, color: 0xffe6a0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+      orb.material.userData.own = true; orb.position.y = 25; orb.scale.setScalar(12); o.group.add(orb);
+      o.update = t => { orb.scale.setScalar(11 + Math.sin(t * 1.1) * 3); };
+      o.group.rotation.y = r() * TAU;
+      o.cols.push(o.info.x, o.info.z, 16);
+    },
+    castle(o, B, G, r) {
+      const st = tint(0x6f6f7e), st2 = tint(0xa6a6b8), roof = tint(0x8a3a4a), glow = tint(0xffd27a), Rc = 11;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        const broken = r() < 0.3, h = broken ? 8 + r() * 4 : 15;
+        B.add(T.cylT, M(sx * Rc, -2, sz * Rc, 3.3, h + 2, 3.3), st, st2);
+        if (!broken) B.add(T.cone, M(sx * Rc, h, sz * Rc, 3.2, 6, 3.2), roof, tint(0xd86a7a));
+        G.add(T.box, M(sx * (Rc - 1.9), h * 0.6, sz * (Rc - 1.9), 0.7, 1.4, 0.7), glow);
+        o.cols.push(o.info.x + sx * Rc, o.info.z + sz * Rc, 3.5);
+      }
+      const wall = (x, z, len, alongX, h) => {
+        B.add(T.box, M(x, -2, z, alongX ? len : 1.6, h + 2, alongX ? 1.6 : len), st, st2);
+        for (let k = -len / 2 + 1.5; k < len / 2; k += 3) o.cols.push(o.info.x + (alongX ? x + k : x), o.info.z + (alongX ? z : z + k), 1.6);
+      };
+      wall(Rc, 0, 17, false, 8); wall(-Rc, 0, 17, false, 4 + r() * 4); wall(0, -Rc, 17, true, 8);
+      wall(-6.5, Rc, 5, true, 8); wall(6.5, Rc, 5, true, 6);
+      B.add(T.box, M(0, -2, -3, 8, 22, 8), st, st2); B.add(T.cone, M(0, 20, -3, 6.4, 7, 6.4, 0, Math.PI / 4, 0), roof, tint(0xd86a7a));
+      for (let i = 0; i < 3; i++) G.add(T.box, M(0, 6 + i * 5, 1.05, 1, 1.8, 0.2), glow);
+      B.add(T.cyl, M(0, 27, -3, 0.08, 4, 0.08), st); B.add(T.box, M(1, 29.4, -3, 2, 1.2, 0.08), tint(0xd8443a));
+      o.cols.push(o.info.x, o.info.z - 3, 5.6);
+    },
+    robot(o, B, G, r) {
+      const steel = tint(0x5f6a76), steel2 = tint(0x8f9aa6), rust = tint(0x8a5a44), moss = tint(0x4fae7a);
+      B.add(T.box, M(0, -1, 0, 9, 11.5, 6, 0.12, 0, 0), rust, steel2);
+      B.add(T.box, M(0, 10.2, 0.9, 5.2, 4.2, 5, 0.2, 0, 0.18), steel, steel2);
+      G.add(T.ico, M(1.3, 12.4, 3.5, 0.75, 0.75, 0.3), tint(0xff9a6a)); B.add(T.ico, M(-1.2, 12.8, 3.3, 0.75, 0.75, 0.3), tint(0x1a1c22));
+      for (const s of [-1, 1]) {
+        B.add(T.box, M(s * 6.1, -1, 1, 2.4, 10, 2.4, 0.15, 0, s * 0.22), steel, rust);
+        B.add(T.box, M(s * 2.6, -0.8, 8, 3, 3, 10), rust, steel);
+        B.add(T.box, M(s * 2.6, -0.8, 13.4, 3.4, 4.6, 2.2), steel);
+      }
+      G.add(T.box, M(0, 6, 3.2, 2.4, 0.5, 0.2, 0.12, 0, 0), tint(0x7dffb0));
+      B.add(T.cyl, M(-1.6, 14.4, 0.5, 0.1, 4, 0.1, 0, 0, 0.3), steel); B.add(T.cap, M(1, 14.2, 1, 3, 1, 3, 0.2, 0, 0.18), moss);
+      B.add(T.cap, M(-3.5, 10.6, 0.4, 2.4, 0.9, 2.6), moss);
+      o.group.rotation.y = r() * TAU;
+      o.cols.push(o.info.x, o.info.z, 6.2);
+    },
+    ship(o, B, G, r) {
+      const wood = tint(0x5a3e2c), wood2 = tint(0x8a6a4a), sail = tint(0xe8dcc0);
+      B.add(T.ball, M(0, 1.8, 0, 4.4, 4.2, 13), wood, wood2);
+      B.add(T.box, M(0, 4.6, 0, 6.4, 0.7, 20), wood2);
+      B.add(T.box, M(0, 5, -8, 5.6, 3.2, 5), wood, wood2);
+      seg(B, T.cyl, 0, 5, 9.5, 0, 0.35, 0.94, 7, 0.22, wood);
+      for (const mz of [3.5, -3]) {
+        const mh = mz > 0 ? 18 : 15;
+        B.add(T.cyl, M(0, 5, mz, 0.3, mh, 0.3), wood);
+        for (let k = 0; k < 2; k++) {
+          const yy = 5 + mh * (0.55 + k * 0.36), wl = 9 - k * 2.5;
+          seg(B, T.cyl, -wl / 2, yy, mz, 1, 0, 0, wl, 0.14, wood);
+          if (r() < 0.8) B.add(T.box, M((r() - 0.5), yy - 5.2, mz + 0.2, wl * (0.6 + r() * 0.3), 5, 0.12), sail, tint(0xb8ac90));
+        }
+      }
+      G.add(T.ico, M(0, 9, -10.8, 0.5, 0.6, 0.5), tint(0xffd27a));
+      o.group.rotation.set(0, r() * TAU, 0.2);
+      o.cols.push(o.info.x, o.info.z, 5.8);
     }
   };
 

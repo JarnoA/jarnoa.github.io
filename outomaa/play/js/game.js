@@ -1,11 +1,11 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  const SAVE_KEY = 'outomaa-v1', DAY = 480;
+  const SAVE_KEY = 'outomaa-v2', DAY = 480;
   let save, booted = false;
 
   function fresh() {
-    return { seed: (Math.random() * 2147483647) | 0, realm: 0, x: null, z: null, yaw: 0, wisps: 0, dist: 0, found: [], got: [], realms: 1, time: 0.07, sound: true, hinted: false };
+    return { seed: (Math.random() * 2147483647) | 0, realm: 0, x: null, z: null, yaw: 0, wisps: 0, dist: 0, found: [], got: [], friends: [], party: [], realms: 1, time: 0.07, sound: true, hinted: false };
   }
   function loadSave(hot) {
     let s = null;
@@ -108,18 +108,37 @@
     // ---------- the wanderer ----------
     const P = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, yaw: save.yaw || 0, onGround: true, air: 0, glide: 0, swim: false, walk: 0, stepAt: 0, liftCd: 0 };
     const flat = c => new THREE.MeshPhongMaterial({ color: c, flatShading: true, shininess: 8 });
-    const who = new THREE.Group(); who.scale.setScalar(1.2); scene.add(who);
-    const cloak = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.4, 7), flat(0xe8623a)); cloak.position.y = 0.98; who.add(cloak);
-    const head = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 1), flat(0xffe2c4)); head.position.y = 1.74; who.add(head);
-    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.66, 0.85, 8), flat(0x2c3a7a)); hat.position.y = 2.22; who.add(hat);
-    for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.IcosahedronGeometry(0.05, 0), new THREE.MeshBasicMaterial({ color: 0x1a1420 })); e.position.set(s * 0.13, 1.77, 0.3); who.add(e); }
-    const legGeo = new THREE.BoxGeometry(0.16, 0.5, 0.18).translate(0, -0.25, 0);
-    const legL = new THREE.Mesh(legGeo, flat(0x3a2a44)), legR = new THREE.Mesh(legGeo, flat(0x3a2a44));
-    legL.position.set(0.17, 0.5, 0); legR.position.set(-0.17, 0.5, 0); who.add(legL); who.add(legR);
-    const lampBall = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15, 0), new THREE.MeshBasicMaterial({ color: 0xffe6a8 })); lampBall.position.set(-0.62, 1.05, 0.3); who.add(lampBall);
+    const dark = c => new THREE.MeshBasicMaterial({ color: c });
+    const ell = (r, sx, sy, sz, m) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), m); o.scale.set(sx, sy, sz); return o; };
+    // Minni: tan coat, white chest, white socks, white tail tip, grey muzzle, darker floppy ears. Front is +z.
+    const who = new THREE.Group(); who.scale.setScalar(1.3); scene.add(who);
+    const mTan = flat(0xd89a5c), mWhite = flat(0xf7f0e6), mEar = flat(0xa9703c);
+    const body = new THREE.Group(); who.add(body);
+    { const o = ell(0.3, 1, 0.92, 2.05, mTan); o.position.set(0, 0.74, 0); body.add(o); }
+    { const o = ell(0.24, 1, 1.15, 0.9, mWhite); o.position.set(0, 0.66, 0.42); body.add(o); }
+    { const o = ell(0.2, 1, 1.2, 1, mTan); o.position.set(0, 0.95, 0.5); body.add(o); }
+    { const o = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.04, 5, 10), flat(0xc8443a)); o.position.set(0, 0.95, 0.5); o.rotation.x = 1.1; body.add(o); }
+    const headG = new THREE.Group(); headG.position.set(0, 1.16, 0.66); body.add(headG);
+    headG.add(ell(0.24, 1, 0.95, 1.05, mTan));
+    { const o = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.16, 0.3), flat(0xcbbfb2)); o.position.set(0, -0.07, 0.27); headG.add(o); }
+    { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.055, 0), dark(0x1a1410)); o.position.set(0, -0.02, 0.43); headG.add(o); }
+    const earGeo = new THREE.BoxGeometry(0.15, 0.28, 0.05).translate(0, -0.14, 0);
+    const earL = new THREE.Mesh(earGeo, mEar), earR = new THREE.Mesh(earGeo, mEar);
+    earL.position.set(0.2, 0.15, 0); earR.position.set(-0.2, 0.15, 0); headG.add(earL); headG.add(earR);
+    for (const sd of [-1, 1]) { const e = new THREE.Mesh(new THREE.IcosahedronGeometry(0.042, 0), dark(0x241a14)); e.position.set(sd * 0.11, 0.06, 0.2); headG.add(e); }
+    const legs = [];
+    const legUp = new THREE.BoxGeometry(0.14, 0.34, 0.14).translate(0, -0.17, 0), legLow = new THREE.BoxGeometry(0.12, 0.28, 0.13).translate(0, -0.46, 0);
+    for (const z of [0.4, -0.42]) for (const sd of [1, -1]) {
+      const l = new THREE.Group(); l.position.set(sd * 0.16, 0.6, z);
+      l.add(new THREE.Mesh(legUp, mTan)); l.add(new THREE.Mesh(legLow, mWhite)); body.add(l); legs.push(l);
+    }
+    const tail = new THREE.Group(); tail.position.set(0, 0.86, -0.58); tail.rotation.x = -0.9; body.add(tail);
+    tail.add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, 0.55, 6).translate(0, 0.27, 0), mTan));
+    { const o = ell(0.1, 1, 1.7, 1, mWhite); o.position.y = 0.62; tail.add(o); }
     const lampGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.glowTex, color: 0xffd98a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
-    lampGlow.scale.setScalar(1.6); lampGlow.position.copy(lampBall.position); who.add(lampGlow);
-    const lantern = new THREE.PointLight(0xffd9a0, 1, 30, 1.6); lantern.position.set(-0.6, 1.6, 0.4); who.add(lantern);
+    lampGlow.scale.setScalar(0.9); lampGlow.position.set(0, 0.74, 0.64); who.add(lampGlow);
+    const lantern = new THREE.PointLight(0xffd9a0, 1, 30, 1.6); lantern.position.set(0, 1.5, 0.5); who.add(lantern);
+    let happy = 0, barkT = 0;
 
     // Collected lights follow in a line.
     const trail = [];
@@ -191,7 +210,7 @@
       const tx = P.x + Math.cos(a) * off, tz = P.z - Math.sin(a) * off;
       whale.yaw = Math.atan2(tx - whale.x, tz - whale.z); whale.y = P.y + 80 + rnd() * 45;
     }
-    function resetCreatures() { for (const j of jellies) placeJelly(j, true); for (const h of hoppers) placeHopper(h); placeWhale(330); }
+    function resetCreatures() { for (const j of jellies) placeJelly(j, true); for (const h of hoppers) placeHopper(h); placeWhale(330); for (const m of mammoths) placeMammoth(m); placeFlock(160); }
     let chirpCd = 0;
     function updateCreatures(t, dt) {
       chirpCd -= dt;
@@ -233,6 +252,196 @@
       whale.tail.rotation.y = Math.sin(t * 0.9 + 1) * 0.3;
     }
 
+    // ---------- friends: someone to meet every now and then ----------
+    const FC = 260, STEPPE = BIOMES.findIndex(b => b.name === 'The Mammoth Steppe');
+    const FRIEND_NAMES = ['Nuppu', 'Misu', 'Viiru', 'Mörkö', 'Sulo', 'Pörrö', 'Tassu', 'Mirri', 'Väinö', 'Helmi', 'Onni', 'Lumi', 'Kisu', 'Nöpö', 'Pulla', 'Rusina', 'Tiuku', 'Hilla', 'Peikko', 'Papu', 'Myy', 'Tahvo', 'Ruska', 'Sisu'];
+    const metIds = new Set(save.friends.map(f => f.id)), friends = new Map(), fCache = new Map(), party = [];
+    const heartMat = new THREE.SpriteMaterial({ map: W.glowTex, color: 0xff8fb8, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false });
+    let firstFriend = null, friendScan = 0, barkCd = 0;
+
+    function makeCritter(kind, seed, col) {
+      const r = mulberry32(seed), g = new THREE.Group(), cl = [], hog = kind === 'hedgehog';
+      let c1, c2 = 0xf4eee4, s = 0.8;
+      if (kind === 'cat') c1 = [0xe89a4a, 0x2e2a34, 0x8c8c98, 0xf0ebe2, 0xb9783f, 0x5a4a44][Math.floor(r() * 6)];
+      else if (kind === 'fox') { c1 = 0xd9662e; s = 0.9; }
+      else if (kind === 'rabbit') { c1 = r() < 0.5 ? 0xcdbba0 : 0xf0ebe2; s = 0.68; }
+      else { c1 = 0x6e5240; c2 = 0xe8d8bc; s = 0.62; }
+      if (col) c1 = col;
+      const m1 = flat(c1), m2 = flat(c2), mD = flat(0x3a2418);
+      const b = ell(0.26, 1, 0.95, hog ? 1.5 : 1.85, m1); b.position.y = hog ? 0.36 : 0.5; g.add(b);
+      const hd = new THREE.Group(); hd.position.set(0, hog ? 0.36 : 0.78, hog ? 0.42 : 0.5); g.add(hd);
+      hd.add(ell(0.21, 1, 0.92, 1, hog ? m2 : m1));
+      { const o = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 5), m2); o.rotation.x = Math.PI / 2; o.position.set(0, -0.04, 0.2); hd.add(o); }
+      { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.032, 0), dark(0x1a1410)); o.position.set(0, -0.04, 0.31); hd.add(o); }
+      for (const sd of [-1, 1]) {
+        const e = new THREE.Mesh(new THREE.IcosahedronGeometry(0.035, 0), dark(0x1a1410)); e.position.set(sd * 0.09, 0.05, 0.17); hd.add(e);
+        if (kind === 'cat') { const o = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.17, 4), m1); o.position.set(sd * 0.12, 0.22, 0); hd.add(o); }
+        if (kind === 'fox') { const o = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.26, 4), mD); o.position.set(sd * 0.13, 0.26, 0); hd.add(o); }
+        if (kind === 'rabbit') { const o = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.38, 0.04), m1); o.position.set(sd * 0.08, 0.36, -0.02); o.rotation.z = -sd * 0.12; hd.add(o); }
+        for (const z of [0.3, -0.3]) {
+          const l = new THREE.Mesh(new THREE.BoxGeometry(0.09, hog ? 0.16 : 0.3, 0.09).translate(0, hog ? -0.08 : -0.15, 0), kind === 'fox' ? mD : m1);
+          l.position.set(sd * 0.12, hog ? 0.16 : 0.32, hog ? z * 0.7 : z); g.add(l); cl.push(l);
+        }
+      }
+      if (kind === 'fox' || (kind === 'cat' && r() < 0.5)) { const o = ell(0.18, 1, 1.1, 0.8, m2); o.position.set(0, 0.46, 0.3); g.add(o); }
+      if (hog) for (let i = 0; i < 11; i++) { const o = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.22, 4), mD); const a = (r() - 0.5) * 2.2, z = (r() - 0.6) * 0.7; o.position.set(Math.sin(a) * 0.22, 0.36 + Math.cos(a) * 0.22, z); o.rotation.z = -a; o.rotation.x = -0.5; g.add(o); }
+      let tl = null;
+      if (kind === 'cat') { tl = new THREE.Group(); tl.position.set(0, 0.62, -0.45); tl.rotation.x = -0.5; tl.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.62, 5).translate(0, 0.31, 0), m1)); g.add(tl); }
+      if (kind === 'fox') { tl = new THREE.Group(); tl.position.set(0, 0.55, -0.45); tl.rotation.x = -1.25; tl.add(new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.62, 6).translate(0, 0.31, 0), m1)); const o = ell(0.08, 1, 1.4, 1, m2); o.position.y = 0.6; tl.add(o); g.add(tl); }
+      if (kind === 'rabbit') { const o = ell(0.09, 1, 1, 1, m2); o.position.set(0, 0.52, -0.5); g.add(o); }
+      g.scale.setScalar(s * 1.05);
+      return { g, legs: cl, tail: tl };
+    }
+    function poseCritter(c, run, ph, sitting) {
+      const sw = Math.sin(ph) * run;
+      c.legs[0].rotation.x = sw; c.legs[3].rotation.x = sw; c.legs[1].rotation.x = -sw; c.legs[2].rotation.x = -sw;
+      if (c.tail) c.tail.rotation.z = Math.sin(ph * (sitting ? 1.5 : 0.5)) * 0.3;
+    }
+    function friendInfo(a, b) {
+      const key = a + ',' + b;
+      let f = fCache.get(key);
+      if (f !== undefined) return f;
+      if (W.hash(a, b, 31) > 0.5) f = null;
+      else {
+        const r = mulberry32(W.hashI(a, b, 32)), x = (a + 0.15 + 0.7 * r()) * FC, z = (b + 0.15 + 0.7 * r()) * FC, k = r();
+        f = { id: W.realm + ':f:' + a + ':' + b, x, z, kind: k < 0.6 ? 'cat' : k < 0.74 ? 'fox' : k < 0.88 ? 'rabbit' : 'hedgehog', name: FRIEND_NAMES[Math.floor(r() * FRIEND_NAMES.length)], seed: W.hashI(a, b, 33) };
+      }
+      fCache.set(key, f);
+      return f;
+    }
+    function addFriend(info) {
+      const c = makeCritter(info.kind, info.seed, info.col), met = metIds.has(info.id);
+      const f = { info, c, x: info.x, z: info.z, state: met ? 'stay' : 'wait', heart: null, ph: rnd() * 6, face: rnd() * TAU, call: 0, walk: 0, hop: 0 };
+      if (!met) { f.heart = new THREE.Sprite(heartMat); scene.add(f.heart); }
+      scene.add(c.g); friends.set(info.id, f);
+    }
+    function dropFriend(f) { scene.remove(f.c.g); if (f.heart) scene.remove(f.heart); friends.delete(f.info.id); }
+    function clearFriends() { for (const f of Array.from(friends.values())) dropFriend(f); fCache.clear(); friendScan = 0; }
+    function savePartyList() { save.party = party.map(p => ({ id: p.info.id, n: p.info.name, k: p.info.kind, s: p.info.seed, c: p.info.col })); }
+    function meet(f) {
+      metIds.add(f.info.id);
+      save.friends.unshift({ id: f.info.id, n: f.info.name, k: f.info.kind, r: W.realm }); if (save.friends.length > 600) save.friends.length = 600;
+      if (f.heart) { scene.remove(f.heart); f.heart = null; }
+      friends.delete(f.info.id); f.state = 'follow'; f.hop = 1; party.push(f);
+      if (party.length > 3) { const old = party.shift(); old.state = 'stay'; old.info = Object.assign({}, old.info, { x: old.x, z: old.z }); friends.set(old.info.id, old); }
+      savePartyList(); happy = 5;
+      banner('Minni met', f.info.name + ' the ' + f.info.kind, 5);
+      if (f.info.kind === 'cat') Sfx.meow(); else Sfx.chirp();
+      persist();
+    }
+    function updateFriends(t, dt, playing) {
+      friendScan -= dt; barkCd -= dt;
+      if (friendScan <= 0) {
+        friendScan = 0.7;
+        const a0 = Math.floor(P.x / FC), b0 = Math.floor(P.z / FC);
+        const consider = info => {
+          if (!info || friends.has(info.id) || party.some(p => p.info.id === info.id)) return;
+          if (Math.hypot(info.x - P.x, info.z - P.z) < 240 && W.ground(info.x, info.z) > 0.6) addFriend(info);
+        };
+        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) consider(friendInfo(a0 + i, b0 + j));
+        if (firstFriend && W.realm === 0) consider(firstFriend);
+        for (const f of Array.from(friends.values())) if (Math.hypot(f.x - P.x, f.z - P.z) > 320) dropFriend(f);
+      }
+      let newly = null;
+      for (const f of friends.values()) {
+        const dx = P.x - f.x, dz = P.z - f.z, d = Math.hypot(dx, dz), gy = W.ground(f.x, f.z);
+        if (d < 25) f.face += angDiff(Math.atan2(dx, dz), f.face) * Math.min(1, dt * 4);
+        f.c.g.position.set(f.x, gy, f.z); f.c.g.rotation.y = f.face;
+        poseCritter(f.c, 0, t + f.ph, true);
+        if (f.heart) {
+          f.call -= dt; const big = f.call > 0 ? 4 : 1;
+          f.heart.position.set(f.x, gy + 1.7 + Math.sin(t * 2 + f.ph) * 0.15 + (big > 1 ? 3 : 0), f.z);
+          f.heart.scale.setScalar((1.1 + Math.sin(t * 3 + f.ph) * 0.15) * big);
+        }
+        if (playing && f.state === 'wait' && d < 4.2) newly = f;
+      }
+      if (newly) meet(newly);
+      party.forEach((f, i) => {
+        const a = P.yaw + Math.PI + (i - (party.length - 1) / 2) * 0.9, dist = 2.8 + (i % 2) * 0.8;
+        const tx = P.x + Math.sin(a) * dist, tz = P.z + Math.cos(a) * dist;
+        const dx = tx - f.x, dz = tz - f.z;
+        let d = Math.hypot(dx, dz), sp = 0;
+        if (d > 70) { f.x = tx; f.z = tz; d = 0; }
+        if (d > 0.6) { sp = Math.min(15, d * 3.2); const st = Math.min(d, sp * dt); f.x += dx / d * st; f.z += dz / d * st; f.face += angDiff(Math.atan2(dx, dz), f.face) * Math.min(1, dt * 10); }
+        else f.face += angDiff(P.yaw, f.face) * Math.min(1, dt * 3);
+        f.walk += sp * dt; f.hop = Math.max(0, f.hop - dt * 2.5);
+        const gy = Math.max(W.ground(f.x, f.z), -0.5);
+        f.c.g.position.set(f.x, gy + Math.sin(f.hop * Math.PI) * 0.9, f.z); f.c.g.rotation.y = f.face;
+        poseCritter(f.c, Math.min(1, sp / 6), f.walk * 4.2, false);
+      });
+    }
+    function bark() {
+      if (barkCd > 0 || mode !== 'play') return;
+      barkCd = 0.7; Sfx.bark(); happy = Math.max(happy, 1.5); barkT = 0.35;
+      for (const h of hoppers) if (Math.hypot(h.x - P.x, h.z - P.z) < 9 && h.hop < 0) h.wait = 0;
+      for (const f of party) f.hop = 1;
+      let best = null, bd = 200;
+      for (const f of friends.values()) if (f.state === 'wait') { const d = Math.hypot(f.x - P.x, f.z - P.z); if (d < bd) { bd = d; best = f; } }
+      if (best) {
+        best.call = 7;
+        setTimeout(() => { if (best.info.kind === 'cat') Sfx.meow(); else Sfx.chirp(); }, 600);
+        hintEl.textContent = 'Someone answers. Look for the pink light.'; hintEl.classList.add('on'); hintT = 4.5;
+      }
+    }
+
+    // ---------- mammoths on the steppe, birds overhead ----------
+    const mammoths = [];
+    for (let i = 0; i < 3; i++) {
+      const g = new THREE.Group(), fur = flat(0x6a4a3a), fur2 = flat(0x54382c), ivory = flat(0xf4ecd8), ml = [];
+      { const o = ell(1, 1.25, 1.3, 1.9, fur); o.position.y = 2.6; g.add(o); }
+      { const o = ell(0.8, 1, 1, 1, fur2); o.position.set(0, 3.7, 0.7); g.add(o); }
+      { const o = ell(0.85, 1, 1.15, 1, fur); o.position.set(0, 3.1, 2.1); g.add(o); }
+      const trunk = new THREE.Group(); trunk.position.set(0, 2.9, 2.8); g.add(trunk);
+      trunk.add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.2, 2.2, 6).translate(0, -1.1, 0), fur2));
+      for (const sd of [-1, 1]) {
+        const tusk = new THREE.Mesh(new THREE.ConeGeometry(0.14, 2, 5).translate(0, 1, 0), ivory); tusk.position.set(sd * 0.5, 2.4, 2.6); tusk.rotation.set(1.9, 0, -sd * 0.35); g.add(tusk);
+        const ear = ell(0.5, 0.25, 1, 0.8, fur2); ear.position.set(sd * 0.9, 3.3, 1.7); g.add(ear);
+        for (const z of [1.1, -1.2]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.6, 2, 0.6).translate(0, -1, 0), fur2); l.position.set(sd * 0.75, 2, z); g.add(l); ml.push(l); }
+      }
+      g.visible = false; scene.add(g);
+      mammoths.push({ g, legs: ml, trunk, x: 0, z: 0, a: 0, live: false, retry: 1 + i });
+    }
+    function placeMammoth(m) {
+      for (let k = 0; k < 5; k++) {
+        const a = rnd() * TAU, d = 70 + rnd() * 150, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d;
+        if (W.biomeAt(x, z) === STEPPE && W.bW > 0.6 && W.ground(x, z) > 1) { m.x = x; m.z = z; m.a = rnd() * TAU; m.live = true; m.g.visible = true; return; }
+      }
+      m.live = false; m.g.visible = false; m.retry = 3;
+    }
+    const wingGeo = new THREE.BufferGeometry(); wingGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.3, 0, 0, -0.3, 1.5, 0, -0.15], 3));
+    const birdMat = new THREE.MeshBasicMaterial({ color: 0x2a2438, side: THREE.DoubleSide });
+    const flock = { x: 0, z: 0, y: 50, a: 0, birds: [] };
+    for (let i = 0; i < 7; i++) {
+      const g = new THREE.Group(), wl = new THREE.Mesh(wingGeo, birdMat), wr = new THREE.Mesh(wingGeo, birdMat);
+      wr.scale.x = -1; g.add(wl); g.add(wr); g.scale.setScalar(1.4); scene.add(g); flock.birds.push({ g, wl, wr });
+    }
+    function placeFlock(dist) {
+      const a = rnd() * TAU; flock.x = P.x + Math.sin(a) * dist; flock.z = P.z + Math.cos(a) * dist;
+      flock.a = a + Math.PI + (rnd() - 0.5); flock.y = P.y + 36 + rnd() * 25;
+    }
+    function updateHerds(t, dt) {
+      for (const m of mammoths) {
+        if (!m.live) { m.retry -= dt; if (m.retry <= 0) placeMammoth(m); continue; }
+        if (Math.hypot(m.x - P.x, m.z - P.z) > 270) { placeMammoth(m); continue; }
+        m.a += (rnd() - 0.5) * dt * 0.4;
+        const nx = m.x + Math.sin(m.a) * 2.2 * dt, nz = m.z + Math.cos(m.a) * 2.2 * dt;
+        if (W.ground(nx, nz) < 0.6) m.a += Math.PI; else { m.x = nx; m.z = nz; }
+        m.g.position.set(m.x, W.ground(m.x, m.z) - 0.1, m.z); m.g.rotation.y = m.a;
+        const sw = Math.sin(t * 2.2 + m.x) * 0.35;
+        m.legs[0].rotation.x = sw; m.legs[3].rotation.x = sw; m.legs[1].rotation.x = -sw; m.legs[2].rotation.x = -sw;
+        m.trunk.rotation.x = Math.sin(t * 0.8 + m.z) * 0.25; m.trunk.rotation.z = Math.sin(t * 0.5 + m.x) * 0.2;
+      }
+      flock.a += Math.sin(t * 0.13) * dt * 0.25;
+      flock.x += Math.sin(flock.a) * 10 * dt; flock.z += Math.cos(flock.a) * 10 * dt;
+      if (Math.hypot(flock.x - P.x, flock.z - P.z) > 430) placeFlock(280);
+      flock.birds.forEach((b, i) => {
+        const row = Math.ceil(i / 2), side = i % 2 ? 1 : -1, back = row * 2.6, lat = side * row * 2.2;
+        b.g.position.set(flock.x - Math.sin(flock.a) * back + Math.cos(flock.a) * lat, flock.y + Math.sin(t * 1.3 + i) * 0.6, flock.z - Math.cos(flock.a) * back - Math.sin(flock.a) * lat);
+        b.g.rotation.y = flock.a;
+        const fl = Math.sin(t * 7 + i) * 0.6; b.wl.rotation.z = fl; b.wr.rotation.z = -fl;
+      });
+    }
+
     // ---------- input ----------
     const inp = { mx: 0, my: 0, lookX: 0, lookY: 0, jump: false, jumpEdge: false };
     const keys = {};
@@ -264,9 +473,11 @@
     window.addEventListener('keydown', e => {
       if (e.code === 'Space' && !keys.Space && mode === 'play') inp.jumpEdge = true;
       keys[e.code] = true;
+      if (e.code === 'KeyB') bark();
       if (e.code === 'Escape' || e.code === 'KeyJ') { if (mode === 'play') openJournal(); else if (mode === 'journal') closeJournal(); }
     });
     window.addEventListener('keyup', e => { keys[e.code] = false; });
+    $('bark').addEventListener('pointerdown', e => { bark(); e.preventDefault(); });
     document.addEventListener('contextmenu', e => e.preventDefault());
 
     // ---------- screens ----------
@@ -280,18 +491,19 @@
     function titleText() {
       const n = save.found.length;
       $('go').textContent = n || save.dist > 50 ? 'Keep wandering' : 'Wander';
-      $('titleNote').textContent = n ? n + (n === 1 ? ' place' : ' places') + ' found so far' : 'Nothing to win. Walk and see.';
+      $('titleNote').textContent = n ? n + (n === 1 ? ' place' : ' places') + ' found so far' : 'Nothing to win. Walk with Minni and see.';
     }
     function startPlay() {
       Sfx.start(); Sfx.setOn(save.sound);
       mode = 'play'; $('title').hidden = true; hud.hidden = false;
-      if (!save.hinted) { hintEl.textContent = 'Left thumb walks. Drag the right side to look. Hold Jump in the air to glide. Walk toward the lights.'; hintEl.classList.add('on'); hintT = 11; save.hinted = true; }
+      if (!save.hinted) { hintEl.textContent = 'Left thumb walks Minni. Drag the right side to look. Hold Jump in the air to glide. Walk toward the lights, and bark to call friends.'; hintEl.classList.add('on'); hintT = 13; save.hinted = true; }
     }
     $('go').addEventListener('click', startPlay);
     const km = d => (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km');
     function openJournal() {
       mode = 'journal'; $('journal').hidden = false; persist();
-      $('stDist').textContent = km(save.dist); $('stPlaces').textContent = save.found.length; $('stWisps').textContent = save.wisps; $('stRealms').textContent = save.realms;
+      $('stDist').textContent = km(save.dist); $('stPlaces').textContent = save.found.length; $('stWisps').textContent = save.wisps; $('stRealms').textContent = save.realms; $('stFriends').textContent = save.friends.length;
+      $('friendsLine').textContent = save.friends.length ? 'Friends: ' + save.friends.slice(0, 40).map(f => f.n + ' the ' + f.k).join(', ') : 'No friends met yet. A pink light means someone is waiting.';
       $('soundBtn').textContent = 'Sound: ' + (save.sound ? 'on' : 'off');
       $('resetBtn').textContent = 'Start a new world'; resetArmed = false;
       const list = $('found'); list.textContent = '';
@@ -322,7 +534,7 @@
       W.setRealm(r); save.realm = r; save.realms = Math.max(save.realms, r + 1);
       W.update(P.x, P.z, 999); W.updateLandmarks(P.x, P.z, 0, 1);
       P.y = Math.max(W.ground(P.x, P.z), -0.95); P.vy = 0; P.onGround = true;
-      applyRealmStyle(); resetCreatures(); lastRegion = -1;
+      applyRealmStyle(); clearFriends(); resetCreatures(); lastRegion = -1;
       const g = W.grav < 0.7 ? 'The air is light here.' : W.grav > 1 ? 'The ground pulls harder here.' : 'A new land.';
       banner('Realm ' + (r + 1), g, 5); persist();
     }
@@ -333,6 +545,18 @@
     W.update(P.x, P.z, 999); W.updateLandmarks(P.x, P.z, 0, 1);
     P.y = Math.max(W.ground(P.x, P.z), -0.95);
     applyRealmStyle(); resetCreatures(); setWisps(); titleText();
+    if (save.realm === 0) {
+      const sp = W.spawn();
+      for (let i = 0; i < 10 && !firstFriend; i++) {
+        const a = sp.yaw + 2.2 + i * 0.63, x = sp.x + Math.sin(a) * 75, z = sp.z + Math.cos(a) * 75;
+        if (W.ground(x, z) > 1) firstFriend = { id: '0:f:first', x, z, kind: 'cat', name: 'Nuppu', seed: 7, col: 0x8c8c98 };
+      }
+    }
+    (save.party || []).forEach((pm, i) => {
+      const info = { id: pm.id, name: pm.n, kind: pm.k, seed: pm.s, col: pm.c, x: P.x, z: P.z };
+      const f = { info, c: makeCritter(pm.k, pm.s, pm.c), x: P.x - 2 - i, z: P.z - 2, state: 'follow', heart: null, ph: 0, face: P.yaw, call: 0, walk: 0, hop: 0 };
+      scene.add(f.c.g); party.push(f);
+    });
     const cam = { yaw: P.yaw, pitch: 0.3, pos: new THREE.Vector3(P.x, P.y + 6, P.z - 10) };
     const want = new THREE.Vector3(), lookAt = new THREE.Vector3();
 
@@ -340,7 +564,7 @@
       W.markFound(o);
       save.found.unshift({ id: o.info.id, n: o.info.name, t: o.info.type, r: W.realm });
       if (save.found.length > 1500) save.found.length = 1500;
-      banner('You found', o.info.name, 5); Sfx.discover(); persist();
+      banner('You found', o.info.name, 5); Sfx.discover(); happy = 3; persist();
     }
 
     function updatePlayer(dt, t) {
@@ -380,14 +604,19 @@
         P.y += P.vy * dt;
         if (P.y <= floor) { if (P.vy < -9) Sfx.land(); P.y = floor; P.vy = 0; P.onGround = true; }
       }
-      // the body
-      who.position.set(P.x, P.y, P.z); who.rotation.y = P.yaw;
-      const sw = P.onGround ? Math.sin(P.walk * 2.6) * Math.min(1, Math.hypot(P.vx, P.vz) / 6) : 0.3;
-      legL.rotation.x = sw * 0.9; legR.rotation.x = -sw * 0.9;
-      cloak.scale.set(1 + P.glide * 0.9, 1 - P.glide * 0.3, 1 + P.glide * 0.9);
-      who.rotation.x = P.glide * 0.35;
-      cloak.position.y = 0.98 + Math.abs(sw) * 0.05; hat.rotation.z = Math.sin(t * 1.3) * 0.04 + sw * 0.05;
-      lampGlow.scale.setScalar(1.5 + Math.sin(t * 5) * 0.12 + Math.min(1.2, save.wisps * 0.01));
+      // Minni's body
+      who.position.set(P.x, P.y, P.z); who.rotation.y = P.yaw; who.rotation.x = P.glide * 0.2;
+      const run = Math.min(1, Math.hypot(P.vx, P.vz) / 7), ph = P.walk * 3.2, gl = P.glide;
+      const sw = P.onGround ? Math.sin(ph) * run : Math.sin(t * 9) * 0.5 * (1 - gl);
+      legs[0].rotation.x = sw * 0.9 - gl * 1.2; legs[3].rotation.x = sw * 0.9 + gl * 1.2;
+      legs[1].rotation.x = -sw * 0.9 - gl * 1.2; legs[2].rotation.x = -sw * 0.9 + gl * 1.2;
+      body.position.y = P.onGround ? Math.abs(Math.sin(ph)) * 0.06 * run : 0;
+      happy = Math.max(0, happy - dt); barkT = Math.max(0, barkT - dt);
+      tail.rotation.z = Math.sin(t * (happy > 0 ? 16 : 8)) * (0.3 + Math.min(1, happy) * 0.5);
+      tail.rotation.x = -0.9 + gl * 0.9;
+      earL.rotation.z = 0.45 + gl * 1.0 + Math.abs(sw) * 0.2; earR.rotation.z = -earL.rotation.z;
+      headG.rotation.x = -barkT * 1.6 + Math.sin(t * 0.7) * 0.04; headG.rotation.z = run < 0.1 ? Math.sin(t * 0.4) * 0.12 : 0;
+      lampGlow.scale.setScalar(0.9 + Math.sin(t * 5) * 0.08 + Math.min(1, save.wisps * 0.01));
 
       // lights to gather
       W.forWisps(P.x, P.z, w => {
@@ -419,8 +648,8 @@
     }
 
     function updateCamera(dt) {
-      const D = 9.5, cp = Math.cos(cam.pitch);
-      lookAt.set(P.x, P.y + 2.1, P.z);
+      const D = 8.5, cp = Math.cos(cam.pitch);
+      lookAt.set(P.x, P.y + 1.7, P.z);
       want.set(P.x - Math.sin(cam.yaw) * cp * D, P.y + 1.8 + Math.sin(cam.pitch) * D, P.z - Math.cos(cam.yaw) * cp * D);
       const floor = Math.max(W.ground(want.x, want.z), 0) + 0.9;
       if (want.y < floor) want.y = floor;
@@ -455,7 +684,7 @@
         }
         saveT += dt; if (saveT > 6) { saveT = 0; save.x = P.x; save.z = P.z; save.yaw = P.yaw; persist(); }
       } else if (mode === 'title') {
-        cam.yaw += dt * 0.07; who.position.set(P.x, P.y, P.z); who.rotation.y = P.yaw;
+        cam.yaw += dt * 0.07; who.position.set(P.x, P.y, P.z); who.rotation.y = P.yaw; tail.rotation.z = Math.sin(T * 8) * 0.4;
       }
       if (trans) {
         trans.t += dt;
@@ -468,6 +697,7 @@
       if (left > 16) W.update(P.x, P.z, 2);
       W.updateLandmarks(P.x, P.z, T, dt);
       updateCreatures(T, dt);
+      updateFriends(T, dt, mode === 'play'); updateHerds(T, dt);
       updateSky(mode === 'journal' ? 0 : dt);
       updateCamera(dt);
       Sfx.update(dt);
@@ -481,7 +711,7 @@
     window.__w = {
       P, W, cam, inp, keys, get save() { return save; }, get mode() { return mode; },
       start: startPlay, tp(x, z) { P.x = x; P.z = z; W.update(x, z, 999); P.y = Math.max(W.ground(x, z), -0.95); P.vy = 0; cam.pos.set(x, P.y + 5, z - 9); },
-      setTime(v) { save.time = v; }, travel, renderer
+      setTime(v) { save.time = v; }, travel, renderer, friends, party, bark, mammoths, get firstFriend() { return firstFriend; }
     };
   }
 

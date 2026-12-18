@@ -31,9 +31,9 @@ const Sfx = (() => {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(master); g.connect(wet); o.start(t); o.stop(t + dur + 0.05);
   }
-  function noise(dur, vol, freq, f2) {
+  function noise(dur, vol, freq, f2, when) {
     if (!ctx) return;
-    const s = ctx.createBufferSource(), g = ctx.createGain(), lp = ctx.createBiquadFilter(), t = ctx.currentTime;
+    const s = ctx.createBufferSource(), g = ctx.createGain(), lp = ctx.createBiquadFilter(), t = ctx.currentTime + (when || 0);
     s.buffer = noiseBuf; lp.type = 'bandpass'; lp.frequency.setValueAtTime(freq, t);
     if (f2) lp.frequency.exponentialRampToValueAtTime(f2, t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -69,6 +69,8 @@ const Sfx = (() => {
     jump() { tone(330, 0, 0.22, 0.05, 'sine', 520); },
     land() { noise(0.12, 0.06, 240); },
     step() { noise(0.06, 0.025, 700 + Math.random() * 300); },
+    bark() { for (const w of [0, 0.2]) { tone(430, w, 0.12, 0.16, 'sawtooth', 210); noise(0.1, 0.12, 900, 500, w); } },
+    meow() { tone(640, 0, 0.5, 0.07, 'triangle', 1000); tone(980, 0.22, 0.45, 0.05, 'triangle', 590); },
     chirp() { tone(1500, 0, 0.09, 0.035, 'sine', 2100); tone(1900, 0.11, 0.09, 0.03, 'sine', 1500); },
     whale() { tone(110, 0, 4.5, 0.09, 'sine', 174); tone(165, 2.2, 4, 0.06, 'sine', 98); },
     boost() { noise(1.1, 0.2, 500, 2600); tone(260, 0, 0.9, 0.07, 'sine', 780); }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Outomaa</title>
-<meta name="claude:search" content="Outomaa is a relaxing endless exploration game for phones. You walk and glide on foot through a strange, wonderful world that never ends: glowing mushroom woods, crystal fields, coral dunes, still water, bone deserts, lantern jungles and floating rocks. Columns of light lead to landmarks such as stone circles, giant trees, towers, floating stones and gates that open into new realms with different gravity and colours. There is nothing to win and nothing can hurt you. Also called a walking simulator, wandering game, cozy explorer or infinite procedural world.">
+<meta name="claude:search" content="Outomaa is a relaxing endless exploration game for phones. You walk and glide as Minni, a small tan dog, through a strange, wonderful world that never ends: glowing mushroom woods, crystal fields, coral dunes, still water, bone deserts, lantern jungles and floating rocks. Columns of light lead to landmarks such as stone circles, giant trees, towers, floating stones and gates that open into new realms with different gravity and colours. Along the way Minni meets cats, foxes, rabbits and hedgehogs who follow her, and passes an empty city, old columns and a steppe with mammoths. There is nothing to win and nothing can hurt you. Also called a walking simulator, wandering game, cozy explorer or infinite procedural world.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#120e24">
 <style>
@@ -52,6 +52,8 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
 #hint.on { opacity: 1; }
 #jump { position: absolute; right: calc(var(--sr) + 22px); bottom: calc(var(--sb) + 22px); width: 96px; height: 96px; border-radius: 50%; border: 2px solid var(--lamp); background: var(--deep); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 14px; }
 #jump.on { background: rgba(255, 217, 138, 0.32); }
+#bark { position: absolute; right: calc(var(--sr) + 36px); bottom: calc(var(--sb) + 134px); width: 68px; height: 68px; border-radius: 50%; border: 2px solid var(--line); background: var(--deep); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 12px; }
+#bark:active { background: rgba(255, 143, 184, 0.35); }
 
 .ov { position: fixed; inset: 0; display: flex; padding: calc(var(--st) + 20px) calc(var(--sr) + 24px) calc(var(--sb) + 24px) calc(var(--sl) + 24px); }
 #title { align-items: flex-end; background: linear-gradient(to top, rgba(18, 14, 36, 0.86), rgba(18, 14, 36, 0) 62%); }
@@ -66,7 +68,8 @@ h1 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size:
 #journal { align-items: center; justify-content: center; background: rgba(10, 8, 24, 0.55); touch-action: pan-y; }
 #journal .panel { width: min(560px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 20px; background: var(--deeper); border: 1px solid var(--line); }
 #journal h2 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 30px; margin: 0; }
-.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+#friendsLine { margin: 0; font-size: 14px; color: var(--soft); }
 .stats div { display: flex; flex-direction: column; gap: 2px; }
 .stats b { font-size: 22px; font-variant-numeric: tabular-nums; }
 .stats span { font-size: 13px; color: var(--soft); }
@@ -85,7 +88,7 @@ h1 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size:
   #journal .panel { padding: 14px; gap: 10px; }
   #jump { width: 84px; height: 84px; }
 }
-@media (max-width: 480px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 480px) { .stats { grid-template-columns: repeat(3, 1fr); } }
 </style>
 </head>
 <body>
@@ -101,14 +104,15 @@ h1 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size:
   </div>
   <div id="banner"><small></small><strong></strong></div>
   <div id="hint"></div>
+  <button id="bark" type="button">Bark</button>
   <button id="jump" type="button">Jump</button>
 </div>
 
 <div id="title" class="ov">
   <div class="in">
     <h1>Outomaa</h1>
-    <p class="lead">An endless strange land.</p>
-    <p id="titleNote">Nothing to win. Walk and see.</p>
+    <p class="lead">Minni's endless strange land.</p>
+    <p id="titleNote">Nothing to win. Walk with Minni and see.</p>
     <button id="go" class="btn" type="button">Wander</button>
   </div>
 </div>
@@ -119,9 +123,11 @@ h1 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size:
     <div class="stats">
       <div><b id="stDist">0 m</b><span>walked</span></div>
       <div><b id="stPlaces">0</b><span>places found</span></div>
+      <div><b id="stFriends">0</b><span>friends met</span></div>
       <div><b id="stWisps">0</b><span>lights gathered</span></div>
       <div><b id="stRealms">1</b><span>realms seen</span></div>
     </div>
+    <p id="friendsLine"></p>
     <ul id="found"></ul>
     <div class="row">
       <button id="closeBtn" class="btn" type="button">Back to walking</button>
