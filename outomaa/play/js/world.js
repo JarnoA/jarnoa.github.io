@@ -556,14 +556,16 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
   // Pushes a point out of tree trunks, rocks and landmark walls.
   W.collide = function (p, rad) {
     const cx = Math.floor(p.x / CS), cz = Math.floor(p.z / CS);
+    let hit = false;
     const push = a => {
       for (let k = 0; k < a.length; k += 3) {
         const dx = p.x - a[k], dz = p.z - a[k + 1], rr = a[k + 2] + rad, d2 = dx * dx + dz * dz;
-        if (d2 < rr * rr && d2 > 1e-6) { const d = Math.sqrt(d2), f = (rr - d) / d; p.x += dx * f; p.z += dz * f; }
+        if (d2 < rr * rr && d2 > 1e-6) { const d = Math.sqrt(d2), f = (rr - d) / d; p.x += dx * f; p.z += dz * f; hit = true; }
       }
     };
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const ch = W.chunks.get((cx + i) + ',' + (cz + j)); if (ch) push(ch.cols); }
     for (const o of W.active.values()) if (o.cols.length) push(o.cols);
+    return hit;
   };
 
   // ---------- landmarks: the big things worth walking to ----------

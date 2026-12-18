@@ -5,7 +5,7 @@
   let save, booted = false;
 
   function fresh() {
-    return { seed: (Math.random() * 2147483647) | 0, realm: 0, x: null, z: null, yaw: 0, wisps: 0, dist: 0, found: [], got: [], friends: [], party: [], realms: 1, time: 0.07, sound: true, hinted: false };
+    return { seed: (Math.random() * 2147483647) | 0, realm: 0, x: null, z: null, yaw: 0, wisps: 0, dist: 0, found: [], got: [], friends: [], party: [], realms: 1, time: 0.07, sound: true, hinted: false, habits: [], spots: [], playT: 0, nessuT: 0, habitHint: false };
   }
   function loadSave(hot) {
     let s = null;
@@ -81,6 +81,7 @@
     const SKY0 = { dayTop: 0x3f8fd0, dayHor: 0xffd6c8, duskHor: 0xff8a70, nightTop: 0x0a0f2e, nightHor: 0x2b2a66 };
     const sky = {}, cTop = skyMat.uniforms.top.value, cHor = skyMat.uniforms.hor.value, sunDir = new THREE.Vector3();
     let dayNow = 1;
+    const grey = new THREE.Color();
     function applyRealmStyle() {
       for (const k in SKY0) { sky[k] = new THREE.Color(SKY0[k]); if (W.hue) sky[k].offsetHSL(W.hue * 0.7, 0, 0); }
       planetMat.color.setHSL((0.07 + W.hue * 1.3) % 1, 0.6, 0.72);
@@ -92,10 +93,12 @@
       dayNow = day;
       cTop.copy(sky.nightTop).lerp(sky.dayTop, day);
       cHor.copy(sky.nightHor).lerp(sky.dayHor, day).lerp(sky.duskHor, dusk * 0.75);
+      const rn = habits.rain();
+      if (rn > 0.01) { grey.setHex(0x6f7888).multiplyScalar(0.35 + 0.65 * day); cTop.lerp(grey, rn * 0.6); cHor.lerp(grey, rn * 0.5); }
       scene.fog.color.copy(cHor); renderer.setClearColor(cHor);
       sunDir.set(Math.cos(a) * 0.8, el, 0.45).normalize();
       if (el >= 0) sun.position.copy(sunDir); else sun.position.set(-sunDir.x, -sunDir.y, sunDir.z);
-      sun.color.setHex(0x9fb0ff).lerp(new THREE.Color(0xfff2dd), day); sun.intensity = lerp(0.3, 0.62, day);
+      sun.color.setHex(0x9fb0ff).lerp(new THREE.Color(0xfff2dd), day); sun.intensity = lerp(0.3, 0.62, day) * (1 - rn * 0.4);
       hemi.color.setHex(0x8f9cff).lerp(new THREE.Color(0xffffff), day); hemi.intensity = lerp(0.6, 0.6, day);
       starMat.opacity = (1 - day) * 0.9;
       planetMat.opacity = lerp(1, 0.55, day); ringMat.opacity = lerp(0.6, 0.3, day);
@@ -138,7 +141,16 @@
     const lampGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.glowTex, color: 0xffd98a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     lampGlow.scale.setScalar(0.9); lampGlow.position.set(0, 0.74, 0.64); who.add(lampGlow);
     const lantern = new THREE.PointLight(0xffd9a0, 1, 30, 1.6); lantern.position.set(0, 1.5, 0.5); who.add(lantern);
-    let happy = 0, barkT = 0;
+    let happy = 0, barkT = 0, boostT = 0;
+    // A short scene Minni plays: sitting, eating, howling. Moving the stick ends it once the hold is over.
+    const act = { kind: null, t: 0, dur: 0, hold: 0, face: null, yaw: null, to: null, rate: 2, lift: 0, liftNow: 0, next: null, nextDur: 5 };
+    function setAct(kind, o) {
+      o = o || {};
+      act.kind = kind; act.t = 0; act.dur = o.dur || 6; act.hold = o.hold || 0; act.face = o.face || null; act.yaw = o.yaw != null ? o.yaw : null;
+      act.to = o.to || null; act.rate = o.rate || 2; act.lift = o.lift || 0; act.next = o.next || null; act.nextDur = o.nextDur || 5;
+    }
+    function endAct() { act.kind = null; act.to = null; act.face = null; act.yaw = null; act.next = null; }
+    function autoBark(n) { for (let i = 0; i < n; i++) setTimeout(() => { if (mode !== 'play') return; Sfx.bark(); barkT = 0.35; happy = Math.max(happy, 1); }, i * 480); }
 
     // Collected lights follow in a line.
     const trail = [];
@@ -265,6 +277,7 @@
       if (kind === 'cat') c1 = [0xe89a4a, 0x2e2a34, 0x8c8c98, 0xf0ebe2, 0xb9783f, 0x5a4a44][Math.floor(r() * 6)];
       else if (kind === 'fox') { c1 = 0xd9662e; s = 0.9; }
       else if (kind === 'rabbit') { c1 = r() < 0.5 ? 0xcdbba0 : 0xf0ebe2; s = 0.68; }
+      else if (kind === 'dog') { c1 = [0x2e2a34, 0x6b4a2e, 0x8a8a92, 0x4a3a30][Math.floor(r() * 4)]; s = 1.3; }
       else { c1 = 0x6e5240; c2 = 0xe8d8bc; s = 0.62; }
       if (col) c1 = col;
       const m1 = flat(c1), m2 = flat(c2), mD = flat(0x3a2418);
@@ -277,16 +290,17 @@
         const e = new THREE.Mesh(new THREE.IcosahedronGeometry(0.035, 0), dark(0x1a1410)); e.position.set(sd * 0.09, 0.05, 0.17); hd.add(e);
         if (kind === 'cat') { const o = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.17, 4), m1); o.position.set(sd * 0.12, 0.22, 0); hd.add(o); }
         if (kind === 'fox') { const o = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.26, 4), mD); o.position.set(sd * 0.13, 0.26, 0); hd.add(o); }
+        if (kind === 'dog') { const o = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.05), mD); o.position.set(sd * 0.2, 0.06, 0); o.rotation.z = sd * 0.5; hd.add(o); }
         if (kind === 'rabbit') { const o = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.38, 0.04), m1); o.position.set(sd * 0.08, 0.36, -0.02); o.rotation.z = -sd * 0.12; hd.add(o); }
         for (const z of [0.3, -0.3]) {
           const l = new THREE.Mesh(new THREE.BoxGeometry(0.09, hog ? 0.16 : 0.3, 0.09).translate(0, hog ? -0.08 : -0.15, 0), kind === 'fox' ? mD : m1);
           l.position.set(sd * 0.12, hog ? 0.16 : 0.32, hog ? z * 0.7 : z); g.add(l); cl.push(l);
         }
       }
-      if (kind === 'fox' || (kind === 'cat' && r() < 0.5)) { const o = ell(0.18, 1, 1.1, 0.8, m2); o.position.set(0, 0.46, 0.3); g.add(o); }
+      if (kind === 'fox' || kind === 'dog' || (kind === 'cat' && r() < 0.5)) { const o = ell(0.18, 1, 1.1, 0.8, m2); o.position.set(0, 0.46, 0.3); g.add(o); }
       if (hog) for (let i = 0; i < 11; i++) { const o = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.22, 4), mD); const a = (r() - 0.5) * 2.2, z = (r() - 0.6) * 0.7; o.position.set(Math.sin(a) * 0.22, 0.36 + Math.cos(a) * 0.22, z); o.rotation.z = -a; o.rotation.x = -0.5; g.add(o); }
       let tl = null;
-      if (kind === 'cat') { tl = new THREE.Group(); tl.position.set(0, 0.62, -0.45); tl.rotation.x = -0.5; tl.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.62, 5).translate(0, 0.31, 0), m1)); g.add(tl); }
+      if (kind === 'cat' || kind === 'dog') { tl = new THREE.Group(); tl.position.set(0, 0.62, -0.45); tl.rotation.x = -0.5; tl.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.62, 5).translate(0, 0.31, 0), m1)); g.add(tl); }
       if (kind === 'fox') { tl = new THREE.Group(); tl.position.set(0, 0.55, -0.45); tl.rotation.x = -1.25; tl.add(new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.62, 6).translate(0, 0.31, 0), m1)); const o = ell(0.08, 1, 1.4, 1, m2); o.position.y = 0.6; tl.add(o); g.add(tl); }
       if (kind === 'rabbit') { const o = ell(0.09, 1, 1, 1, m2); o.position.set(0, 0.52, -0.5); g.add(o); }
       g.scale.setScalar(s * 1.05);
@@ -327,6 +341,7 @@
       savePartyList(); happy = 5;
       banner('Minni met', f.info.name + ' the ' + f.info.kind, 5);
       if (f.info.kind === 'cat') Sfx.meow(); else Sfx.chirp();
+      habits.onMeet(f);
       persist();
     }
     function updateFriends(t, dt, playing) {
@@ -375,6 +390,7 @@
       barkCd = 0.7; Sfx.bark(); happy = Math.max(happy, 1.5); barkT = 0.35;
       for (const h of hoppers) if (Math.hypot(h.x - P.x, h.z - P.z) < 9 && h.hop < 0) h.wait = 0;
       for (const f of party) f.hop = 1;
+      habits.onBark();
       let best = null, bd = 200;
       for (const f of friends.values()) if (f.state === 'wait') { const d = Math.hypot(f.x - P.x, f.z - P.z); if (d < bd) { bd = d; best = f; } }
       if (best) {
@@ -485,8 +501,10 @@
     const hud = $('hud'), bannerEl = $('banner'), regionEl = $('region'), hintEl = $('hint'), fade = $('fade');
     function banner(small, big, secs) {
       bannerEl.querySelector('small').textContent = small; bannerEl.querySelector('strong').textContent = big;
+      bannerEl.classList.toggle('long', big.length > 34);
       bannerEl.classList.add('on'); bannerT = secs || 4.5;
     }
+    function hint(text, secs) { hintEl.textContent = text; hintEl.classList.add('on'); hintT = secs || 6; }
     function setWisps() { $('wispN').textContent = save.wisps; }
     function titleText() {
       const n = save.found.length;
@@ -501,12 +519,18 @@
     $('go').addEventListener('click', startPlay);
     const km = d => (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km');
     function openJournal() {
-      mode = 'journal'; $('journal').hidden = false; persist();
+      mode = 'journal'; $('journal').hidden = false; snap();
       $('stDist').textContent = km(save.dist); $('stPlaces').textContent = save.found.length; $('stWisps').textContent = save.wisps; $('stRealms').textContent = save.realms; $('stFriends').textContent = save.friends.length;
       $('friendsLine').textContent = save.friends.length ? 'Friends: ' + save.friends.slice(0, 40).map(f => f.n + ' the ' + f.k).join(', ') : 'No friends met yet. A pink light means someone is waiting.';
       $('soundBtn').textContent = 'Sound: ' + (save.sound ? 'on' : 'off');
       $('resetBtn').textContent = 'Start a new world'; resetArmed = false;
       const list = $('found'); list.textContent = '';
+      const head = text => { const li = document.createElement('li'); li.className = 'head'; li.textContent = text; list.appendChild(li); };
+      const hl = habits.list(), nh = hl.filter(h => h.found).length;
+      head('Minni on mahdoton · ' + nh + ' / ' + hl.length);
+      for (const h of hl.filter(h => h.found)) { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = h.t; li.appendChild(b); list.appendChild(li); }
+      for (const h of hl.filter(h => !h.found)) { const li = document.createElement('li'); li.className = 'todo'; li.textContent = h.h; list.appendChild(li); }
+      head('Places');
       if (!save.found.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Nothing found yet. Walk toward a column of light.'; list.appendChild(li); }
       for (const f of save.found.slice(0, 80)) {
         const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
@@ -526,15 +550,17 @@
       location.reload();
     });
     window.onAndroidBack = () => { if (mode === 'journal') { closeJournal(); return true; } if (mode === 'play') { openJournal(); return true; } return false; };
-    window.pauseGame = () => { persist(); Sfx.pause(); };
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { persist(); Sfx.pause(); } else Sfx.resume(); });
+    function snap() { save.x = P.x; save.z = P.z; save.yaw = P.yaw; persist(); }
+    window.pauseGame = () => { snap(); Sfx.pause(); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { snap(); Sfx.pause(); } else Sfx.resume(); });
+    window.addEventListener('pagehide', snap);
 
     // ---------- moving between realms ----------
     function enterRealm(r) {
       W.setRealm(r); save.realm = r; save.realms = Math.max(save.realms, r + 1);
       W.update(P.x, P.z, 999); W.updateLandmarks(P.x, P.z, 0, 1);
       P.y = Math.max(W.ground(P.x, P.z), -0.95); P.vy = 0; P.onGround = true;
-      applyRealmStyle(); clearFriends(); resetCreatures(); lastRegion = -1;
+      applyRealmStyle(); clearFriends(); habits.clear(); endAct(); resetCreatures(); lastRegion = -1;
       const g = W.grav < 0.7 ? 'The air is light here.' : W.grav > 1 ? 'The ground pulls harder here.' : 'A new land.';
       banner('Realm ' + (r + 1), g, 5); persist();
     }
@@ -560,6 +586,21 @@
     const cam = { yaw: P.yaw, pitch: 0.3, pos: new THREE.Vector3(P.x, P.y + 6, P.z - 10) };
     const want = new THREE.Vector3(), lookAt = new THREE.Vector3();
 
+    const habits = buildHabits({
+      scene, W, P, save, flat, dark, ell, cam, party, mammoths, makeCritter, poseCritter, banner, hint, persist, autoBark,
+      act: setAct, acting: () => !!act.kind, faceTo: p => { act.face = p; }, bannerBusy: () => bannerT > 0, day: () => dayNow,
+      mouth: () => ({ x: P.x + Math.sin(P.yaw) * 1.25, y: P.y + act.liftNow + 1.45, z: P.z + Math.cos(P.yaw) * 1.25 }),
+      shove(ux, uz, v) { P.vx = ux * v; P.vz = uz * v; if (P.onGround) { P.vy = 5.5; P.onGround = false; P.air = 0; } },
+      boost: secs => { boostT = secs; }, partyHop: () => { for (const f of party) f.hop = 1; }
+    });
+    if (save.realm === 0) {
+      const sp = W.spawn();
+      for (let i = 0; i < 10; i++) {
+        const a = sp.yaw - 0.9 - i * 0.6, x = sp.x + Math.sin(a) * 85, z = sp.z + Math.cos(a) * 85;
+        if (W.ground(x, z) > 1.3) { habits.setFirst(x, z); break; }
+      }
+    }
+
     function discover(o) {
       W.markFound(o);
       save.found.unshift({ id: o.info.id, n: o.info.name, t: o.info.type, r: W.realm });
@@ -571,19 +612,31 @@
       const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
       const ky = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
       let mx = clamp(inp.mx + kx, -1, 1), my = clamp(inp.my + ky, -1, 1);
+      if (act.kind) {
+        act.t += dt;
+        if (act.t < act.hold) { mx = 0; my = 0; inp.jumpEdge = false; }
+        else if (Math.hypot(mx, my) > 0.3 || inp.jumpEdge) endAct();
+        if (act.kind && act.t > act.dur) { if (act.next) setAct(act.next, { dur: act.nextDur, hold: Math.max(0, act.hold - act.t), lift: act.lift, yaw: act.yaw, face: act.face }); else endAct(); }
+      }
+      boostT -= dt;
       const mag = Math.min(1, Math.hypot(mx, my));
       const jumpHeld = inp.jump || keys.Space;
       cam.yaw -= inp.lookX * 0.0052 + mx * 0.9 * dt; cam.pitch = clamp(cam.pitch + inp.lookY * 0.004, -0.12, 1.15);
       inp.lookX = 0; inp.lookY = 0;
       const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), rx = -fz, rz = fx;
       const dx = fx * my + rx * mx, dz = fz * my + rz * mx;
-      const speed = P.swim ? 5.5 : (P.glide > 0.5 ? 17 : 12.5);
+      const speed = (P.swim ? 5.5 : (P.glide > 0.5 ? 17 : 12.5)) * (boostT > 0 ? 1.5 : 1);
       const acc = Math.min(1, dt * (P.onGround ? 9 : 3));
       P.vx += (dx * speed - P.vx) * acc; P.vz += (dz * speed - P.vz) * acc;
       if (mag > 0.1) P.yaw += angDiff(Math.atan2(dx, dz), P.yaw) * Math.min(1, dt * 10);
       const ox = P.x, oz = P.z;
       P.x += P.vx * dt; P.z += P.vz * dt;
-      W.collide(P, 0.5);
+      if (act.kind) {
+        if (act.to) { const k = Math.min(1, dt * act.rate); P.x += (act.to.x - P.x) * k; P.z += (act.to.z - P.z) * k; }
+        const fy = act.yaw != null ? act.yaw : act.face ? Math.atan2(act.face.x - P.x, act.face.z - P.z) : null;
+        if (fy != null) P.yaw += angDiff(fy, P.yaw) * Math.min(1, dt * 6);
+      }
+      if (W.collide(P, 0.5)) habits.onBump(Math.hypot(P.vx, P.vz));
       const moved = Math.hypot(P.x - ox, P.z - oz); save.dist += moved;
       const g = W.ground(P.x, P.z), floor = Math.max(g, -0.95);
       P.swim = g < -0.95;
@@ -605,7 +658,8 @@
         if (P.y <= floor) { if (P.vy < -9) Sfx.land(); P.y = floor; P.vy = 0; P.onGround = true; }
       }
       // Minni's body
-      who.position.set(P.x, P.y, P.z); who.rotation.y = P.yaw; who.rotation.x = P.glide * 0.2;
+      act.liftNow += ((act.kind ? act.lift : 0) - act.liftNow) * Math.min(1, dt * 4);
+      who.position.set(P.x, P.y + act.liftNow, P.z); who.rotation.y = P.yaw; who.rotation.x = P.glide * 0.2;
       const run = Math.min(1, Math.hypot(P.vx, P.vz) / 7), ph = P.walk * 3.2, gl = P.glide;
       const sw = P.onGround ? Math.sin(ph) * run : Math.sin(t * 9) * 0.5 * (1 - gl);
       legs[0].rotation.x = sw * 0.9 - gl * 1.2; legs[3].rotation.x = sw * 0.9 + gl * 1.2;
@@ -617,6 +671,26 @@
       earL.rotation.z = 0.45 + gl * 1.0 + Math.abs(sw) * 0.2; earR.rotation.z = -earL.rotation.z;
       headG.rotation.x = -barkT * 1.6 + Math.sin(t * 0.7) * 0.04; headG.rotation.z = run < 0.1 ? Math.sin(t * 0.4) * 0.12 : 0;
       lampGlow.scale.setScalar(0.9 + Math.sin(t * 5) * 0.08 + Math.min(1, save.wisps * 0.01));
+      body.rotation.set(0, 0, 0); headG.rotation.y = 0;
+      if (act.kind) {
+        const e = Math.min(1, act.t * 3.5), k = act.kind;
+        const L = (f, b) => { legs[0].rotation.x = legs[1].rotation.x = f; legs[2].rotation.x = legs[3].rotation.x = b; };
+        if (k === 'sit' || k === 'stare' || k === 'howl') {
+          body.rotation.x = -0.5 * e; body.position.y = -0.1 * e; L(0.5 * e, -0.7 * e); tail.rotation.x = -1.5;
+          headG.rotation.x = k === 'howl' ? (-0.75 + Math.sin(t * 5) * 0.06) * e : 0.42 * e;
+          if (k === 'stare') headG.rotation.z = Math.sin(act.t * 0.7) * 0.28 * e;
+        } else if (k === 'eat') { body.rotation.x = 0.14 * e; headG.rotation.x = (0.95 + Math.sin(t * 15) * 0.12) * e; happy = Math.max(happy, 0.5); }
+        else if (k === 'sniff') { headG.rotation.x = (0.3 + Math.sin(t * 10) * 0.07) * e; }
+        else if (k === 'lick') { headG.rotation.x = 0.8 * e; headG.rotation.y = Math.sin(t * 9) * 0.3 * e; }
+        else if (k === 'lie') { body.position.y = -0.34 * e; L(-1.35 * e, 1.35 * e); headG.rotation.x = 0.3 * e; tail.rotation.x = -1.5; }
+        else if (k === 'roll') { body.rotation.z = Math.PI * e; body.position.y = 1.12 * e; for (let i = 0; i < 4; i++) legs[i].rotation.x = Math.sin(t * 5 + i * 1.7) * 0.5; headG.rotation.x = -0.3 * e; }
+        else if (k === 'excited') { body.position.y = Math.abs(Math.sin(t * 11)) * 0.4; body.rotation.y = Math.sin(t * 13) * 0.35; happy = Math.max(happy, 0.5); }
+        else if (k === 'scared') { body.position.y = -0.12 * e; L(Math.sin(t * 40) * 0.08, 0.25 * e); headG.rotation.x = 0.3 * e; tail.rotation.x = -2.5; earL.rotation.z = 1.25; earR.rotation.z = -1.25; }
+        else if (k === 'shake') { headG.rotation.y = Math.sin(t * 26) * 0.7; headG.rotation.x = 0.3; happy = Math.max(happy, 0.5); }
+        else if (k === 'squat') { body.rotation.x = -0.32 * e; body.position.y = -0.16 * e; L(0.32 * e, -0.7 * e); tail.rotation.x = -0.15; headG.rotation.x = 0.35 * e; }
+        else if (k === 'circle') { body.rotation.y = act.t * 4.6; headG.rotation.x = 0.5 * e; const w = Math.sin(t * 12) * 0.6; legs[0].rotation.x = legs[3].rotation.x = w; legs[1].rotation.x = legs[2].rotation.x = -w; }
+        else if (k === 'look') { headG.rotation.z = Math.sin(act.t * 1.3) * 0.32 * e; }
+      }
 
       // lights to gather
       W.forWisps(P.x, P.z, w => {
@@ -682,7 +756,7 @@
           const id = W.biomeAt(P.x, P.z);
           if (W.bW > 0.62 && id !== lastRegion) { lastRegion = id; regionEl.textContent = W.biomeName(id); regionEl.classList.add('on'); setTimeout(() => regionEl.classList.remove('on'), 4200); }
         }
-        saveT += dt; if (saveT > 6) { saveT = 0; save.x = P.x; save.z = P.z; save.yaw = P.yaw; persist(); }
+        saveT += dt; if (saveT > 3) { saveT = 0; snap(); }
       } else if (mode === 'title') {
         cam.yaw += dt * 0.07; who.position.set(P.x, P.y, P.z); who.rotation.y = P.yaw; tail.rotation.z = Math.sin(T * 8) * 0.4;
       }
@@ -698,6 +772,7 @@
       W.updateLandmarks(P.x, P.z, T, dt);
       updateCreatures(T, dt);
       updateFriends(T, dt, mode === 'play'); updateHerds(T, dt);
+      habits.update(T, dt, mode === 'play');
       updateSky(mode === 'journal' ? 0 : dt);
       updateCamera(dt);
       Sfx.update(dt);
@@ -711,7 +786,7 @@
     window.__w = {
       P, W, cam, inp, keys, get save() { return save; }, get mode() { return mode; },
       start: startPlay, tp(x, z) { P.x = x; P.z = z; W.update(x, z, 999); P.y = Math.max(W.ground(x, z), -0.95); P.vy = 0; cam.pos.set(x, P.y + 5, z - 9); },
-      setTime(v) { save.time = v; }, travel, renderer, friends, party, bark, mammoths, get firstFriend() { return firstFriend; }
+      setTime(v) { save.time = v; }, travel, renderer, friends, party, bark, mammoths, habits, act, get firstFriend() { return firstFriend; }
     };
   }
 

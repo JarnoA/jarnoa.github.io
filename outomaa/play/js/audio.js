@@ -1,7 +1,7 @@
 'use strict';
 // All sound is synthesised: slow notes that drift in and out, a soft drone, and small sounds for what you do.
 const Sfx = (() => {
-  let ctx = null, master, wet, padGain, pads = [], noiseBuf, on = true, root = 220, night = 0, nextNote = 1.5, padT = 0;
+  let ctx = null, master, wet, padGain, pads = [], noiseBuf, rainG = null, on = true, root = 220, night = 0, nextNote = 1.5, padT = 0;
   const MAJ = [0, 2, 4, 7, 9], MIN = [0, 3, 5, 7, 10];
 
   function start() {
@@ -71,6 +71,29 @@ const Sfx = (() => {
     step() { noise(0.06, 0.025, 700 + Math.random() * 300); },
     bark() { for (const w of [0, 0.2]) { tone(430, w, 0.12, 0.16, 'sawtooth', 210); noise(0.1, 0.12, 900, 500, w); } },
     meow() { tone(640, 0, 0.5, 0.07, 'triangle', 1000); tone(980, 0.22, 0.45, 0.05, 'triangle', 590); },
+    woof() { for (const w of [0, 0.26]) { tone(250, w, 0.16, 0.16, 'sawtooth', 130); noise(0.12, 0.1, 600, 300, w); } },
+    growl() { for (let i = 0; i < 5; i++) { tone(120 + i * 8, i * 0.4, 0.38, 0.07, 'sawtooth', 95); noise(0.3, 0.05, 260, 180, i * 0.4); } },
+    howl() { tone(300, 0, 1.3, 0.11, 'triangle', 590); tone(590, 1.2, 1.3, 0.1, 'triangle', 400); },
+    whine() { tone(900, 0, 0.3, 0.07, 'sine', 1500); tone(1400, 0.28, 0.4, 0.05, 'sine', 800); },
+    munch() { for (let i = 0; i < 6; i++) noise(0.07, 0.11, 520, 300, 0.3 + i * 0.17); },
+    lap() { for (let i = 0; i < 7; i++) noise(0.05, 0.07, 1200, 700, 0.3 + i * 0.22); },
+    knock() { for (let i = 0; i < 3; i++) { noise(0.05, 0.3, 320, 160, i * 0.17); tone(170, i * 0.17, 0.08, 0.14, 'sine', 110); } },
+    ring() { for (let i = 0; i < 14; i++) tone(i % 2 ? 1320 : 1568, i * 0.085, 0.075, 0.045, 'square'); },
+    quack() { tone(540, 0, 0.11, 0.07, 'sawtooth', 380); tone(500, 0.14, 0.12, 0.06, 'sawtooth', 340); },
+    buzz() { tone(210, 0, 1.6, 0.03, 'sawtooth', 250); tone(214, 0, 1.6, 0.03, 'sawtooth', 240); },
+    sigh() { noise(1.5, 0.1, 800, 220); tone(190, 0.1, 1.3, 0.035, 'sine', 120); },
+    habit() { tone(deg(2, 2), 0, 1.8, 0.09, 'sine'); tone(deg(4, 2), 0.16, 2, 0.08, 'sine'); tone(deg(0, 3), 0.34, 2.4, 0.07, 'sine'); },
+    finale() { [0, 2, 4, 0, 2, 4, 5].forEach((d, i) => tone(deg(d, 1 + (i > 2 ? 1 : 0)), i * 0.22, 4, 0.11, 'triangle')); tone(deg(0, 0), 0, 6, 0.1, 'sine'); tone(deg(4, 0), 1.6, 5, 0.08, 'sine'); },
+    rain(v) {
+      if (!ctx) return;
+      if (!rainG) {
+        if (v < 0.02) return;
+        const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); rainG = ctx.createGain();
+        s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = 0.4; rainG.gain.value = 0;
+        s.connect(f); f.connect(rainG); rainG.connect(master); s.start();
+      }
+      rainG.gain.setTargetAtTime(v * 0.045, ctx.currentTime, 0.8);
+    },
     chirp() { tone(1500, 0, 0.09, 0.035, 'sine', 2100); tone(1900, 0.11, 0.09, 0.03, 'sine', 1500); },
     whale() { tone(110, 0, 4.5, 0.09, 'sine', 174); tone(165, 2.2, 4, 0.06, 'sine', 98); },
     boost() { noise(1.1, 0.2, 500, 2600); tone(260, 0, 0.9, 0.07, 'sine', 780); }
