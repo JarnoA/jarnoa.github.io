@@ -2,7 +2,7 @@
 // Living things that are not Minni's friends: deer and rabbits on land, fish, dolphins and a whale in the water,
 // and, in every world beyond the first, a kind of animal that lives nowhere else.
 function buildLife(env) {
-  const { scene, W, P, flat, dark, ell } = env;
+  const { scene, W, P, flat, dark, ell, ride } = env;
   const rnd = Math.random;
   const basic = (c, o) => new THREE.MeshBasicMaterial(Object.assign({ color: c }, o || {}));
   const near = (o, r) => Math.hypot(o.x - P.x, o.z - P.z) < r;
@@ -34,7 +34,7 @@ function buildLife(env) {
   let wasSwim = false, rippleT = 0, swimT = 0;
   function updateWake(dt, playing) {
     const g = W.ground(P.x, P.z), sp = Math.hypot(P.vx, P.vz), inWater = g < -0.05 && P.y < 0.3;
-    if (P.swim && P.y < -0.4) swimT += dt; else swimT = 0;
+    if ((P.swim && P.y < -0.4) || ride.on) swimT += dt; else swimT = 0;
     if (playing && P.swim && !wasSwim && P.y < -0.3) { ring(P.x, P.z, 4.5, 1.5, 0.5); ring(P.x, P.z, 2.8, 1); Sfx.splash(); }
     wasSwim = P.swim;
     if (!inWater) return;
@@ -146,8 +146,10 @@ function buildLife(env) {
     const puffs = [];
     for (let i = 0; i < 7; i++) { const p = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.glowTex, color: 0xffffff, depthWrite: false, transparent: true, opacity: 0 })); p.position.set(0, 0, 6.5); g.add(p); puffs.push(p); }
     g.rotation.order = 'YXZ'; g.visible = false; scene.add(g);
-    return { g, back, fluke, puffs, t: -1, cd: 20 + rnd() * 30, x: 0, z: 0, a: 0, did: 0 };
+    return { g, back, fluke, puffs, t: -1, cd: 20 + rnd() * 30, x: 0, z: 0, a: 0, did: 0, sp: 99, waited: 0, riding: false, rideT: 0, v: 0, wake: 0 };
   })();
+  // The whale can be ridden: reach it while it is up and it carries Minni across the water.
+  function endRide(text) { ride.on = false; sw.riding = false; sw.t = 6.2; sw.did = 2; if (text) env.hint(text, 6); }
   function updateWhale(t, dt, playing) {
     if (sw.t < 0) {
       if (!playing) return;
@@ -156,28 +158,63 @@ function buildLife(env) {
       for (let k = 0; k < 8; k++) {
         const a = env.cam.yaw + (rnd() - 0.5) * 2.2, d = 28 + rnd() * 36, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d;
         if (deep(x, z, -3) && deep(x + 12, z, -2) && deep(x - 12, z, -2) && deep(x, z + 12, -2) && deep(x, z - 12, -2)) {
-          sw.t = 0; sw.x = x; sw.z = z; sw.a = a + Math.PI / 2 * (rnd() < 0.5 ? 1 : -1); sw.did = 0; sw.g.visible = true;
+          sw.t = 0; sw.x = x; sw.z = z; sw.a = a + Math.PI / 2 * (rnd() < 0.5 ? 1 : -1); sw.did = 0; sw.g.visible = true; sw.waited = 0; sw.sp = -1.7; sw.riding = false;
           sw.cd = theme.sea ? 28 + rnd() * 30 : 75 + rnd() * 90; Sfx.whale(); return;
         }
       }
       sw.cd = 5; return;
     }
-    sw.t += dt; const T = sw.t;
-    sw.x += Math.sin(sw.a) * 1.6 * dt; sw.z += Math.cos(sw.a) * 1.6 * dt;
-    const up = smooth(0, 2, T) * (1 - smooth(6, 8, T));
-    sw.g.position.set(sw.x, -2.6 + up * 2.5 + Math.sin(T * 1.2) * 0.1, sw.z); sw.g.rotation.set(-0.05 + smooth(6, 8, T) * 0.3, sw.a, Math.sin(T * 0.8) * 0.04);
-    const fu = smooth(6.4, 8.2, T) * (1 - smooth(9, 11, T));
+    sw.sp += dt;
+    let y, tilt = -0.05, fu = 0;
+    if (sw.riding) {
+      if (!ride.on) { sw.riding = false; sw.t = 6.2; sw.did = 2; }
+      sw.rideT += dt; sw.v += (8.5 - sw.v) * Math.min(1, dt * 0.7);
+      let best = null;
+      for (const da of [0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 1.9, -1.9, 2.6, -2.6]) {
+        const a = sw.a + da;
+        if (deep(sw.x + Math.sin(a) * 12, sw.z + Math.cos(a) * 12, -2.2) && deep(sw.x + Math.sin(a) * 26, sw.z + Math.cos(a) * 26, -1.8)) { best = da; break; }
+      }
+      if (sw.riding && best == null) endRide('The water ends here. The whale lets Minni off.');
+      else if (sw.riding && sw.rideT > 75) endRide('The whale dives. That was a long ride.');
+      else if (sw.riding) {
+        sw.a += clamp(best, -1, 1) * dt * 0.9;
+        sw.x += Math.sin(sw.a) * sw.v * dt; sw.z += Math.cos(sw.a) * sw.v * dt;
+        sw.wake -= dt;
+        if (sw.wake <= 0) { sw.wake = 0.45; ring(sw.x - Math.sin(sw.a) * 9, sw.z - Math.cos(sw.a) * 9, 7, 1.8, 2.5); }
+        if (sw.sp > 15) { sw.sp = 0; Sfx.spout(); }
+      }
+      y = -0.1 + Math.sin(t * 1.2) * 0.12; tilt = -0.03;
+      ride.x = sw.x + Math.sin(sw.a) * 2; ride.z = sw.z + Math.cos(sw.a) * 2; ride.cy = y; ride.y = y + 1.62; ride.yaw = sw.a;
+    } else {
+      const d = Math.hypot(P.x - sw.x, P.z - sw.z);
+      // it waits a little for a dog that is swimming toward it
+      if (sw.t > 4.5 && sw.t < 6 && playing && P.swim && d < 45 && sw.waited < 16) sw.waited += dt; else sw.t += dt;
+      const T = sw.t;
+      sw.x += Math.sin(sw.a) * 1.6 * dt; sw.z += Math.cos(sw.a) * 1.6 * dt;
+      const up = smooth(0, 2, T) * (1 - smooth(6, 8, T));
+      y = -2.6 + up * 2.5 + Math.sin(T * 1.2) * 0.1; tilt = -0.05 + smooth(6, 8, T) * 0.3;
+      fu = smooth(6.4, 8.2, T) * (1 - smooth(9, 11, T));
+      if (sw.did === 0 && T > 0.5) { sw.did = 1; ring(sw.x, sw.z, 13, 2.6, 4); }
+      if (sw.did === 1 && T > 1.7) { sw.did = 2; Sfx.spout(); }
+      if (sw.did === 2 && T > 8.2) { sw.did = 3; ring(sw.x - Math.sin(sw.a) * 13, sw.z - Math.cos(sw.a) * 13, 7, 2, 2); }
+      if (sw.did === 3 && T > 10.4) { sw.did = 4; ring(sw.x - Math.sin(sw.a) * 13, sw.z - Math.cos(sw.a) * 13, 9, 2.4, 2); Sfx.splash(); }
+      if (playing && up > 0.9 && T < 6.2 && !ride.on && P.y < 2.6) {
+        const dx = P.x - sw.x, dz = P.z - sw.z, lz = dx * Math.sin(sw.a) + dz * Math.cos(sw.a), lx = dx * Math.cos(sw.a) - dz * Math.sin(sw.a);
+        if (Math.abs(lx) < 3.8 && lz > -9 && lz < 8.5) {
+          sw.riding = true; sw.rideT = 0; sw.v = 1.6; sw.wake = 0; ride.on = true;
+          ride.x = sw.x + Math.sin(sw.a) * 2; ride.z = sw.z + Math.cos(sw.a) * 2; ride.cy = y; ride.y = y + 1.62; ride.yaw = sw.a;
+          env.joy(6); Sfx.whale(); env.partyHop(); env.hint('Minni is riding the whale. Jump to hop off.', 7);
+        }
+      }
+      if (T > 11.5) { sw.t = -1; sw.g.visible = false; }
+    }
+    sw.g.position.set(sw.x, y, sw.z); sw.g.rotation.set(tilt, sw.a, Math.sin(t * 0.8) * 0.04);
     sw.fluke.position.y = -7 + fu * 6.4; sw.fluke.rotation.x = -0.9 + fu * 0.75;
-    if (sw.did === 0 && T > 0.5) { sw.did = 1; ring(sw.x, sw.z, 13, 2.6, 4); }
-    if (sw.did === 1 && T > 1.7) { sw.did = 2; Sfx.spout(); }
-    if (sw.did === 2 && T > 8.2) { sw.did = 3; ring(sw.x - Math.sin(sw.a) * 13, sw.z - Math.cos(sw.a) * 13, 7, 2, 2); }
-    if (sw.did === 3 && T > 10.4) { sw.did = 4; ring(sw.x - Math.sin(sw.a) * 13, sw.z - Math.cos(sw.a) * 13, 9, 2.4, 2); Sfx.splash(); }
     sw.puffs.forEach((p, i) => {
-      const k = (T - 1.7 - i * 0.16) / 2.2;
+      const k = (sw.sp - i * 0.16) / 2.2;
       if (k < 0 || k > 1) { p.material.opacity = 0; return; }
       p.position.set(Math.sin(i * 2.4) * k * 1.2, 1.4 + k * (5 + i * 0.5), 6.5 + Math.cos(i * 1.7) * k * 1.2); p.scale.setScalar(1.2 + k * 3.2); p.material.opacity = (1 - k) * 0.75;
     });
-    if (T > 11.5) { sw.t = -1; sw.g.visible = false; }
   }
 
   // ---------- deer: friendly, and fun to chase ----------
@@ -220,11 +257,13 @@ function buildLife(env) {
     const b = W.biomeAt(x, z); return (b === 0 || b === 11) && W.bW > 0.55;
   }
   function hideDeer() { herd.live = false; deer.forEach(q => { q.g.visible = false; }); }
+  const visiting = id => !!env.next && env.next() === id;
   function placeHerd() {
-    if (!theme.deer) { hideDeer(); herd.retry = 1e9; return; }
+    const dm = theme.deer || (visiting(35) ? 'all' : null);
+    if (!dm) { hideDeer(); herd.retry = 5; return; }
     for (let k = 0; k < 6; k++) {
       const a = rnd() * TAU, d = 65 + rnd() * 110, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d;
-      if (!homeGround(x, z, theme.deer === 'all')) continue;
+      if (!homeGround(x, z, dm === 'all')) continue;
       herd.live = true; herd.x = x; herd.z = z; herd.chase = 0;
       deer.forEach((q, i) => { const b = i * 1.3 + rnd(), r = 3 + rnd() * 8; q.x = x + Math.cos(b) * r; q.z = z + Math.sin(b) * r; q.a = rnd() * TAU; q.mode = 'graze'; q.t = rnd() * 5; q.sp = 0; q.g.visible = true; });
       return;
@@ -293,19 +332,22 @@ function buildLife(env) {
   }
   let bunN = 0;
   function placeBun(b) {
+    const all = theme.buns === 'all' || !theme.buns;
     for (let k = 0; k < 5; k++) {
-      const a = rnd() * TAU, d = (theme.buns === 'all' ? 16 : 28) + rnd() * 58, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d;
-      if (homeGround(x, z, theme.buns === 'all')) { b.x = x; b.z = z; b.hop = -1; b.live = true; b.c.g.visible = true; return; }
+      const a = rnd() * TAU, d = (all ? 16 : 28) + rnd() * 58, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d;
+      if (homeGround(x, z, all)) { b.x = x; b.z = z; b.hop = -1; b.live = true; b.c.g.visible = true; return; }
     }
     b.live = false; b.c.g.visible = false; b.retry = 3 + rnd() * 3;
   }
   function updateBuns(t, dt, playing) {
     const psp = Math.hypot(P.vx, P.vz);
     let close = false;
+    const want = theme.buns === 'all' ? 9 : theme.buns || visiting(34) ? 3 : 0;
     buns.forEach((b, i) => {
-      if (i >= bunN) { if (b.live) { b.live = false; b.c.g.visible = false; } return; }
-      if (!b.live) { b.retry -= dt; if (b.retry <= 0) placeBun(b); return; }
+      const on = i < want;
+      if (!b.live) { if (!on) return; b.retry -= dt; if (b.retry <= 0) placeBun(b); return; }
       const dx = b.x - P.x, dz = b.z - P.z, d = Math.hypot(dx, dz) || 1;
+      if (!on && d > 70) { b.live = false; b.c.g.visible = false; return; }
       if (d > 170) { placeBun(b); return; }
       if (b.hop < 0) {
         b.wait -= dt;
@@ -383,7 +425,7 @@ function buildLife(env) {
   let localRetry = 0, localsLive = false;
   function setLocals() {
     clearLocals(); localMet = false; localsLive = false; localName = '';
-    if (realm === 0) return;
+    if (realm === 0 || !theme.wild) return;
     const seed = (env.save.seed ^ Math.imul(realm + 11, 40503)) | 0, r = mulberry32(seed + 5);
     const n = 2 + Math.floor(r() * 2); let name = ''; for (let i = 0; i < n; i++) name += SYL[Math.floor(r() * SYL.length)];
     localName = name.charAt(0).toUpperCase() + name.slice(1);
@@ -419,7 +461,7 @@ function buildLife(env) {
   function reset() {
     schools.forEach(sc => { sc.live = false; sc.try = rnd() * 1.5; sc.fish.forEach(f => { f.g.visible = false; }); });
     dolphins.forEach(d => { d.t = -1; d.g.visible = false; }); dolphinOn = false; swimT = 0;
-    sw.t = -1; sw.g.visible = false; sw.cd = theme.sea ? 12 + rnd() * 15 : 25 + rnd() * 40;
+    sw.t = -1; sw.g.visible = false; sw.riding = false; ride.on = false; sw.cd = theme.sea ? 12 + rnd() * 15 : 25 + rnd() * 40;
     herd.retry = 0.3; hideDeer();
     buns.forEach((b, i) => { b.live = false; b.c.g.visible = false; b.retry = 0.3 + i * 0.25; });
     localsLive = false; localRetry = 0.5; locals.forEach(l => { l.g.visible = false; });
@@ -431,8 +473,8 @@ function buildLife(env) {
       updateRings(dt); updateWake(dt, playing); updateFish(t, dt, playing); updateDolphins(t, dt, playing); updateWhale(t, dt, playing);
       updateDeer(t, dt, playing); updateBuns(t, dt, playing); updateLocals(t, dt, playing);
     },
-    rabbits: () => bunN > 0 && buns.some(b => b.live),
-    deer: () => herd.live,
+    rabbits: () => true,   // where they do not live, they come to visit when it is their turn
+    deer: () => true,
     localName: () => localName,
     debug: { deer, herd, buns, schools, dolphins, sw, get locals() { return locals; }, ring }
   };

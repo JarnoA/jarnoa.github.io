@@ -17,7 +17,14 @@ const BIOMES = [
   { name: 'The Old Columns', base: 8,    amp: 20, f: 0.005,  shape: 3, det: 0.4, lo: 0x6f8452, hi: 0xc9c088 },
   { name: 'The Mammoth Steppe', base: 8, amp: 24, f: 0.0045, shape: 0, det: 0.7, lo: 0x7f98aa, hi: 0xc3d2de },
   // From here on, regions exist only in worlds whose theme asks for them (see W.setRealm), so older worlds keep their shape.
-  { name: 'The Clover Meadows', base: 6, amp: 13, f: 0.004, shape: 0, det: 0.5, lo: 0x4f9a5a, hi: 0xc4e89a }
+  { name: 'The Clover Meadows', base: 6, amp: 13, f: 0.004, shape: 0, det: 0.5, lo: 0x4f9a5a, hi: 0xc4e89a },
+  { name: 'The Palm Dunes', base: 5, amp: 15, f: 0.005, shape: 2, det: 0.5, lo: 0xd8b070, hi: 0xf6e2b0 },          // 12
+  { name: 'The Bamboo Hills', base: 8, amp: 30, f: 0.006, shape: 1, det: 0.9, lo: 0x3f7f5a, hi: 0xa8d890 },        // 13
+  { name: 'The Pine and Birch Woods', base: 7, amp: 22, f: 0.006, shape: 0, det: 1.0, lo: 0x2f5f4a, hi: 0x8fb878 }, // 14
+  { name: 'The Golden Savanna', base: 6, amp: 10, f: 0.004, shape: 0, det: 0.4, lo: 0xb89a4a, hi: 0xe8d890 },      // 15
+  { name: 'The Deep Jungle', base: 7, amp: 24, f: 0.007, shape: 0, det: 1.1, lo: 0x1f5f3a, hi: 0x4faf5a },         // 16
+  { name: 'The Fern Valley', base: 6, amp: 20, f: 0.005, shape: 0, det: 0.8, lo: 0x3f6f3a, hi: 0x9fbf6a },         // 17
+  { name: 'The Olive Hills', base: 8, amp: 22, f: 0.005, shape: 3, det: 0.5, lo: 0x8f9a5a, hi: 0xd8d0a0 }          // 18
 ];
 const BASE_BIOMES = 11;
 BIOMES.forEach((b, i) => { b.o = i * 37.7; });
@@ -32,6 +39,7 @@ const NAME_NOUN = {
   circle: ['Circle', 'Choir', 'Council'], geyser: ['Spring', 'Breath', 'Fountain'],
   pyramid: ['Pyramid', 'Stair', 'Tomb'], castle: ['Castle', 'Keep', 'Walls'], robot: ['Machine', 'Engine', 'Sentinel'], ship: ['Ship', 'Voyager', 'Wreck']
 };
+if (typeof PLACE_DEFS !== 'undefined') for (const k in PLACE_DEFS) { LM_LABEL[k] = PLACE_DEFS[k][0]; LM_COLOR[k] = PLACE_DEFS[k][1]; NAME_NOUN[k] = PLACE_DEFS[k][2]; }
 const NAME_SYL = ['ou', 've', 'la', 'mi', 'so', 'ka', 'ne', 'ru', 'tai', 'lu', 'vi', 'no', 'sa', 'hel', 'ume', 'ila', 'aro', 'yo'];
 
 function makeGlowTex() {
@@ -58,7 +66,7 @@ function makeSwirlTex() {
 function buildWorld(scene, baseSeed, foundIds, gotIds) {
   const W = { realm: 0, hue: 0, grav: 1, theme: {}, active: new Map(), chunks: new Map(), bId: 0, bW: 1 };
   let SEED = 1, n1, n2, lastCx = NaN, lastCz = NaN, scanT = 0;
-  const queue = [], tintCache = new Map(), lmCache = new Map();
+  const queue = [], tintCache = new Map(), rawCache = new Map(), lmCache = new Map();
   const R = 3, RR = 3.8 * 3.8, RR2 = 4.6 * 4.6;
 
   function hashI(a, b, s) {
@@ -74,6 +82,12 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
   function tint(hex) {
     let c = tintCache.get(hex);
     if (!c) { const k = new THREE.Color(hex); if (W.hue) k.offsetHSL(W.hue, 0, 0); c = [k.r, k.g, k.b]; tintCache.set(hex, c); }
+    return c;
+  }
+  // A colour that stays what it is in every world (for things that must be recognisable).
+  function raw(hex) {
+    let c = rawCache.get(hex);
+    if (!c) { const k = new THREE.Color(hex); c = [k.r, k.g, k.b]; rawCache.set(hex, c); }
     return c;
   }
   const realmRand = r => mulberry32((baseSeed ^ Math.imul(r + 1, 2654435761)) | 0);
@@ -222,6 +236,29 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
 
   // ---------- plants and rocks ----------
   const F = {
+    palm(B, x, y, z, r, trunk, leaf, leaf2, k) {
+      const s = (0.8 + r() * 0.9) * (k || 1), h = (5 + r() * 4) * s, lx = (r() - 0.5) * 0.5, lz = (r() - 0.5) * 0.5, l = Math.hypot(lx, 1, lz);
+      seg(B, T.cylT, x, y - 0.3, z, lx / l, 1 / l, lz / l, h, 0.3 * s, trunk);
+      const tx = x + lx / l * h, ty = y - 0.3 + h / l, tz = z + lz / l * h;
+      for (let i = 0; i < 7; i++) B.add(T.cone, M(tx, ty, tz, 0.55 * s, 3.6 * s, 0.1 * s, 1.1 + r() * 0.55, i * TAU / 7 + r(), 0), leaf, leaf2);
+      return 0.32 * s;
+    },
+    bamboo(B, x, y, z, r, c, leaf) {
+      const n = 3 + Math.floor(r() * 4);
+      for (let i = 0; i < n; i++) {
+        const ox = x + (r() - 0.5) * 1.6, oz = z + (r() - 0.5) * 1.6, h = 5 + r() * 7;
+        B.add(T.cyl, M(ox, y - 0.3, oz, 0.1, h, 0.1, (r() - 0.5) * 0.12, 0, (r() - 0.5) * 0.12), c);
+        for (let k = 0; k < 3; k++) B.add(T.cone, M(ox, y + h * (0.55 + k * 0.15), oz, 0.35, 1.6, 0.06, 1.2, r() * 6, 0), leaf);
+      }
+      return 0.5;
+    },
+    acacia(B, x, y, z, r, trunk, leaf, leaf2) {
+      const s = 0.9 + r() * 1.2, h = (3.5 + r() * 2.5) * s;
+      B.add(T.cylT, M(x, y - 0.3, z, 0.34 * s, h, 0.34 * s, (r() - 0.5) * 0.3, r() * 6, 0), trunk);
+      const e = _m.elements, tx = e[4] + e[12], ty = e[5] + e[13], tz = e[6] + e[14];
+      B.add(T.ball, M(tx, ty + 0.3 * s, tz, 3.8 * s, 0.75 * s, 3.8 * s, 0, r() * 6, 0), leaf, leaf2);
+      return 0.36 * s;
+    },
     tuft(B, x, y, z, r, c) {
       for (let i = 0; i < 3; i++) B.add(T.cone, M(x + (r() - 0.5) * 0.7, y - 0.05, z + (r() - 0.5) * 0.7, 0.13, 0.5 + r() * 0.8, 0.13, (r() - 0.5) * 0.7, 0, (r() - 0.5) * 0.7), c);
     },
@@ -496,6 +533,55 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
         if (u < 0.14) return F.stone(B, x, y, z, r, tint(0x9aa39a), 0.5 + r() * 1.1);
         if (u < 0.72) { F.flower(B, G, x, y, z, r, tint(0x5fbf6a), tint([0xfff3a0, 0xffa8d8, 0xffffff, 0xb8a8ff][Math.floor(r() * 4)])); return 0; }
         F.tuft(B, x, y, z, r, tint(0x8fdc8a)); return 0;
+      case 12:
+        if (wet) return 0;
+        if (u < 0.1) return F.palm(B, x, y, z, r, tint(0x8a6a4a), tint(0x3f8f4a), tint(0x8fd06a));
+        if (u < 0.17) return F.stone(B, x, y, z, r, tint(0xc8a878), 0.6 + r() * 1.6);
+        if (u < 0.4) { F.tuft(B, x, y, z, r, tint(0xb8a860)); return 0; }
+        return 0;
+      case 13:
+        if (wet) return 0;
+        if (u < 0.3) return F.bamboo(B, x, y, z, r, tint(0x6fae5a), tint(0x9fdc7a));
+        if (u < 0.38) return F.stone(B, x, y, z, r, tint(0x8f9a94), 0.7 + r() * 2);
+        if (u < 0.56) { F.flower(B, G, x, y, z, r, tint(0x5fbf6a), tint(r() < 0.5 ? 0xffd0e0 : 0xfff3a0)); return 0; }
+        F.tuft(B, x, y, z, r, tint(0x7fc87a)); return 0;
+      case 14:
+        if (wet) return 0;
+        if (u < 0.24) return F.pine(B, x, y, z, r, tint(0x4a3a2c), tint(0x245a3a), tint(0x3f8a54));
+        if (u < 0.38) return F.puffTree(B, x, y, z, r, tint(0xeeeae0), [tint(0x8fd06a), tint(0xb8e080), tint(0x6fb85a)]);
+        if (u < 0.47) return F.stone(B, x, y, z, r, tint(0x7f8a84), 0.8 + r() * 2.4);
+        if (u < 0.53) { F.tinyShrooms(B, G, x, y, z, r, tint(0xf0e8d8), tint(0xff5a4a)); return 0; }
+        if (u < 0.7) { F.flower(B, G, x, y, z, r, tint(0x4f9a5a), tint(r() < 0.6 ? 0x6a7aff : 0xff8ab0)); return 0; }
+        F.tuft(B, x, y, z, r, tint(0x6fb878)); return 0;
+      case 15:
+        if (wet) return 0;
+        if (u < 0.06) return F.acacia(B, x, y, z, r, tint(0x6a4a34), tint(0x5f8a3a), tint(0x9fb85a));
+        if (u < 0.1) return F.stone(B, x, y, z, r, tint(0xa88a6a), 0.6 + r() * 1.6);
+        if (u < 0.8) { F.tuft(B, x, y, z, r, tint(0xd8c070)); return 0; }
+        return 0;
+      case 16:
+        if (wet) return 0;
+        if (u < 0.3) return F.puffTree(B, x, y, z, r, tint(0x4a3a2a), [tint(0x1f7a3a), tint(0x2f9a4a), tint(0x4fb85a)]);
+        if (u < 0.4) return F.palm(B, x, y, z, r, tint(0x5a4a34), tint(0x1f7a3a), tint(0x6fd06a));
+        if (u < 0.5) return F.bulb(B, G, x, y, z, r, tint(0x2f7a4a), tint([0xff7ab0, 0xffb04a, 0xb07aff][Math.floor(r() * 3)]));
+        if (u < 0.68) { F.fan(B, x, y, z, r, tint(0x1f6a34), tint(0x5fc86a)); return 0; }
+        if (u < 0.73) return F.stone(B, x, y, z, r, tint(0x6a7a6a), 0.7 + r() * 2);
+        F.tuft(B, x, y, z, r, tint(0x3fa85a)); return 0;
+      case 17:
+        if (wet) return 0;
+        if (u < 0.2) { F.fan(B, x, y, z, r, tint(0x2f7a3a), tint(0x8fd06a)); return 0; }
+        if (u < 0.3) return F.palm(B, x, y, z, r, tint(0x6a5a3a), tint(0x2f7a3a), tint(0x8fc85a), 0.55);
+        if (u < 0.36) return F.palm(B, x, y, z, r, tint(0x5a4a34), tint(0x2a6a3a), tint(0x6fb85a), 1.5);
+        if (u < 0.44) return F.stone(B, x, y, z, r, tint(0x8a8a7a), 0.8 + r() * 2.6);
+        if (u < 0.56) { F.reed(B, G, x, y, z, r, tint(0x4f9a4a), tint(0xd8ffa0)); return 0; }
+        F.tuft(B, x, y, z, r, tint(0x6fb85a)); return 0;
+      case 18:
+        if (wet) return 0;
+        if (u < 0.1) return F.spire(B, x, y, z, r, tint(0x1f4a34), tint(0x3f7a4a));
+        if (u < 0.2) return F.puffTree(B, x, y, z, r, tint(0x7a7068), [tint(0x8fa07a), tint(0xa8b890), tint(0x7f946a)]);
+        if (u < 0.27) return F.stone(B, x, y, z, r, tint(0xe0dcd0), 0.6 + r() * 1.6);
+        if (u < 0.5) { F.flower(B, G, x, y, z, r, tint(0x7f9a52), tint(r() < 0.7 ? 0xff4a3a : 0xfff3a0)); return 0; }
+        F.tuft(B, x, y, z, r, tint(0xa8b068)); return 0;
       default:
         return 0;
     }
@@ -589,9 +675,11 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     const first = W.realm === 0 && a === 0 && b === 0;
     if (!first && hash(a, b, 11) > 0.74) L = null;
     else {
-      const tr = hash(a, b, 14), type = first ? 'circle' : (tr < 0.16 ? 'gate' : LM_TYPES[1 + Math.min(LM_TYPES.length - 2, Math.floor((tr - 0.16) / 0.84 * (LM_TYPES.length - 1)))]);
+      const tr = hash(a, b, 14), pl = W.theme.places;
+      const ft = W.foundType && W.foundType.get(W.realm + ':' + a + ':' + b);
+      const type = ft && MAKERS[ft] ? ft : first ? 'circle' : tr < 0.16 ? 'gate' : pl ? pl[Math.min(pl.length - 1, Math.floor((tr - 0.16) / 0.84 * pl.length))] : LM_TYPES[1 + Math.min(LM_TYPES.length - 2, Math.floor((tr - 0.16) / 0.84 * (LM_TYPES.length - 1)))];
       const r = mulberry32(hashI(a, b, 15));
-      const nouns = NAME_NOUN[type];
+      const nouns = NAME_NOUN[type] || ['Place'];
       let place = ''; const ns = 2 + Math.floor(r() * 2);
       for (let i = 0; i < ns; i++) place += NAME_SYL[Math.floor(r() * NAME_SYL.length)];
       place = place.charAt(0).toUpperCase() + place.slice(1);
@@ -779,16 +867,28 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     }
   };
 
+  // Places that belong to single worlds live in worlds.js; they are built from the same pieces.
+  W.kit = { T, M, seg, Builder, C: raw, tint, litMat, glowMat };
+  if (typeof morePlaces === 'function') Object.assign(MAKERS, morePlaces({
+    T, M, seg, Builder, C: raw, W,
+    // a piece that can move on its own (turn, bob)
+    part(o, fn) { const b = new Builder(), g = new Builder(), grp = new THREE.Group(); fn(b, g); const m1 = b.mesh(litMat), m2 = g.mesh(glowMat); if (m1) grp.add(m1); if (m2) grp.add(m2); o.group.add(grp); return grp; },
+    orb(o, color, y, size, x, z) {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.glowTex, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+      s.material.userData.own = true; s.position.set(x || 0, y, z || 0); s.scale.setScalar(size); o.group.add(s); return s;
+    }
+  }));
+
   function buildLandmark(L) {
     const o = { info: L, group: new THREE.Group(), cols: [], update: null, found: foundIds.has(L.id), pillar: null, lift: 0 };
     o.y = Math.max(W.ground(L.x, L.z), 0.4);
     o.group.position.set(L.x, o.y, L.z);
     const B = new Builder(), G = new Builder();
-    MAKERS[L.type](o, B, G, mulberry32(hashI(L.a, L.b, 21)));
+    (MAKERS[L.type] || MAKERS.circle)(o, B, G, mulberry32(hashI(L.a, L.b, 21)));
     const m1 = B.mesh(litMat), m2 = G.mesh(glowMat);
     if (m1) o.group.add(m1); if (m2) o.group.add(m2);
     if (!o.found) {
-      o.pillar = new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: LM_COLOR[L.type], transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+      o.pillar = new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: LM_COLOR[L.type] || 0xffffff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }));
       o.pillar.material.userData.own = true; o.pillar.position.set(L.x, o.y + 255, L.z); scene.add(o.pillar);
     }
     scene.add(o.group);
@@ -850,8 +950,9 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     n1 = makeNoise(SEED); n2 = makeNoise(SEED + 1);
     W.hue = W.theme.hue != null ? W.theme.hue : W.hueFor(r); W.grav = W.theme.grav != null ? W.theme.grav : W.gravFor(r);
     tintCache.clear(); lmCache.clear(); queue.length = 0; lastCx = NaN; scanT = 0;
-    for (const b of BIOMES) { b.loC = tint(b.lo); b.hiC = tint(b.hi); }
-    const wc = tint(0x2a8fa8); water.material.color.setRGB(wc[0], wc[1], wc[2]);
+    const pal = W.theme.pal || {};
+    BIOMES.forEach((b, i) => { b.loC = pal[i] ? raw(pal[i][0]) : tint(b.lo); b.hiC = pal[i] ? raw(pal[i][1]) : tint(b.hi); });
+    const wc = W.theme.water != null ? raw(W.theme.water) : tint(0x2a8fa8); water.material.color.setRGB(wc[0], wc[1], wc[2]);
   };
   // Where a new wanderer begins: just outside the first stone circle.
   W.spawn = function () {
@@ -862,6 +963,7 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     }
     return { x: L.x + 46, z: L.z + 30, yaw: Math.atan2(-46, -30) };
   };
-  W.biomeName = id => BIOMES[id].name;
+  W.biomeName = id => (W.theme.names && W.theme.names[id]) || BIOMES[id].name;
+  W.debugPlace = (type, x, z) => { const L = { id: 'dbg:' + type + ':' + Math.round(x) + ':' + Math.round(z), a: Math.round(x), b: Math.round(z), type, x, z, name: type }; buildLandmark(L); return W.active.get(L.id); };
   return W;
 }

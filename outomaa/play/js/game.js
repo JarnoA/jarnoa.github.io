@@ -5,7 +5,7 @@
   let save, booted = false;
 
   function fresh() {
-    return { seed: (Math.random() * 2147483647) | 0, realm: 0, x: null, z: null, yaw: 0, wisps: 0, dist: 0, found: [], got: [], friends: [], party: [], realms: 1, time: 0.07, sound: true, hinted: false, habits: [], spots: [], playT: 0, nessuT: 0, habitHint: false, hNext: 0, hAt: 0, hSpot: null, themes: {}, themeN: 0 };
+    return { seed: (Math.random() * 2147483647) | 0, realm: 0, x: null, z: null, yaw: 0, wisps: 0, dist: 0, found: [], got: [], friends: [], party: [], realms: 1, time: 0.07, sound: true, hinted: false, habits: [], spots: [], playT: 0, nessuT: 0, habitHint: false, hNext: 0, hAt: 0, hSpot: null, themes: {}, themeN: 0, seen: [] };
   }
   function loadSave(hot) {
     let s = null;
@@ -47,24 +47,27 @@
 
     const foundIds = new Set(save.found.map(f => f.id)), gotIds = new Set(save.got);
     const W = buildWorld(scene, save.seed, foundIds, gotIds);
-    // Worlds beyond the first each have a theme. The first three new ones are fixed, after that they alternate with wild ones.
-    const THEMES = {
-      home: { deer: 'hills', buns: 'hills' },
-      wild: {},
-      meadow: { title: 'The Land of Rabbits and Deer', biomes: [11, 11, 11, 0, 0, 11, 6, 4, 9], hue: 0, grav: 1, deer: 'all', buns: 'all', specks: 'petals' },
-      isles: { title: 'The Thousand Isles', biomes: [4, 4, 4, 4, 3, 0, 4, 3], hue: 0.02, grav: 1, sea: true, specks: 'specks' },
-      winter: { title: 'The Long Winter', biomes: [10, 10, 2, 7, 10, 4], hue: 0, grav: 1, specks: 'snow', aurora: true }
-    };
-    const SPECIAL = ['meadow', 'isles', 'winter'];
+    // Every world beyond the first is one from the list in worlds.js; when the list is used up, worlds are made from their seed.
     if (!save.themes || typeof save.themes !== 'object') save.themes = {};
+    if (!Array.isArray(save.seen)) save.seen = [];
+    W.foundType = new Map(save.found.map(f => [f.id, f.t]));
+    const wildCache = new Map();
     function themeName(r) { return r === 0 ? 'home' : (save.themes[r] || 'wild'); }
+    function themeFor(r) {
+      const k = themeName(r);
+      if (k !== 'wild' && WORLDS[k] && k !== 'A' && k !== 'S') return WORLDS[k];
+      if (!wildCache.has(r)) wildCache.set(r, wildWorld(mulberry32((save.seed ^ Math.imul(r + 17, 2654435761)) | 0)));
+      return wildCache.get(r);
+    }
     function assignTheme(r) {
       if (r === 0 || save.themes[r]) return;
-      const n = save.themeN || 0; save.themeN = n + 1;
-      save.themes[r] = n < 3 ? SPECIAL[n] : (n % 2 ? 'wild' : SPECIAL[Math.floor(n / 2) % 3]);
+      const used = new Set(Object.values(save.themes));
+      save.themes[r] = WORLD_ORDER.find(k => !used.has(k)) || 'wild';
+      save.themeN = (save.themeN || 0) + 1;
     }
+    const worldTitle = r => (r === 0 ? 'Home' : themeFor(r).title || 'A land without a name');
     const realmRnd = r => mulberry32((save.seed ^ Math.imul(r + 3, 69069)) | 0);
-    let theme = THEMES[themeName(save.realm)];
+    let theme = themeFor(save.realm);
     W.setRealm(save.realm, theme);
 
     // ---------- sky ----------
@@ -116,7 +119,8 @@
       const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: auroraTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false, fog: false }));
       m.position.y = 430 + i * 70; m.renderOrder = -8; m.visible = false; skyBox.add(m); auroras.push(m);
     }
-    let auroraOn = false;
+    let auroraOn = false, skyT = 0;
+    const skySights = buildSkySights(skyBox, W);
 
     const SKY0 = { dayTop: 0x3f8fd0, dayHor: 0xffd6c8, duskHor: 0xff8a70, nightTop: 0x0a0f2e, nightHor: 0x2b2a66 };
     const sky = {}, cTop = skyMat.uniforms.top.value, cHor = skyMat.uniforms.hor.value, sunDir = new THREE.Vector3();
@@ -127,15 +131,17 @@
       planetMat.color.setHSL((0.07 + W.hue * 1.3) % 1, 0.6, 0.72);
       ringMat.color.setHSL((0.55 + W.hue * 1.3) % 1, 0.5, 0.8);
       // what only this world has in its sky and air
-      const r = realmRnd(W.realm), nMoon = W.realm === 0 ? 0 : 1 + Math.floor(r() * 3);
+      planet.visible = !!theme.home;
+      const r = realmRnd(W.realm), nMoon = theme.home ? 0 : theme.wild ? Math.floor(r() * 3) : theme.moons || 0;
+      skySights.set(theme.sky);
       moons.forEach((m, i) => {
         m.visible = i < nMoon; if (!m.visible) return;
         const a = r() * TAU, el = 0.25 + r() * 0.6;
         m.position.set(Math.cos(a) * Math.cos(el) * 1300, Math.sin(el) * 1300, Math.sin(a) * Math.cos(el) * 1300);
         m.scale.setScalar(22 + r() * 60); m.material.color.setHSL(r(), 0.35 + r() * 0.3, 0.72);
       });
-      auroraOn = !!theme.aurora || (W.realm > 0 && themeName(W.realm) === 'wild' && r() < 0.3);
-      const sk = theme.specks || (W.realm === 0 ? 'specks' : ['specks', 'petals', 'fireflies', 'embers', 'specks'][Math.floor(r() * 5)]);
+      auroraOn = !!theme.aurora || (!!theme.wild && r() < 0.3);
+      const sk = theme.specks || (theme.home ? 'specks' : ['specks', 'petals', 'fireflies', 'embers', 'specks'][Math.floor(r() * 5)]);
       const SK = { specks: [0xfff4c8, 0.6, 0.35, 0.8], petals: [0xffc4dc, 0.75, -1.1, 0.95], snow: [0xffffff, 0.55, -2.4, 0.95], fireflies: [0xc8ff7a, 0.8, 0.12, 0.9], embers: [0xff9a4a, 0.55, 1.3, 0.85] }[sk];
       specks.material.color.setHex(SK[0]); specks.material.size = SK[1]; speckV = SK[2]; specks.material.opacity = SK[3];
       specks.material.blending = sk === 'petals' || sk === 'snow' ? THREE.NormalBlending : THREE.AdditiveBlending; specks.material.needsUpdate = true;
@@ -159,6 +165,7 @@
       auroras.forEach((m, i) => { m.visible = auroraOn && day < 0.6; m.material.opacity = auroraOn ? (1 - day) * (0.62 + 0.22 * Math.sin(save.time * 300 + i * 2)) : 0; m.rotation.y += dt * 0.006 * (i % 2 ? 1 : -1); });
       sunSprite.position.copy(sunDir).multiplyScalar(1400); sunSprite.material.opacity = smooth(-0.12, 0.1, el);
       lantern.intensity = lerp(1.5, 0.3, day);
+      skyT += dt; skySights.update(skyT, day, sunDir, el);
       W.setGlow(lerp(1, 0.82, day));
       Sfx.setMood([0, 3, -2, 5, -4, 2][W.realm % 6], day < 0.4 ? 1 : 0);
     }
@@ -213,6 +220,12 @@
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.glowTex, color: 0xfff0b0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
       s.scale.setScalar(0.9 - i * 0.04); s.visible = false; scene.add(s); trail.push(s);
     }
+
+    const SWARM = 80, swPos = new Float32Array(SWARM * 3), swGeo = new THREE.BufferGeometry();
+    swGeo.setAttribute('position', new THREE.BufferAttribute(swPos, 3));
+    const swarm = new THREE.Points(swGeo, new THREE.PointsMaterial({ map: W.glowTex, size: 1.1, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xfff0b0 }));
+    swarm.frustumCulled = false; scene.add(swarm);
+    const swC = { x: 0, y: 0, z: 0, set: false };
 
     // Drifting specks in the air.
     const SP = 150, spPos = new Float32Array(SP * 3);
@@ -277,10 +290,18 @@
       const tx = P.x + Math.cos(a) * off, tz = P.z - Math.sin(a) * off;
       whale.yaw = Math.atan2(tx - whale.x, tz - whale.z); whale.y = P.y + 80 + rnd() * 45;
     }
-    function resetCreatures() { for (const j of jellies) placeJelly(j, true); for (const h of hoppers) placeHopper(h); placeWhale(330); for (const m of mammoths) placeMammoth(m); placeFlock(160); life.setTheme(theme, W.realm); }
+    // The jellies, the hoppers, the sky whale and the dark birds belong to the first world only.
+    function resetCreatures() {
+      const home = !!theme.home;
+      for (const j of jellies) { j.g.visible = home; placeJelly(j, true); } for (const h of hoppers) { h.g.visible = home; placeHopper(h); }
+      whale.g.visible = home; placeWhale(330); for (const b of flock.birds) b.g.visible = home; placeFlock(160);
+      for (const m of mammoths) placeMammoth(m);
+      life.setTheme(theme, W.realm); beasts.setWorld(theme);
+    }
     let chirpCd = 0;
     function updateCreatures(t, dt) {
       chirpCd -= dt;
+      if (!theme.home) return;
       for (const j of jellies) {
         j.a += (rnd() - 0.5) * dt; j.x += Math.sin(j.a) * 1.3 * dt; j.z += Math.cos(j.a) * 1.3 * dt;
         if (Math.hypot(j.x - P.x, j.z - P.z) > 370) placeJelly(j, false);
@@ -325,6 +346,7 @@
     const metIds = new Set(save.friends.map(f => f.id)), friends = new Map(), fCache = new Map(), party = [];
     const heartMat = new THREE.SpriteMaterial({ map: W.glowTex, color: 0xff8fb8, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false });
     let firstFriend = null, friendScan = 0, barkCd = 0;
+    const PARTY_MAX = 14;   // the three newest walk close, the rest follow as a looser group
 
     function makeCritter(kind, seed, col) {
       const r = mulberry32(seed), g = new THREE.Group(), cl = [], hog = kind === 'hedgehog';
@@ -392,7 +414,7 @@
       save.friends.unshift({ id: f.info.id, n: f.info.name, k: f.info.kind, r: W.realm }); if (save.friends.length > 600) save.friends.length = 600;
       if (f.heart) { scene.remove(f.heart); f.heart = null; }
       friends.delete(f.info.id); f.state = 'follow'; f.hop = 1; party.push(f);
-      if (party.length > 3) { const old = party.shift(); old.state = 'stay'; old.info = Object.assign({}, old.info, { x: old.x, z: old.z }); friends.set(old.info.id, old); }
+      if (party.length > PARTY_MAX) { const old = party.shift(); old.state = 'stay'; old.info = Object.assign({}, old.info, { x: old.x, z: old.z }); friends.set(old.info.id, old); }
       savePartyList(); happy = 5;
       banner('Minni met', f.info.name + ' the ' + f.info.kind, 5);
       if (f.info.kind === 'cat') Sfx.meow(); else Sfx.chirp();
@@ -426,16 +448,27 @@
         if (playing && f.state === 'wait' && d < 4.2) newly = f;
       }
       if (newly) meet(newly);
+      const np = party.length, nClose = Math.min(np, 3);
       party.forEach((f, i) => {
-        const a = P.yaw + Math.PI + (i - (party.length - 1) / 2) * 0.9, dist = 2.8 + (i % 2) * 0.8;
-        const tx = P.x + Math.sin(a) * dist, tz = P.z + Math.cos(a) * dist;
+        const rank = np - 1 - i;
+        let tx, tz, lazy = 0.6, pull = 3.2, top = 15, on = false;
+        if (ride.on && rank < 4) {   // on the whale's back, in a row behind Minni
+          const back = 2.2 + rank * 2.1; tx = ride.x - Math.sin(ride.yaw) * back; tz = ride.z - Math.cos(ride.yaw) * back; pull = 9; top = 30; lazy = 0.05; on = true;
+        } else if (rank < 3) {
+          const a = P.yaw + Math.PI + (rank - (nClose - 1) / 2) * 0.9, dist = 2.8 + (rank % 2) * 0.8;
+          tx = P.x + Math.sin(a) * dist; tz = P.z + Math.cos(a) * dist;
+        } else {
+          const k = rank - 3, a = P.yaw + Math.PI + (((k * 0.618) % 1) - 0.5) * 2.5, dist = 7.5 + (k % 4) * 2.3 + Math.sin(t * 0.2 + k) * 1.2;
+          tx = P.x + Math.sin(a) * dist; tz = P.z + Math.cos(a) * dist; lazy = 2.6; pull = 1.7; top = 13.5;
+        }
         const dx = tx - f.x, dz = tz - f.z;
         let d = Math.hypot(dx, dz), sp = 0;
         if (d > 70) { f.x = tx; f.z = tz; d = 0; }
-        if (d > 0.6) { sp = Math.min(15, d * 3.2); const st = Math.min(d, sp * dt); f.x += dx / d * st; f.z += dz / d * st; f.face += angDiff(Math.atan2(dx, dz), f.face) * Math.min(1, dt * 10); }
-        else f.face += angDiff(P.yaw, f.face) * Math.min(1, dt * 3);
+        if (d > lazy || (f.going && d > 0.5)) { f.going = true; sp = Math.min(top, d * pull); const st = Math.min(d, sp * dt); f.x += dx / d * st; f.z += dz / d * st; f.face += angDiff(Math.atan2(dx, dz), f.face) * Math.min(1, dt * 10); }
+        else { f.going = false; f.face += angDiff(on ? ride.yaw : P.yaw, f.face) * Math.min(1, dt * 3); }
         f.walk += sp * dt; f.hop = Math.max(0, f.hop - dt * 2.5);
-        const gy = Math.max(W.ground(f.x, f.z), -0.5);
+        let gy = Math.max(W.ground(f.x, f.z), -0.5);
+        if (on && d < 2.5) { const lz = 2 - (2.2 + rank * 2.1); gy = ride.cy + 1.7 * Math.sqrt(Math.max(0.05, 1 - lz * lz / 90)) - 0.08; sp = 0; }
         f.c.g.position.set(f.x, gy + Math.sin(f.hop * Math.PI) * 0.9, f.z); f.c.g.rotation.y = f.face;
         poseCritter(f.c, Math.min(1, sp / 6), f.walk * 4.2, false);
       });
@@ -502,6 +535,7 @@
         m.legs[0].rotation.x = sw; m.legs[3].rotation.x = sw; m.legs[1].rotation.x = -sw; m.legs[2].rotation.x = -sw;
         m.trunk.rotation.x = Math.sin(t * 0.8 + m.z) * 0.25; m.trunk.rotation.z = Math.sin(t * 0.5 + m.x) * 0.2;
       }
+      if (!theme.home) return;
       flock.a += Math.sin(t * 0.13) * dt * 0.25;
       flock.x += Math.sin(flock.a) * 10 * dt; flock.z += Math.cos(flock.a) * 10 * dt;
       if (Math.hypot(flock.x - P.x, flock.z - P.z) > 430) placeFlock(280);
@@ -514,11 +548,13 @@
     }
 
     // ---------- deer, rabbits, fish, whales and the locals of each world ----------
+    const ride = { on: false, x: 0, y: 0, z: 0, cy: 0, yaw: 0 };
     const life = buildLife({
-      scene, W, P, save, flat, dark, ell, makeCritter,
+      scene, W, P, save, flat, dark, ell, makeCritter, ride, partyHop: () => { for (const f of party) f.hop = 1; },
       get cam() { return cam; }, joy: v => { happy = Math.max(happy, v); }, hint: (text, secs) => hint(text, secs),
-      onRabbit: () => habits.onRabbit(), onChase: () => habits.onChase()
+      onRabbit: () => habits.onRabbit(), onChase: () => habits.onChase(), next: () => habits.next()
     });
+    const beasts = buildBeasts({ scene, W, P, save, joy: v => { happy = Math.max(happy, v); }, hint: (text, secs) => hint(text, secs), persist: () => persist() });
 
     // ---------- input ----------
     const inp = { mx: 0, my: 0, lookX: 0, lookY: 0, jump: false, jumpEdge: false };
@@ -584,14 +620,16 @@
       mode = 'journal'; $('journal').hidden = false; snap();
       $('stDist').textContent = km(save.dist); $('stPlaces').textContent = save.found.length; $('stWisps').textContent = save.wisps; $('stRealms').textContent = save.realms; $('stFriends').textContent = save.friends.length;
       $('friendsLine').textContent = save.friends.length ? 'Friends: ' + save.friends.slice(0, 40).map(f => f.n + ' the ' + f.k).join(', ') : 'No friends met yet. A pink light means someone is waiting.';
+      $('seenLine').textContent = save.seen.length ? 'Creatures seen: ' + save.seen.slice(-60).join(', ') : '';
       $('soundBtn').textContent = 'Sound: ' + (save.sound ? 'on' : 'off');
-      $('resetBtn').textContent = 'Start a new world'; resetArmed = false;
       const list = $('found'); list.textContent = '';
       const head = text => { const li = document.createElement('li'); li.className = 'head'; li.textContent = text; list.appendChild(li); };
       const hl = habits.list(), nh = hl.filter(h => h.found).length;
       head('Minni on mahdoton · ' + nh + ' / ' + hl.length);
       for (const h of hl.filter(h => h.found)) { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = h.t; li.appendChild(b); list.appendChild(li); }
       if (nh < hl.length) { const li = document.createElement('li'); li.className = 'todo'; li.textContent = (nh ? 'The rest turn up in their own time, one at a time. ' : 'They turn up in their own time, one at a time. ') + 'Sometimes the next day, sometimes after many days.'; list.appendChild(li); }
+      head('Worlds');
+      for (let r = 0; r < save.realms; r++) { const li = document.createElement('li'), b = document.createElement('b'), sp = document.createElement('span'); b.textContent = worldTitle(r); sp.textContent = 'World ' + (r + 1) + (r === save.realm ? ' · Minni is here' : ''); li.appendChild(b); li.appendChild(sp); list.appendChild(li); }
       head('Places');
       if (!save.found.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Nothing found yet. Walk toward a column of light.'; list.appendChild(li); }
       for (const f of save.found.slice(0, 80)) {
@@ -601,16 +639,9 @@
       }
     }
     function closeJournal() { mode = 'play'; $('journal').hidden = true; }
-    let resetArmed = false;
     $('menuBtn').addEventListener('click', openJournal);
     $('closeBtn').addEventListener('click', closeJournal);
     $('soundBtn').addEventListener('click', () => { save.sound = !save.sound; Sfx.setOn(save.sound); $('soundBtn').textContent = 'Sound: ' + (save.sound ? 'on' : 'off'); persist(); });
-    $('resetBtn').addEventListener('click', () => {
-      if (!resetArmed) { resetArmed = true; $('resetBtn').textContent = 'Tap again to forget this world'; return; }
-      wiped = true;
-      try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ok */ }
-      location.reload();
-    });
     window.onAndroidBack = () => { if (mode === 'journal') { closeJournal(); return true; } if (mode === 'play') { openJournal(); return true; } return false; };
     function snap() { save.x = P.x; save.z = P.z; save.yaw = P.yaw; persist(); }
     window.pauseGame = () => { snap(); Sfx.pause(); };
@@ -619,7 +650,7 @@
 
     // ---------- moving between realms ----------
     function enterRealm(r) {
-      assignTheme(r); theme = THEMES[themeName(r)];
+      assignTheme(r); theme = themeFor(r);
       W.setRealm(r, theme); save.realm = r; save.realms = Math.max(save.realms, r + 1);
       W.update(P.x, P.z, 999); W.updateLandmarks(P.x, P.z, 0, 1);
       P.y = Math.max(W.ground(P.x, P.z), -0.95); P.vy = 0; P.onGround = true;
@@ -627,8 +658,10 @@
       const g = W.grav < 0.7 ? 'The air is light here.' : W.grav > 1 ? 'The ground pulls harder here.' : 'A new land.';
       banner('World ' + (r + 1), theme.title || (life.localName() ? 'Home of the ' + life.localName() : g), 6);
       if (theme.title ? W.grav !== 1 : true) hint(g, 6);
+      noteT = theme.note ? 16 : 0;
       persist();
     }
+    let noteT = 0;
     function travel() { if (trans) return; trans = { t: 0, done: false }; Sfx.gate(); fade.classList.add('on'); }
 
     // ---------- start position ----------
@@ -643,9 +676,21 @@
         if (W.ground(x, z) > 1) firstFriend = { id: '0:f:first', x, z, kind: 'cat', name: 'Nuppu', seed: 7, col: 0x8c8c98 };
       }
     }
+    if (!save.partyV) {
+      save.partyV = 1;
+      const have = new Set((save.party || []).map(pm => pm.id)), back = [], room = PARTY_MAX - have.size;
+      for (const fr of save.friends) {
+        if (back.length >= room) break;
+        if (have.has(fr.id) || !fr.k || fr.k === 'dog') continue;
+        have.add(fr.id);
+        let h = 7; for (let i = 0; i < fr.id.length; i++) h = (Math.imul(h, 31) + fr.id.charCodeAt(i)) | 0;
+        back.push(fr.id === '0:f:first' ? { id: fr.id, n: fr.n, k: fr.k, s: 7, c: 0x8c8c98 } : { id: fr.id, n: fr.n, k: fr.k, s: h });
+      }
+      save.party = back.reverse().concat(save.party || []);
+    }
     (save.party || []).forEach((pm, i) => {
       const info = { id: pm.id, name: pm.n, kind: pm.k, seed: pm.s, col: pm.c, x: P.x, z: P.z };
-      const f = { info, c: makeCritter(pm.k, pm.s, pm.c), x: P.x - 2 - i, z: P.z - 2, state: 'follow', heart: null, ph: 0, face: P.yaw, call: 0, walk: 0, hop: 0 };
+      const f = { info, c: makeCritter(pm.k, pm.s, pm.c), x: P.x - 2 - (i % 5) * 1.5, z: P.z - 2 - Math.floor(i / 5) * 2, state: 'follow', heart: null, ph: 0, face: P.yaw, call: 0, walk: 0, hop: 0 };
       scene.add(f.c.g); party.push(f);
     });
     const cam = { yaw: P.yaw, pitch: 0.3, pos: new THREE.Vector3(P.x, P.y + 6, P.z - 10) };
@@ -667,7 +712,7 @@
     }
 
     function discover(o) {
-      W.markFound(o);
+      W.markFound(o); W.foundType.set(o.info.id, o.info.type);
       save.found.unshift({ id: o.info.id, n: o.info.name, t: o.info.type, r: W.realm });
       if (save.found.length > 1500) save.found.length = 1500;
       banner('You found', o.info.name, 5); Sfx.discover(); happy = 3; persist();
@@ -696,6 +741,7 @@
       if (mag > 0.1) P.yaw += angDiff(Math.atan2(dx, dz), P.yaw) * Math.min(1, dt * 10);
       const ox = P.x, oz = P.z;
       P.x += P.vx * dt; P.z += P.vz * dt;
+      if (ride.on) { P.x = ride.x; P.z = ride.z; P.vx = 0; P.vz = 0; if (mag < 0.1) P.yaw += angDiff(ride.yaw, P.yaw) * Math.min(1, dt * 3); if (act.kind) endAct(); }
       if (act.kind) {
         if (act.to) { const k = Math.min(1, dt * act.rate); P.x += (act.to.x - P.x) * k; P.z += (act.to.z - P.z) * k; }
         const fy = act.yaw != null ? act.yaw : act.face ? Math.atan2(act.face.x - P.x, act.face.z - P.z) : null;
@@ -703,10 +749,10 @@
       }
       if (W.collide(P, 0.5)) habits.onBump(Math.hypot(P.vx, P.vz));
       const moved = Math.hypot(P.x - ox, P.z - oz); save.dist += moved;
-      const g = W.ground(P.x, P.z), floor = Math.max(g, -0.95);
-      P.swim = g < -0.95;
+      const g = W.ground(P.x, P.z), floor = ride.on ? ride.y : Math.max(g, -0.95);
+      P.swim = g < -0.95 && !ride.on;
       const grav = 26 * W.grav, jumpV = (10.5 + Math.min(5, save.wisps * 0.04)) * Math.sqrt(Math.max(W.grav, 0.6));
-      if (inp.jumpEdge && P.onGround) { P.vy = jumpV; P.onGround = false; P.air = 0; Sfx.jump(); }
+      if (inp.jumpEdge && P.onGround) { P.vy = jumpV; P.onGround = false; P.air = 0; Sfx.jump(); if (ride.on) { ride.on = false; P.vx = Math.sin(P.yaw) * 6; P.vz = Math.cos(P.yaw) * 6; } }
       inp.jumpEdge = false;
       P.liftCd -= dt;
       if (P.onGround) {
@@ -782,6 +828,16 @@
         tx = s.position.x; ty = s.position.y - 0.02; tz = s.position.z;
       }
 
+      const nSwarm = Math.max(0, Math.min(SWARM, Math.floor((save.wisps - 27) / 2)));
+      if (!swC.set) { swC.set = true; swC.x = P.x; swC.y = P.y; swC.z = P.z; }
+      const sk = 1 - Math.exp(-dt * 1.4); swC.x += (P.x - swC.x) * sk; swC.y += (P.y - swC.y) * sk; swC.z += (P.z - swC.z) * sk;
+      if (Math.hypot(P.x - swC.x, P.z - swC.z) > 60) { swC.x = P.x; swC.y = P.y; swC.z = P.z; }
+      for (let i = 0; i < nSwarm; i++) {
+        const a = i * 2.399 + t * (0.12 + (i % 5) * 0.03), rr = 4 + ((i * 0.377) % 1) * 9;
+        swPos[i * 3] = swC.x + Math.sin(a) * rr; swPos[i * 3 + 1] = swC.y + 1.3 + ((i * 0.713) % 1) * 4.5 + Math.sin(t * 1.3 + i) * 0.4; swPos[i * 3 + 2] = swC.z + Math.cos(a) * rr;
+      }
+      swGeo.setDrawRange(0, nSwarm); swGeo.attributes.position.needsUpdate = true;
+
       // big things
       for (const o of W.active.values()) {
         const d = Math.hypot(o.info.x - P.x, o.info.z - P.z);
@@ -841,7 +897,8 @@
       if (left > 16) W.update(P.x, P.z, 2);
       W.updateLandmarks(P.x, P.z, T, dt);
       updateCreatures(T, dt);
-      updateFriends(T, dt, mode === 'play'); updateHerds(T, dt); life.update(T, dt, mode === 'play');
+      updateFriends(T, dt, mode === 'play'); updateHerds(T, dt); life.update(T, dt, mode === 'play'); beasts.update(T, dt, mode === 'play');
+      if (noteT > 0 && mode === 'play') { noteT -= dt; if (noteT <= 0 && theme.note) hint(theme.note, 11); }
       habits.update(T, dt, mode === 'play');
       updateSky(mode === 'journal' ? 0 : dt);
       updateCamera(dt);
@@ -856,7 +913,7 @@
     window.__w = {
       P, W, cam, inp, keys, get save() { return save; }, get mode() { return mode; },
       start: startPlay, tp(x, z) { P.x = x; P.z = z; W.update(x, z, 999); P.y = Math.max(W.ground(x, z), -0.95); P.vy = 0; cam.pos.set(x, P.y + 5, z - 9); },
-      setTime(v) { save.time = v; }, travel, renderer, friends, party, bark, mammoths, habits, life, act, enterRealm, get theme() { return theme; }, get firstFriend() { return firstFriend; }
+      setTime(v) { save.time = v; }, travel, renderer, friends, party, bark, mammoths, habits, life, beasts, skySights, themeFor, act, enterRealm, get theme() { return theme; }, get firstFriend() { return firstFriend; }
     };
   }
 

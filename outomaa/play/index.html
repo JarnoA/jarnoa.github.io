@@ -71,6 +71,8 @@ h1 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size:
 #journal .panel { width: min(560px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 20px; background: var(--deeper); border: 1px solid var(--line); }
 #journal h2 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size: 30px; margin: 0; }
 .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+#seenLine:empty { display: none; }
+#seenLine { margin: 6px 0 0; font-size: 14px; color: var(--soft); }
 #friendsLine { margin: 0; font-size: 14px; color: var(--soft); }
 .stats div { display: flex; flex-direction: column; gap: 2px; }
 .stats b { font-size: 22px; font-variant-numeric: tabular-nums; }
@@ -132,11 +134,11 @@ h1 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size:
       <div><b id="stRealms">1</b><span>worlds seen</span></div>
     </div>
     <p id="friendsLine"></p>
+    <p id="seenLine"></p>
     <ul id="found"></ul>
     <div class="row">
       <button id="closeBtn" class="btn" type="button">Back to walking</button>
       <button id="soundBtn" class="btn ghost" type="button">Sound: on</button>
-      <button id="resetBtn" class="btn ghost" type="button">Start a new world</button>
     </div>
   </div>
 </div>
@@ -147,7 +149,11 @@ h1 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size:
 <script src="three.min.js"></script>
 <script src="js/util.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/places.js"></script>
+<script src="js/worlds.js"></script>
 <script src="js/world.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/beasts.js"></script>
 <script src="js/habits.js"></script>
 <script src="js/life.js"></script>
 <script src="js/game.js"></script>
