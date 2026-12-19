@@ -3,41 +3,41 @@
 // t: the line as the family wrote it. Ids 34-36 were added later from what Jarno told about Minni.
 // They turn up one at a time, with quiet hours or days in between (see "pacing" below).
 const HABITS = [
-  { id: 1, t: 'Minni syö nessuja', h: 'Something soft and white is lying around.' },
-  { id: 2, t: 'Minni kakkaa nessuja', h: 'What goes in must come out.' },
-  { id: 3, t: 'Minni katsoo tarkkaan kun ruokaa laitetaan', h: 'A pot is cooking over a fire.' },
-  { id: 4, t: 'Minni innostuu kun housuja laitetaan jalkaan', h: 'Laundry on a line.' },
-  { id: 5, t: 'Minni pelkää toisia koiria', h: 'Another dog is out there.' },
-  { id: 6, t: 'Minni tykkää kissoista', h: 'Meet a cat.' },
-  { id: 7, t: 'Minni katsoo luonto-ohjelman eläimiä aavikolla', h: 'An old television still plays.' },
-  { id: 8, t: 'Minni asettelee pitkään omaa riepuaan', h: 'Stand still for a while.' },
-  { id: 9, t: 'Minni nuolee päätä', h: 'Stand still with a friend close by.' },
-  { id: 10, t: 'Minni syö ruoan sekunnissa', h: 'A full bowl.' },
-  { id: 13, t: 'Minni syö kaakaota', h: 'A warm mug on a stump.' },
-  { id: 11, t: 'Minni pelkää kärpästä', h: 'Something small buzzes by, sooner or later.' },
-  { id: 15, t: 'Minni sekoittaa vaatteet lattialle kun ihmiset ovat poissa', h: 'A basket of clean clothes.' },
-  { id: 16, t: 'Minni siirtää maton parempaan paikkaan keittiöön', h: 'A red rug in the wrong place.' },
-  { id: 17, t: 'Minni hivuttautuu sohvalle paikkaan jossa ei saisi olla', h: 'A yellow armchair.' },
-  { id: 18, t: 'Minni retuuttaa lempileluaan hetken ja sitten se loppuu', h: 'A favourite toy.' },
-  { id: 19, t: 'Minni ei nouda', h: 'A ball.' },
-  { id: 20, t: 'Minni on aina tiellä', h: 'Somebody is trying to get past.' },
-  { id: 21, t: 'Minni syö kakkaa', h: 'Better not to ask.' },
-  { id: 22, t: 'Minni nuolee kauluria koko ajan, siinä on illallisen hajut', h: 'Stand still after dinner.' },
-  { id: 23, t: 'Minni ulvoo kun muut saunassa', h: 'Smoke rises from a small sauna.' },
-  { id: 24, t: 'Minni näyttää mahaa, mutta jos ei saa rapsituksia, huokaa syvään hmmmmmm', h: 'Stand still a little longer.' },
-  { id: 25, t: 'Minni haukkuu partiolaisille, jotka koittavat myydä joulukalenteria', h: 'Two scouts with something to sell.' },
-  { id: 26, t: 'Minnille tulee ummetus sateisina päivinä, sillä sateessa ei ole kiva kakata', h: 'Wait for a rainy day.' },
-  { id: 27, t: 'Minni herää 100 lasissa heti, säntää ruokakipolle kun kello soi', h: 'Be awake at sunrise.' },
-  { id: 28, t: 'Minni polttaa viiksikarvat uunin luukkuun koska uunista tulee hyvä tuoksu', h: 'Something smells good in an oven.' },
-  { id: 29, t: 'Minni mölyää aamulla jotta saisi ruokaa nopeammin (tietää herättävänsä muut)', h: 'Bark at dawn.' },
-  { id: 30, t: 'Ei voi koputtaa puuta, sillä Minni luulee jonkun olevan ovella ja haukkuu', h: 'Run into a tree.' },
-  { id: 31, t: 'Yhtenä päivänä Minni löysi kuun seinältä ja tuijotti sitä.', h: 'A moon on a wall.' },
-  { id: 32, t: 'Minni tuijottaa seinällä olevaa kuuta', h: 'The moon on the wall, once more.' },
-  { id: 33, t: 'Minni söi kaikki lääkkeet pussista', h: 'A paper bag from the pharmacy.' },
-  { id: 34, t: 'Minni rakastaa pupuja', h: '' },
-  { id: 35, t: 'Minni jahtaa mielellään ystävällisiä peuroja', h: '' },
-  { id: 36, t: 'Minni on rescue', h: '' },
-  { id: 14, t: 'Minni on kuitenkin ihana', h: 'Find all the others first.' }
+  { id: 1, e: 'Minni eats tissues', t: 'Minni syö nessuja', h: 'Something soft and white is lying around.' },
+  { id: 2, e: 'Minni poops tissues', t: 'Minni kakkaa nessuja', h: 'What goes in must come out.' },
+  { id: 3, e: 'Minni watches closely when food is being made', t: 'Minni katsoo tarkkaan kun ruokaa laitetaan', h: 'A pot is cooking over a fire.' },
+  { id: 4, e: 'Minni gets excited when trousers are being put on', t: 'Minni innostuu kun housuja laitetaan jalkaan', h: 'Laundry on a line.' },
+  { id: 5, e: 'Minni is afraid of other dogs', t: 'Minni pelkää toisia koiria', h: 'Another dog is out there.' },
+  { id: 6, e: 'Minni likes cats', t: 'Minni tykkää kissoista', h: 'Meet a cat.' },
+  { id: 7, e: "Minni watches the nature programme's animals in the desert", t: 'Minni katsoo luonto-ohjelman eläimiä aavikolla', h: 'An old television still plays.' },
+  { id: 8, e: 'Minni takes a long time arranging her own rag', t: 'Minni asettelee pitkään omaa riepuaan', h: 'Stand still for a while.' },
+  { id: 9, e: 'Minni licks heads', t: 'Minni nuolee päätä', h: 'Stand still with a friend close by.' },
+  { id: 10, e: 'Minni eats her food in a second', t: 'Minni syö ruoan sekunnissa', h: 'A full bowl.' },
+  { id: 13, e: 'Minni eats cocoa', t: 'Minni syö kaakaota', h: 'A warm mug on a stump.' },
+  { id: 11, e: 'Minni is afraid of a fly', t: 'Minni pelkää kärpästä', h: 'Something small buzzes by, sooner or later.' },
+  { id: 15, e: 'Minni spreads the clothes all over the floor when the people are away', t: 'Minni sekoittaa vaatteet lattialle kun ihmiset ovat poissa', h: 'A basket of clean clothes.' },
+  { id: 16, e: 'Minni moves the rug to a better place, into the kitchen', t: 'Minni siirtää maton parempaan paikkaan keittiöön', h: 'A red rug in the wrong place.' },
+  { id: 17, e: 'Minni inches onto the sofa, to the spot where she is not supposed to be', t: 'Minni hivuttautuu sohvalle paikkaan jossa ei saisi olla', h: 'A yellow armchair.' },
+  { id: 18, e: 'Minni shakes her favourite toy about for a moment, and then it is over', t: 'Minni retuuttaa lempileluaan hetken ja sitten se loppuu', h: 'A favourite toy.' },
+  { id: 19, e: 'Minni does not fetch', t: 'Minni ei nouda', h: 'A ball.' },
+  { id: 20, e: 'Minni is always in the way', t: 'Minni on aina tiellä', h: 'Somebody is trying to get past.' },
+  { id: 21, e: 'Minni eats poop', t: 'Minni syö kakkaa', h: 'Better not to ask.' },
+  { id: 22, e: 'Minni licks the cone all the time: it has the smells of dinner on it', t: 'Minni nuolee kauluria koko ajan, siinä on illallisen hajut', h: 'Stand still after dinner.' },
+  { id: 23, e: 'Minni howls when the others are in the sauna', t: 'Minni ulvoo kun muut saunassa', h: 'Smoke rises from a small sauna.' },
+  { id: 24, e: 'Minni shows her belly, but if she gets no scratches, she sighs deeply: hmmmmmm', t: 'Minni näyttää mahaa, mutta jos ei saa rapsituksia, huokaa syvään hmmmmmm', h: 'Stand still a little longer.' },
+  { id: 25, e: 'Minni barks at the scouts who are trying to sell an advent calendar', t: 'Minni haukkuu partiolaisille, jotka koittavat myydä joulukalenteria', h: 'Two scouts with something to sell.' },
+  { id: 26, e: 'Minni gets constipated on rainy days, because it is no fun to poop in the rain', t: 'Minnille tulee ummetus sateisina päivinä, sillä sateessa ei ole kiva kakata', h: 'Wait for a rainy day.' },
+  { id: 27, e: 'Minni wakes up at full speed at once, and dashes to the food bowl when the alarm rings', t: 'Minni herää 100 lasissa heti, säntää ruokakipolle kun kello soi', h: 'Be awake at sunrise.' },
+  { id: 28, e: 'Minni singes her whiskers on the oven door, because a good smell comes from the oven', t: 'Minni polttaa viiksikarvat uunin luukkuun koska uunista tulee hyvä tuoksu', h: 'Something smells good in an oven.' },
+  { id: 29, e: 'Minni makes a racket in the morning to get food faster (she knows she is waking the others)', t: 'Minni mölyää aamulla jotta saisi ruokaa nopeammin (tietää herättävänsä muut)', h: 'Bark at dawn.' },
+  { id: 30, e: 'You cannot knock on wood, because Minni thinks someone is at the door and barks', t: 'Ei voi koputtaa puuta, sillä Minni luulee jonkun olevan ovella ja haukkuu', h: 'Run into a tree.' },
+  { id: 31, e: 'One day Minni found the moon on the wall and stared at it.', t: 'Yhtenä päivänä Minni löysi kuun seinältä ja tuijotti sitä.', h: 'A moon on a wall.' },
+  { id: 32, e: 'Minni stares at the moon on the wall', t: 'Minni tuijottaa seinällä olevaa kuuta', h: 'The moon on the wall, once more.' },
+  { id: 33, e: 'Minni ate all the medicine from the bag', t: 'Minni söi kaikki lääkkeet pussista', h: 'A paper bag from the pharmacy.' },
+  { id: 34, e: 'Minni loves bunnies', t: 'Minni rakastaa pupuja', h: '' },
+  { id: 35, e: 'Minni likes to chase friendly deer', t: 'Minni jahtaa mielellään ystävällisiä peuroja', h: '' },
+  { id: 36, e: 'Minni is a rescue', t: 'Minni on rescue', h: '' },
+  { id: 14, e: 'Minni is lovely all the same', t: 'Minni on kuitenkin ihana', h: 'Find all the others first.' }
 ];
 const HABIT_LAST = 14;
 // Which thing in the world belongs to which habit.
@@ -582,7 +582,7 @@ function buildHabits(env) {
     // show what was found, one at a time
     if (queue.length && !env.bannerBusy()) {
       const id = queue.shift();
-      env.banner('Minni on mahdoton', byId[id].t, id === HABIT_LAST ? 14 : 8);
+      env.banner('Minni is impossible', byId[id].e || byId[id].t, id === HABIT_LAST ? 14 : 8);
       if (id === HABIT_LAST) Sfx.finale(); else Sfx.habit();
       if (!hinted && !save.habitHint) { hinted = true; save.habitHint = true; env.hint('That was one of Minni\'s habits. There are ' + HABITS.length + '. They turn up slowly, one at a time, and the journal keeps them.', 10); }
     }
@@ -605,7 +605,7 @@ function buildHabits(env) {
     onRabbit() { if (!armed(34) || (env.acting() && !env.resting()) || queue.length || env.bannerBusy() || !P.onGround || P.swim) return; reveal(34); env.act('excited', { hold: 1.6, dur: 3, next: 'lie', nextDur: 14 }); },
     onChase() { if (armed(35) && reveal(35)) env.autoBark(2); },
     next: () => save.hNext || 0,
-    list() { return HABITS.map(h => ({ id: h.id, t: h.t, h: h.h, found: found.has(h.id) })); },
+    list() { return HABITS.map(h => ({ id: h.id, t: h.e || h.t, fi: h.t, h: h.h, found: found.has(h.id) })); },
     count: () => found.size, total: HABITS.length, spots,
     debug: { reveal: id => reveal(id, true), arm, wx, fl, found, startFinale: finale, n: 0,
       ready() { save.hAt = 0; sessionNeed = 0; }, quiet: () => Math.max(0, (save.hAt || 0) - Date.now()),

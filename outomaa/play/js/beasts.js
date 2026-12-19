@@ -2,7 +2,7 @@
 // Animals and story beings that belong to single worlds. Who lives where is listed in worlds.js; this file
 // only knows how to build a body from a short description and how to move it.
 function buildBeasts(env) {
-  const { scene, W, P, save } = env, K = W.kit, { T, M, seg, Builder, C } = K, rnd = Math.random;
+  const { scene, W, P, save, ride } = env, K = W.kit, { T, M, seg, Builder, C } = K, rnd = Math.random;
   const stick = (b, x, y, z, dx, dy, dz, len, rad, c, c2, t) => { const l = Math.hypot(dx, dy, dz) || 1; seg(b, t || T.cyl, x, y, z, dx / l, dy / l, dz / l, len, rad, c, c2); };
   const DARK = C(0x1a1418), IVORY = C(0xf4ecd8), GOLD = C(0xffd24a);
   const col = (v, d) => (v != null ? C(v) : d);
@@ -102,7 +102,7 @@ function buildBeasts(env) {
     }
     // wings: one piece along +x, mirrored for the other side
     if (sp.wings) { const ws = sp.wings[0], wc = C(sp.wings[1]), wc2 = col(sp.wings[2], wc), ch = sp.wings[3] || bl * 0.55; Wg.add(T.box, M(ws * 0.25, 0, 0, ws * 0.5, 0.05, ch), wc); Wg.add(T.box, M(ws * 0.66, 0.01, -ch * 0.12, ws * 0.4, 0.04, ch * 0.72), wc2); Wg.add(T.box, M(ws * 0.92, 0.02, -ch * 0.22, ws * 0.2, 0.03, ch * 0.4), wc); }
-    return { sp, B: geoOf(B), G: geoOf(G), H: geoOf(H), HG: geoOf(HG), L: geoOf(Lg), Tl: geoOf(Tl), TG: geoOf(TG), Wg: geoOf(Wg), legAt, legY: LL, hp, tp, wx: bw * 0.3, wy: L + bh * 0.8, wz: bl * 0.1, mid: yb };
+    return { sp, B: geoOf(B), G: geoOf(G), H: geoOf(H), HG: geoOf(HG), L: geoOf(Lg), Tl: geoOf(Tl), TG: geoOf(TG), Wg: geoOf(Wg), legAt, legY: LL, hp, tp, wx: bw * 0.3, wy: L + bh * 0.8, wz: bl * 0.1, mid: yb, top: L + bh };
   }
   function member(k, scale) {
     const sp = k.sp, g = new THREE.Group(); g.rotation.order = 'YXZ';
@@ -121,6 +121,10 @@ function buildBeasts(env) {
   function meet(h) {
     if (h.met || quiet > 0) return; h.met = true; quiet = 12;
     const sp = h.sp; env.joy(2); env.hint(sp.say || 'These are ' + sp.name + '. They live only in this world.', 9); Sfx.chirp();
+    if (sp.ride && (save.tipRide || 0) < 3) { save.tipRide = (save.tipRide || 0) + 1; tip = { t: 12, text: 'They look strong enough to carry a small dog. Jump right beside one.' }; }
+    if (sp.carry && steed && steed.st === 'away') tip = { t: 12, text: 'They say it comes down for those who call. Bark, and wait.' };
+    if (!save.seenAt) save.seenAt = {};
+    if (!save.seenAt[sp.name]) { save.seenAt[sp.name] = env.stamp(sp.when); env.persist(); }
     if (!save.seen) save.seen = [];
     if (save.seen.indexOf(sp.name) < 0) { save.seen.push(sp.name); env.persist(); }
   }
@@ -130,9 +134,13 @@ function buildBeasts(env) {
   function makeHerd(sp) {
     const k = kind(sp), n = sp.n ? sp.n[0] + Math.floor(rnd() * (sp.n[1] - sp.n[0] + 1)) : 3 + Math.floor(rnd() * 2), mem = [];
     for (let i = 0; i < n; i++) mem.push(member(k, i === n - 1 && n > 2 ? 0.62 : 0.9 + rnd() * 0.22));
-    return { sp, mem, live: false, retry: 0.4 + rnd(), met: false, cx: 0, cz: 0 };
+    return { sp, mem, live: false, retry: 0.4 + rnd(), met: false, cx: 0, cz: 0, top: k.top, rider: null };
   }
+  // some creatures keep their own hours: only after dark, only at dusk and dawn, only in the rain
+  // the day runs from 0 (sunrise) through 0.25 (noon) and 0.5 (sunset) to 0.75 (midnight)
+  function awake(sp) { const w = sp.when; if (!w) return true; const d = env.time(); return w === 'night' ? d > 0.5 && d < 0.99 : w === 'dusk' ? (d > 0.39 && d < 0.6) || d > 0.9 || d < 0.09 : w === 'rain' ? env.rain() > 0.4 : true; }
   function placeHerd(h, dist) {
+    if (!awake(h.sp)) { h.retry = 4; return false; }
     for (let k = 0; k < 7; k++) {
       const a = rnd() * TAU, d = dist || 50 + rnd() * 100, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d;
       if (!okAt(h.sp, x, z)) continue;
@@ -150,8 +158,16 @@ function buildBeasts(env) {
     const sp = h.sp, speed = sp.mv || 1.2, psp = Math.hypot(P.vx, P.vz); let cx = 0, cz = 0;
     for (const m of h.mem) {
       const dx = P.x - m.x, dz = P.z - m.z, d = Math.hypot(dx, dz) || 1; let mv = 0, look = false;
-      if (sp.shy && m.st !== 2 && playing && d < 11 && psp > 8 && -(P.vx * dx + P.vz * dz) / d > 5) { m.st = 2; m.tm = 1.6 + rnd(); m.a = Math.atan2(-dx, -dz) + (rnd() - 0.5) * 0.9; }
-      if (m.st === 2) { mv = 3; m.tm -= dt; if (m.tm <= 0) { m.st = 0; m.tm = 2 + rnd() * 3; } }
+      if (h.rider === m && !ride.on) { h.rider = null; m.st = 0; m.tm = 4; }
+      const mine = h.rider === m;
+      if (mine) { if (ride.steer != null) m.a += angDiff(ride.steer, m.a) * Math.min(1, dt * 1.5); mv = 2; }
+      else if (sp.shy && m.st !== 2 && playing && d < 11 && psp > 8 && -(P.vx * dx + P.vz * dz) / d > 5) { m.st = 2; m.tm = 1.6 + rnd(); m.a = Math.atan2(-dx, -dz) + (rnd() - 0.5) * 0.9; }
+      if (mine) { /* carrying Minni */ }
+      else if (m.st === 3) {   // called by a bark: comes over to see
+        m.tm -= dt; if (d > 5 + m.size * 2.5) { m.a += angDiff(Math.atan2(dx, dz), m.a) * Math.min(1, dt * 3); mv = 1.8; } else { m.a += angDiff(Math.atan2(dx, dz), m.a) * Math.min(1, dt * 3); look = true; }
+        if (m.tm <= 0) { m.st = 0; m.tm = 3 + rnd() * 3; }
+      }
+      else if (m.st === 2) { mv = 3; m.tm -= dt; if (m.tm <= 0) { m.st = 0; m.tm = 2 + rnd() * 3; } }
       else if (d < 5 + m.size * 2.5) { m.a += angDiff(Math.atan2(dx, dz), m.a) * Math.min(1, dt * 3); look = true; }
       else {
         m.tm -= dt;
@@ -160,13 +176,18 @@ function buildBeasts(env) {
       }
       if (mv) {
         m.a += Math.sin(t * 0.3 + m.ph) * dt * 0.25;
-        const v = speed * mv, nx = m.x + Math.sin(m.a) * v * dt, nz = m.z + Math.cos(m.a) * v * dt, la = 2 + m.size;
+        const v = mine ? Math.max(5.5, speed * 2.6) : speed * mv, nx = m.x + Math.sin(m.a) * v * dt, nz = m.z + Math.cos(m.a) * v * dt, la = 2 + m.size;
         if (!okAt(sp, nx + Math.sin(m.a) * la, nz + Math.cos(m.a) * la)) m.a += dt * 2.5 * mv; else { m.x = nx; m.z = nz; }
       }
       m.ph += dt * Math.min(mv, 2) * (sp.hop ? 5 : 2 + speed);
       const hop = sp.hop && mv ? Math.abs(Math.sin(m.ph)) * 0.7 * m.size : 0;
       const y = sp.at === 'deep' ? (sp.swim || -1) * m.size + Math.sin(t * 0.9 + m.ph) * 0.08 : W.ground(m.x, m.z) - 0.04;
       m.g.position.set(m.x, y + hop, m.z); m.g.rotation.y = m.a + (sp.back && mv ? Math.PI : 0);
+      if (mine) { ride.x = m.x; ride.z = m.z; ride.y = y + hop + h.top * m.size * 0.97; ride.cy = ride.y; ride.yaw = m.a; }
+      else if (sp.ride && playing && !ride.on && !sp.at && m.size * h.top > 1.5 && env.mountOk(m.x, m.z, 2 + m.size * 1.8, y)) {
+        h.rider = m; ride.on = true; ride.kind = 'beast'; ride.x = m.x; ride.z = m.z; ride.y = y + h.top * m.size * 0.97; ride.cy = ride.y; ride.yaw = m.a; ride.steer = null;
+        env.joy(5); env.partyHop(); env.hint('Minni is riding. Push the stick to steer. Jump to hop off.', 7);
+      }
       const s1 = Math.sin(m.ph) * 0.5 * Math.min(1, mv), nl = m.legs.length;
       for (let i = 0; i < nl; i++) m.legs[i].rotation.x = sp.hop ? (i < 2 ? s1 : -s1) : nl === 2 ? (i ? -s1 : s1) : ((i + (i >> 1)) % 2 ? -s1 : s1);
       m.nk += ((sp.graze && m.st === 0 && !look ? 1 : 0) - m.nk) * Math.min(1, dt * 2.5);
@@ -177,7 +198,7 @@ function buildBeasts(env) {
       if (playing && d < 8 + m.size * 3) meet(h);
     }
     h.cx = cx / h.mem.length; h.cz = cz / h.mem.length;
-    if (Math.hypot(h.cx - P.x, h.cz - P.z) > 290) { h.live = false; h.retry = 0.5; for (const m of h.mem) m.g.visible = false; }
+    if (!h.rider && (Math.hypot(h.cx - P.x, h.cz - P.z) > 290 || (!awake(sp) && Math.hypot(h.cx - P.x, h.cz - P.z) > 70))) { h.live = false; h.retry = 0.5; for (const m of h.mem) m.g.visible = false; }
   }
 
   // ---------- flyers: they circle high over a spot that drifts ----------
@@ -189,7 +210,9 @@ function buildBeasts(env) {
   }
   function placeFlyer(f, far) { const a = rnd() * TAU, d = far ? 170 + rnd() * 80 : 30 + rnd() * 130; f.cx = P.x + Math.sin(a) * d; f.cz = P.z + Math.cos(a) * d; f.da = a + Math.PI + (rnd() - 0.5) * 2; f.y = Math.max(W.ground(f.cx, f.cz), 0); for (const m of f.mem) m.g.visible = true; }
   function updateFlyer(f, t, dt, playing) {
-    const sp = f.sp, alt = sp.fly[0], R = sp.fly[1];
+    const sp = f.sp, alt = sp.fly[0], R = sp.fly[1], up = awake(sp);
+    if (f.up !== up) { f.up = up; for (const m of f.mem) m.g.visible = up; }
+    if (!up) return;
     f.cx += Math.sin(f.da) * 2.5 * dt; f.cz += Math.cos(f.da) * 2.5 * dt; f.s += dt * sp.fly[2];
     if (Math.hypot(f.cx - P.x, f.cz - P.z) > 340) placeFlyer(f, true);
     f.y += (Math.max(W.ground(f.cx, f.cz), 0) - f.y) * Math.min(1, dt * 0.3);
@@ -345,9 +368,78 @@ function buildBeasts(env) {
     }
   }
 
+  // ---------- one who comes when Minni barks, and carries her through the air ----------
+  let steed = null, tip = null, herdSaid = 0;
+  function makeSteed(sp) {
+    let m, top;
+    if (sp.saucer) {
+      const B = new Builder(), G = new Builder(), g = new THREE.Group(); g.rotation.order = 'YXZ';
+      B.add(T.ball, M(0, 0.5, 0, 3.4, 0.55, 3.4), C(0x8a94a0), C(0xd8e0e8)); B.add(T.cyl, M(0, -0.25, 0, 1.5, 0.5, 1.5), C(0x5a6470));
+      for (let k = 0; k < 10; k++) G.add(T.ico, M(Math.cos(k * TAU / 10) * 3.15, 0.5, Math.sin(k * TAU / 10) * 3.15, 0.17, 0.17, 0.17), C(k % 2 ? 0xff7ab0 : 0x7dfff0));
+      G.add(T.ring, M(0, 1.06, 0, 2.2, 2.2, 0.3, Math.PI / 2, 0, 0), C(0x7dfff0)); G.add(T.cone, M(0, -0.3, 0, 1.1, -1.5, 1.1), C(0xbffff4));
+      g.add(new THREE.Mesh(geoOf(B), K.litMat)); g.add(new THREE.Mesh(geoOf(G), K.glowMat)); const au = aura(0x7dfff0, 9); au.position.y = -0.6; g.add(au);
+      g.visible = false; scene.add(g); objs.push(g); m = { g, legs: [], wings: [], tail: null, size: 1 }; top = 1.05;
+    } else { const k = kind(sp); m = member(k, Math.max(1, 3.2 / sp.s)); top = k.top * m.size; }
+    return { sp, m, top, st: 'away', t: 0, cd: 5, x: 0, y: 0, z: 0, a: 0, lx: 0, lz: 0, v: 0 };
+  }
+  function callSteed(s) {
+    for (let k = 0; k < 7; k++) {
+      const a = P.yaw + (k ? (rnd() - 0.5) * 2.4 : 0), d = 7 + s.top * 0.6, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d, gy = W.ground(x, z);
+      if (gy < 0.6 || W.blocked(x, z, gy) || W.solidFloor(x, z, gy + 1) > gy + 0.2) continue;
+      const b = rnd() * TAU; s.lx = x; s.lz = z; s.x = x + Math.sin(b) * 150; s.z = z + Math.cos(b) * 150; s.y = gy + 66; s.a = b + Math.PI; s.st = 'come'; s.t = 0; s.m.g.visible = true; return true;
+    }
+    return false;
+  }
+  function updateSteed(s, t, dt, playing) {
+    const m = s.m, sp = s.sp; s.cd -= dt;
+    if (s.st === 'away') return;
+    s.t += dt;
+    let pitch = 0, bank = 0, flap = 1, air = true;
+    if (s.st === 'come') {
+      const dx = s.lx - s.x, dz = s.lz - s.z, d = Math.hypot(dx, dz), gy = Math.max(W.ground(s.lx, s.lz), 0);
+      if (d < 1) { s.st = 'wait'; s.t = 0; s.x = s.lx; s.z = s.lz; s.y = gy; Sfx.land(); }
+      else { const v = Math.min(34, 5 + d * 0.8), st = Math.min(d, v * dt); s.a += angDiff(Math.atan2(dx, dz), s.a) * Math.min(1, dt * 4); s.x += dx / d * st; s.z += dz / d * st; s.y = gy + Math.min(66, d * 0.44); pitch = 0.18; }
+    } else if (s.st === 'wait' || s.st === 'rest') {
+      flap = 0.12; air = false; s.y = Math.max(W.ground(s.x, s.z), 0) + (sp.saucer ? 0.55 + Math.sin(t * 2) * 0.08 : 0);
+      if (s.st === 'wait' && playing && !ride.on && env.mountOk(s.x, s.z, 3 + s.top * 0.5, s.y)) {
+        s.st = 'fly'; s.t = 0; s.v = 2; ride.on = true; ride.kind = 'steed'; ride.steer = null; env.joy(6); env.partyHop(); Sfx.boost();
+        env.hint('Up they go. Push the stick to steer. Jump to let go and glide down.', 8);
+      } else if (s.t > (s.st === 'wait' ? 24 : 3.5)) { s.st = 'leave'; s.t = 0; }
+    } else if (s.st === 'fly' || s.st === 'down') {
+      if (!ride.on) { s.st = 'leave'; s.t = 0; }
+      else {
+        const turn = ride.steer != null ? clamp(angDiff(ride.steer, s.a), -1, 1) : 0.1;
+        s.a += turn * dt * 0.9; bank = -turn * 0.3;
+        s.x += Math.sin(s.a) * s.v * dt; s.z += Math.cos(s.a) * s.v * dt;
+        const gy = Math.max(W.ground(s.x, s.z), 0), ahead = Math.max(W.ground(s.x + Math.sin(s.a) * 26, s.z + Math.cos(s.a) * 26), 0);
+        if (s.st === 'fly') {
+          s.v += (15 - s.v) * Math.min(1, dt * 0.6);
+          let want = Math.max(gy, ahead) + 24 + Math.sin(t * 0.4) * 2;
+          for (const o of W.active.values()) if (Math.hypot(o.info.x - s.x, o.info.z - s.z) < 60) { want += 26; break; }
+          s.y += clamp(want - s.y, -5 * dt, 7 * dt); pitch = -0.06;
+          if (s.t > 55) { s.st = 'down'; env.hint('Time to come down.', 4); }
+        } else if (W.ground(s.x, s.z) > 0.8 || s.t > 85) {
+          s.v += (6 - s.v) * Math.min(1, dt); s.y += clamp(gy - s.y, -7 * dt, 7 * dt); pitch = 0.12;
+          if (s.y - gy < 0.2) { ride.on = false; s.st = 'rest'; s.t = 0; s.cd = 25; Sfx.land(); }
+        }
+      }
+    } else if (s.st === 'leave') {
+      s.y += 9 * dt; s.x += Math.sin(s.a) * 17 * dt; s.z += Math.cos(s.a) * 17 * dt; pitch = -0.25;
+      if (s.t > 8) { s.st = 'away'; m.g.visible = false; s.cd = 14; }
+    }
+    if (ride.on && ride.kind === 'steed') { ride.x = s.x; ride.z = s.z; ride.y = s.y + s.top; ride.cy = ride.y; ride.yaw = s.a; }
+    m.g.position.set(s.x, s.y, s.z);
+    if (sp.saucer) { m.g.rotation.set(pitch * 0.4, t * 1.4, bank * 0.5); return; }
+    m.g.rotation.set(pitch, s.a, bank);
+    if (m.wings.length) { const fl = air ? Math.sin(t * (sp.flap || 3) * 1.6) * (sp.flapA || 0.55) + 0.1 : 0.55 + Math.sin(t * 1.3) * 0.05; m.wings[0].rotation.z = fl; m.wings[1].rotation.z = -fl; m.wings[0].rotation.y = air ? 0 : -0.4; m.wings[1].rotation.y = air ? 0 : 0.4; }
+    for (let j = 0; j < m.legs.length; j++) m.legs[j].rotation.x = air ? (j < 2 ? 0.7 : -0.7) : 0;
+    if (m.tail) m.tail.rotation.y = Math.sin(t * 1.4) * 0.12;
+  }
+
   function clear() {
     for (const o of objs) scene.remove(o); for (const g of geos) g.dispose(); for (const m of mats) m.dispose();
-    objs = []; geos = []; mats = []; herds = []; flyers = []; serps = []; floats = null; kraken = null;
+    objs = []; geos = []; mats = []; herds = []; flyers = []; serps = []; floats = null; kraken = null; steed = null; tip = null;
+    if (ride.on && ride.kind !== 'whale') ride.on = false;
   }
   return {
     setWorld(th) {
@@ -357,9 +449,28 @@ function buildBeasts(env) {
       for (const sp of theme.serp || []) serps.push(makeSerpent(sp));
       if (theme.kraken) kraken = makeKraken(theme.kraken);
       if (theme.air) floats = makeFloats(theme.air);
+      const cs = (theme.fly || []).find(sp => sp.carry);
+      if (cs) steed = makeSteed(cs); else if (theme.saucer) { steed = makeSteed({ saucer: 1, name: 'a small saucer' }); tip = { t: 75, text: 'A small saucer keeps passing overhead. It seems to listen. Bark, and wait.' }; }
+    },
+    // somebody comes to see who has arrived
+    greet() { for (const h of herds) if (!h.sp.at && awake(h.sp) && placeHerd(h, 26)) return h.sp.name; return null; },
+    // Minni barks: the bold come closer, the shy look up, and the one that carries comes down
+    onBark() {
+      let any = null;
+      for (const h of herds) if (h.live && !h.sp.at && !h.sp.still) for (const m of h.mem) {
+        if (h.rider === m || m.st === 2) continue;
+        const d = Math.hypot(m.x - P.x, m.z - P.z);
+        if (d < 75 && d > 7) { if (h.sp.shy) { m.st = 0; m.tm = 4; m.a = Math.atan2(P.x - m.x, P.z - m.z); } else { m.st = 3; m.tm = 10; } if (herdSaid <= 0) any = 'They heard that.'; }
+      }
+      if (any) herdSaid = 40;
+      if (steed && steed.st === 'away' && steed.cd <= 0 && !ride.on && !P.swim && callSteed(steed)) any = steed.sp.saucer ? 'The little saucer has heard. It is coming down.' : steed.sp.carry;
+      return any;
     },
     update(t, dt, playing) {
       if (playing && quiet > 0) quiet -= dt;
+      herdSaid -= dt;
+      if (tip && playing) { tip.t -= dt; if (tip.t <= 0) { if (!ride.on && (!steed || steed.st === 'away' || !/Bark/.test(tip.text))) env.hint(tip.text, 9); tip = null; } }
+      if (steed) updateSteed(steed, t, dt, playing);
       for (const h of herds) updateHerd(h, t, dt, playing);
       for (const f of flyers) updateFlyer(f, t, dt, playing);
       for (const q of serps) updateSerpent(q, t, dt, playing);
@@ -368,6 +479,6 @@ function buildBeasts(env) {
     },
     // for looking at one kind up close while testing
     show(sp, dist) { const h = makeHerd(Object.assign({}, sp, { at: null, n: [1, 1] })); herds.push(h); const m = h.mem[0], d = dist || 6 + sp.s * 3; m.x = P.x + Math.sin(P.yaw) * d; m.z = P.z + Math.cos(P.yaw) * d; m.a = P.yaw + 2.2; m.g.visible = true; h.live = true; h.cx = m.x; h.cz = m.z; h.met = true; m.tm = 1e6; return m; },
-    get debug() { return { herds, flyers, serps, floats, kraken, placeHerd }; }
+    get debug() { return { herds, flyers, serps, floats, kraken, placeHerd, steed }; }
   };
 }

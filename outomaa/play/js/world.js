@@ -205,8 +205,20 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
   };
   function Builder() { this.p = []; this.c = []; }
   // c2 (optional) is the colour at the top of the shape; c is the colour at the bottom.
+  // Every big upright piece of a place is also remembered as a simple solid, so that Minni can walk up
+  // steps, stand on what she lands on, and is stopped by walls.
+  function recSolid(rec, t, e) {
+    const k = t === T.box ? 1 : (t === T.cyl || t === T.cylT) ? 2 : t === T.cone ? 3 : (t === T.ball || t === T.ico) ? 4 : t === T.oct ? 5 : t === T.cap ? 6 : 0;
+    if (!k) return;
+    const uy = e[5], ul = Math.hypot(e[4], e[5], e[6]);
+    if (ul < 0.3 || uy / ul < 0.75) return;                     // lying down, upside down or paper thin
+    const det = e[0] * e[10] - e[8] * e[2], rad = Math.sqrt(Math.abs(det));
+    if (rad < (k === 1 ? 1.1 : 0.55) || Math.abs(det) < 1e-6) return;   // posts and trinkets
+    rec.push({ k, x: e[12], y: e[13], z: e[14], ux: e[4], uy, uz: e[6], a: e[0], b: e[8], c: e[2], d: e[10], det, rad, f: t === T.cylT ? 0.8 : 1 });
+  }
   Builder.prototype.add = function (t, m, c, c2) {
     const e = m.elements, p = this.p, cc = this.c;
+    if (this.rec) recSolid(this.rec, t, e);
     for (let i = 0; i < t.length; i += 3) {
       const x = t[i], y = t[i + 1], z = t[i + 2];
       p.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
@@ -354,6 +366,80 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
         B.add(T.arch, M(x + dx * i * big * 0.55, y - 0.5, z + dz * i * big * 0.55, R2, R2 * 1.25, R2, (r() - 0.5) * 0.2, -a + Math.PI / 2, 0), c);
       }
     },
+    // What lies about on the pale ground is different in every world: bones only at home.
+    relic(B, G, x, y, z, r) {
+      const k = W.relic;
+      if (k === 'ribs') { F.ribs(B, x, y, z, r, tint(0xf6efdc)); return 0; }
+      if (r() < 0.45) return 0;
+      const a = r() * 6, s = 0.8 + r() * 0.9;
+      if (k === 'pots') {
+        const clay = tint(0xb8643a), clay2 = tint(0xe0a070), n = 1 + Math.floor(r() * 3);
+        for (let i = 0; i < n; i++) {
+          const px = x + Math.cos(a + i * 2.1) * i * 1.9, pz = z + Math.sin(a + i * 2.1) * i * 1.9, q = s * (1 - i * 0.2), tip = i === 2 ? 1.3 : 0;
+          B.add(T.ball, M(px, y + 1.1 * q, pz, 1.1 * q, 1.4 * q, 1.1 * q, tip, a, 0), clay, clay2);
+          if (!tip) { B.add(T.cyl, M(px, y + 2.3 * q, pz, 0.5 * q, 0.6 * q, 0.5 * q), clay2); B.add(T.ring, M(px, y + 2.9 * q, pz, 0.6 * q, 0.6 * q, 0.6 * q, Math.PI / 2, 0, 0), clay); }
+        }
+        return 1.1 * s;
+      }
+      if (k === 'cairns') {
+        const st = tint(0x8a8e98), st2 = tint(0xb8bcc4); let yy = y - 0.2, w = 1.5 * s;
+        for (let i = 0; i < 5; i++) { B.add(T.ico, M(x + (r() - 0.5) * 0.3, yy + w * 0.3, z + (r() - 0.5) * 0.3, w, w * 0.42, w * 0.9, 0, r() * 6, 0), i % 2 ? st2 : st); yy += w * 0.62; w *= 0.78; }
+        return 1.2 * s;
+      }
+      if (k === 'fins') {
+        const steel = tint(0x7a8694), steel2 = tint(0xc0c8d0);
+        for (let i = 0; i < 3; i++) B.add(T.box, M(x + Math.cos(a + i * 2) * i, y - 0.6, z + Math.sin(a + i * 2) * i, (2.4 - i * 0.6) * s, (5 - i * 1.4) * s, 0.25, (r() - 0.5) * 0.5, a + i * 0.7, (r() - 0.5) * 0.7), steel, steel2);
+        G.add(T.ico, M(x, y + 0.5, z, 0.2, 0.2, 0.2), tint(0x7dfff0));
+        return 0;
+      }
+      if (k === 'wheels') {
+        const st = tint(0x8a8478), st2 = tint(0xb8b0a0), R2 = 2.2 * s;
+        B.add(T.cyl, M(x, y + R2 * 0.7, z, R2, 0.7, R2, Math.PI / 2, a, 0), st, st2);
+        B.add(T.ring, M(x + Math.sin(a) * 0.72, y + R2 * 0.7, z + Math.cos(a) * 0.72, R2 * 0.6, R2 * 0.6, 0.5, 0, a, 0), st2);
+        G.add(T.ico, M(x + Math.sin(a) * 0.75, y + R2 * 0.7, z + Math.cos(a) * 0.75, 0.3, 0.3, 0.12, 0, a, 0), tint(0xffc070));
+        return 0;
+      }
+      if (k === 'snags') {
+        const wood = tint(0xb8a890), wood2 = tint(0xe0d6c4), h = 5 * s;
+        seg(B, T.cylT, x, y - 0.4, z, 0.08, 1, 0.05, h, 0.45 * s, wood, wood2);
+        for (let i = 0; i < 4; i++) { const b = a + i * 1.7, hy = y + h * (0.45 + i * 0.13); seg(B, T.cylT, x, hy, z, Math.cos(b) * 0.75, 0.6, Math.sin(b) * 0.75, (2.6 - i * 0.4) * s, 0.16 * s, wood2); }
+        return 0.5 * s;
+      }
+      if (k === 'columns') return F.column(B, x, y, z, r, tint(0xb8b0a0), tint(0xe8e2d4));
+      if (k === 'logs') {
+        const bark = tint(0x5a4234), bark2 = tint(0x8a6a50), len = 7 * s, R2 = 1.3 * s, dx = Math.sin(a), dz = Math.cos(a);
+        seg(B, T.cyl, x - dx * len / 2, y + R2 * 0.75, z - dz * len / 2, dx, 0, dz, len, R2, bark, bark2);
+        B.add(T.cap, M(x, y + R2 * 1.55, z, R2 * 0.9, 0.5, R2 * 1.3, 0, a, 0), tint(0x5a9a5a));
+        for (let i = 0; i < 3; i++) G.add(T.ico, M(x + dx * (i - 1) * 2 + dz * R2, y + 0.4, z + dz * (i - 1) * 2 - dx * R2, 0.22, 0.3, 0.22), tint(0xffd890));
+        return 0;
+      }
+      if (k === 'menhirs') {
+        const st = tint(0x6a6e78), st2 = tint(0xa0a4ac), n = 1 + Math.floor(r() * 3);
+        for (let i = 0; i < n; i++) B.add(T.box, M(x + Math.cos(a + i * 2.2) * i * 2.4, y - 0.8, z + Math.sin(a + i * 2.2) * i * 2.4, 1.3 * s, (4.5 - i) * s, 0.8 * s, (r() - 0.5) * 0.25, r() * 6, (r() - 0.5) * 0.25), st, st2);
+        return 0.9 * s;
+      }
+      if (k === 'geodes') {
+        B.add(T.cap, M(x, y - 0.3, z, 2 * s, 1.5 * s, 2 * s, 0.5, a, 0), tint(0x4a4650), tint(0x7a7684));
+        const c = [tint(0xc8a0ff), tint(0xfff0ff), tint(0x9ad8ff)];
+        for (let i = 0; i < 5; i++) G.add(T.oct, M(x + Math.sin(a) * 0.9 + (r() - 0.5) * 1.6, y + 0.5, z + Math.cos(a) * 0.9 + (r() - 0.5) * 1.6, 0.25, 0.7 + r(), 0.25, (r() - 0.5) * 0.9, 0, (r() - 0.5) * 0.9), c[i % 3]);
+        return 1.5 * s;
+      }
+      if (k === 'shells') {
+        const sh = tint(0xf0d8c8), sh2 = tint(0xffb8a8);
+        for (let i = 0; i < 7; i++) { const b = a + i * 0.9, rr = (1.8 - i * 0.22) * s, q = (1.3 - i * 0.15) * s; B.add(T.ball, M(x + Math.cos(b) * rr, y + q * 0.5 + i * 0.28 * s, z + Math.sin(b) * rr, q, q, q), i % 2 ? sh : sh2); }
+        return 1.6 * s;
+      }
+      if (k === 'shards') {
+        const ice = tint(0xbfe8ff), ice2 = tint(0xffffff);
+        for (let i = 0; i < 3; i++) B.add(T.oct, M(x + Math.cos(a + i * 2.1) * i * 0.9, y + 1.2, z + Math.sin(a + i * 2.1) * i * 0.9, 0.7 * s, (3.6 - i) * s, 0.7 * s, (r() - 0.5) * 0.5, r() * 6, (r() - 0.5) * 0.5), ice, ice2);
+        return 0.8 * s;
+      }
+      // upturned boats
+      const wood = tint(0x6a4a34), wood2 = tint(0x9a7a5a);
+      B.add(T.cap, M(x, y - 0.2, z, 1.4 * s, 1.5 * s, 3.4 * s, 0, a, 0), wood, wood2);
+      seg(B, T.cyl, x - Math.sin(a) * 3.3 * s, y + 1.3 * s, z - Math.cos(a) * 3.3 * s, Math.sin(a), 0, Math.cos(a), 6.6 * s, 0.12, wood);
+      return 1.3 * s;
+    },
     bulb(B, G, x, y, z, r, stalk, glow) {
       let px = x, py = y - 0.3, pz = z, dx = (r() - 0.5) * 0.3, dy = 1, dz = (r() - 0.5) * 0.3;
       const bend = (r() - 0.5) * 0.7, bendz = (r() - 0.5) * 0.7, s = 0.7 + r() * 1.5, len = (1.8 + r() * 2.4) * s;
@@ -489,7 +575,7 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
         if (u < 0.55) return F.spire(B, x, y, z, r, tint(0x2a5a66), tint(0x7fd0c0));
         F.tuft(B, x, y, z, r, tint(0x5fd0a8)); return 0;
       case 5:
-        if (u < 0.12) { F.ribs(B, x, y, z, r, tint(0xf6efdc)); return 0; }
+        if (u < 0.12) return F.relic(B, G, x, y, z, r);
         if (u < 0.32) return F.spire(B, x, y, z, r, tint(0xa89878), tint(0xfff6e0));
         if (u < 0.55) return F.stone(B, x, y, z, r, tint(0xd8cdb0), 0.7 + r() * 1.8);
         if (u < 0.65) { F.flower(B, G, x, y, z, r, tint(0xb0a078), tint(0xff8a5c)); return 0; }
@@ -525,7 +611,7 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
         if (u < 0.3) return F.pine(B, x, y, z, r, tint(0x4a3a34), tint(0x1f4a44), [0.95, 0.97, 1]);
         if (u < 0.45) return F.stone(B, x, y, z, r, tint(0x8a96a2), 0.8 + r() * 2.2);
         if (u < 0.55) { F.crystals(B, G, x, y, z, r, [tint(0xbfe8ff), tint(0xffffff)], null, false); return 0; }
-        if (u < 0.6) { F.ribs(B, x, y, z, r, tint(0xf6efdc)); return 0; }
+        if (u < 0.6) return F.relic(B, G, x, y, z, r);
         F.tuft(B, x, y, z, r, tint(0xc8c0a0)); return 0;
       case 11:
         if (wet) return 0;
@@ -645,6 +731,14 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     for (const w of ch.wisps) scene.remove(w.s);
     W.chunks.delete(key);
   }
+  W.addWisp = function (x, z, id) {
+    const ch = W.chunks.get(Math.floor(x / CS) + ',' + Math.floor(z / CS));
+    if (!ch || gotIds.has(id)) return false;
+    const s = new THREE.Sprite(wispMat), y = Math.max(W.ground(x, z), 0) + 1.7;
+    s.scale.setScalar(1.7); s.position.set(x, y, z); scene.add(s);
+    ch.wisps.push({ id, x, y, z, s, ph: Math.random() * 6 });
+    return true;
+  };
   W.forWisps = function (px, pz, fn) {
     const cx = Math.floor(px / CS), cz = Math.floor(pz / CS);
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
@@ -663,21 +757,134 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
       }
     };
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const ch = W.chunks.get((cx + i) + ',' + (cz + j)); if (ch) push(ch.cols); }
-    for (const o of W.active.values()) if (o.cols.length) push(o.cols);
+    for (const o of W.active.values()) {
+      if (!o.cols.length) continue;
+      if (o.solids && p.y != null && floorIn(o, p.x, p.z, p.y) > W.ground(p.x, p.z) + 0.15) continue;
+      push(o.cols);
+    }
     return hit;
   };
 
+  // ---------- standing on places ----------
+  const STEP_UP = 1.5;
+  let _lo = 0, _hi = 0, _steep = false, _step = STEP_UP;   // _step: how high a step can be taken (more from the bare ground: a dog scrambles up)
+  // the span of one solid over a point (in the place's own frame); false when the point is outside it
+  function span(s, x, z) {
+    const top = s.k < 3, dx = x - s.x - (top ? s.ux : 0), dz = z - s.z - (top ? s.uz : 0);
+    const lx = (dx * s.d - s.b * dz) / s.det, lz = (s.a * dz - s.c * dx) / s.det;
+    if (s.k === 1) {
+      if (Math.abs(lx) > 0.5 || Math.abs(lz) > 0.5) return false;
+      _hi = s.y + s.uy - (s.ux * dx + s.uz * dz) / s.uy; _lo = _hi - s.uy; _steep = false; return true;
+    }
+    const m = s.k === 5 ? Math.abs(lx) + Math.abs(lz) : Math.sqrt(lx * lx + lz * lz);
+    if (m > s.f) return false;
+    const asp = s.uy / s.rad;
+    if (s.k === 2) { _hi = s.y + s.uy - (s.ux * dx + s.uz * dz) / s.uy; _lo = s.y; _steep = false; }
+    else if (s.k === 3) { _hi = s.y + s.uy * (1 - m); _lo = s.y; _steep = asp > 1.5; }
+    else if (s.k === 5) { const h = s.uy * (1 - m); _hi = s.y + h; _lo = s.y - h; _steep = asp * 1.41 > 1.5; }
+    else { const q = Math.sqrt(Math.max(0, 1 - m * m)), h = s.uy * q; _hi = s.y + h; _lo = s.k === 6 ? s.y : s.y - h; _steep = asp * m / Math.max(q, 0.05) > 1.5; }
+    return true;
+  }
+  let _px = 0, _pz = 0, _py = 0, _sc = 1;
+  function into(o, x, z, y) {
+    const gx = x - o.info.x, gz = z - o.info.z; _sc = o.group.scale.x || 1;
+    const R = o.solidR * _sc + 1;
+    if (gx * gx + gz * gz > R * R) return false;
+    const a = o.group.rotation.y, ca = Math.cos(a), sa = Math.sin(a);
+    _px = (gx * ca - gz * sa) / _sc; _pz = (gx * sa + gz * ca) / _sc; _py = (y - o.y) / _sc;
+    return true;
+  }
+  let _best = null;
+  // the highest thing in one place that can be stepped onto from height y, or -1e9
+  function floorIn(o, x, z, y) {
+    if (!into(o, x, z, y)) return -1e9;
+    let best = -1e9; _best = null;
+    for (const s of o.solids) {
+      if (!span(s, _px, _pz)) continue;
+      if (_hi <= _py + (_steep ? 0.06 : _step / _sc) && _hi > best) { best = _hi; _best = s; W.sfSteep = _steep; }
+    }
+    return best > -1e8 ? o.y + best * _sc : -1e9;
+  }
+  W.solidFloor = function (x, z, y, step) {
+    _step = step || STEP_UP;
+    let best = -1e9; W.sfSteep = false; let st = false;
+    for (const o of W.active.values()) {
+      if (!o.solids) continue;
+      const f = floorIn(o, x, z, y);
+      if (f > best) {
+        best = f; st = W.sfSteep;
+        if (st && _best) { const a = o.group.rotation.y, lx = _px - _best.x, lz = _pz - _best.z, l = Math.hypot(lx, lz) || 1; W.sfX = (lx * Math.cos(a) + lz * Math.sin(a)) / l; W.sfZ = (-lx * Math.sin(a) + lz * Math.cos(a)) / l; }
+      }
+    }
+    W.sfSteep = st;
+    return best;
+  };
+  // is there a wall here for someone whose feet are at height y?
+  W.blocked = function (x, z, y, step) {
+    _step = step || STEP_UP;
+    for (const o of W.active.values()) {
+      if (!o.solids || !into(o, x, z, y)) continue;
+      for (const s of o.solids) {
+        if (!span(s, _px, _pz)) continue;
+        if (_lo < _py + 1.2 / _sc && _hi > _py + (_steep ? 0.06 : _step / _sc)) return true;
+      }
+    }
+    return false;
+  };
+
   // ---------- landmarks: the big things worth walking to ----------
+  // What a column of light leads to must not be guessable. So a world shows each kind of place at most twice,
+  // neighbours are never the same kind, and when a kind is used up its light leads to an oddity instead:
+  // a thing that stands only once in that world.
+  const KIND_MAX = 2, ODD = typeof ODD_DEFS !== 'undefined' ? Object.keys(ODD_DEFS) : [];
+  let poolKey = null, pool = [], oddOrder = [];
+  function kindCounts() {
+    const n = new Map(), pre = W.realm + ':';
+    if (W.foundType) for (const [id, t] of W.foundType) if (id.indexOf(pre) === 0) n.set(t, (n.get(t) || 0) + 1);
+    return n;
+  }
+  function pickKind(a, b, pl) {
+    if (poolKey !== W.realm) {
+      poolKey = W.realm;
+      const rr = realmRand(W.realm + 77); oddOrder = ODD.slice();
+      for (let i = oddOrder.length - 1; i > 0; i--) { const j = Math.floor(rr() * (i + 1)), t = oddOrder[i]; oddOrder[i] = oddOrder[j]; oddOrder[j] = t; }
+      pool = Array.from(new Set(pl || LM_TYPES.slice(1))).filter(k => MAKERS[k]);
+      // a few oddities belong to the world from the start, mixed in between its own places
+      const extra = Math.max(2, 7 - pool.length), mixed = [];
+      for (let i = 0; i < pool.length; i++) { mixed.push(pool[i]); if (i < extra && oddOrder[i]) mixed.push(oddOrder[i]); }
+      pool = mixed;
+    }
+    const n = kindCounts(), len = pool.length, start = (((a + 2 * b) % len) + len) % len, cap = k => (ODD_DEFS && ODD_DEFS[k] ? 1 : KIND_MAX);
+    for (let lvl = 0; lvl < KIND_MAX; lvl++) for (let i = 0; i < len; i++) { const k = pool[(start + i) % len]; if ((n.get(k) || 0) === lvl && lvl < cap(k)) return k; }
+    // everything this world has was found twice: the oddities it has not shown yet, then whatever was seen least
+    const no = oddOrder.length;
+    for (let i = 0; i < no; i++) { const k = oddOrder[(((a * 3 + b * 5) % no) + no + i) % no]; if (!n.get(k) && MAKERS[k]) return k; }
+    let best = pool[start], bn = 1e9;
+    for (let i = 0; i < len; i++) { const k = pool[(start + i) % len], c = n.get(k) || 0; if (c < bn) { bn = c; best = k; } }
+    return best;
+  }
+  // After something is found, the places Minni has not yet come close to are thought over again.
+  W.rethink = function (px, pz) {
+    for (const [key, L] of Array.from(lmCache)) {
+      if (!L || L.wonder || foundIds.has(L.id) || L.type === 'gate') continue;
+      const o = W.active.get(L.id), d = Math.hypot(L.x - px, L.z - pz);
+      if (d < 330) continue;   // near enough to have been seen through the haze: it stays what it is
+      if (o) dropLandmark(o);
+      lmCache.delete(key);
+    }
+    scanT = 0;
+  };
   function landmarkInfo(a, b) {
     const key = a + ',' + b;
     let L = lmCache.get(key);
     if (L !== undefined) return L;
     const first = W.realm === 0 && a === 0 && b === 0;
-    if (!first && hash(a, b, 11) > 0.74) L = null;
+    const wd = !first && W.wonder && W.wonder.a === a && W.wonder.b === b && MAKERS[W.wonder.type] ? W.wonder : null;
+    if (!first && !wd && hash(a, b, 11) > 0.74) L = null;
     else {
       const tr = hash(a, b, 14), pl = W.theme.places;
       const ft = W.foundType && W.foundType.get(W.realm + ':' + a + ':' + b);
-      const type = ft && MAKERS[ft] ? ft : first ? 'circle' : tr < 0.16 ? 'gate' : pl ? pl[Math.min(pl.length - 1, Math.floor((tr - 0.16) / 0.84 * pl.length))] : LM_TYPES[1 + Math.min(LM_TYPES.length - 2, Math.floor((tr - 0.16) / 0.84 * (LM_TYPES.length - 1)))];
+      const type = wd ? wd.type : ft && MAKERS[ft] ? ft : first ? 'circle' : tr < 0.16 ? 'gate' : pickKind(a, b, pl);
       const r = mulberry32(hashI(a, b, 15));
       const nouns = NAME_NOUN[type] || ['Place'];
       let place = ''; const ns = 2 + Math.floor(r() * 2);
@@ -686,8 +893,9 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
       L = {
         id: W.realm + ':' + a + ':' + b, a, b, type,
         x: (a + 0.2 + 0.6 * hash(a, b, 12)) * LC, z: (b + 0.2 + 0.6 * hash(a, b, 13)) * LC,
-        name: 'The ' + NAME_ADJ[Math.floor(r() * NAME_ADJ.length)] + ' ' + nouns[Math.floor(r() * nouns.length)] + ' of ' + place
+        name: wd ? wd.name : 'The ' + NAME_ADJ[Math.floor(r() * NAME_ADJ.length)] + ' ' + nouns[Math.floor(r() * nouns.length)] + ' of ' + place
       };
+      if (wd) L.wonder = true;
     }
     lmCache.set(key, L);
     return L;
@@ -801,14 +1009,13 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     },
     pyramid(o, B, G, r) {
       const sand = tint(0xc8a868), sand2 = tint(0xf0dca8);
-      for (let i = 0; i < 7; i++) { const w = 32 - i * 4.4; B.add(T.box, M(0, -2 + i * 3.4, 0, w, i ? 3.4 : 5.4, w), sand, sand2); }
-      B.add(T.box, M(0, -2, 15.5, 4, 3.4, 6), sand2); G.add(T.box, M(0, 0.2, 18.6, 2.2, 3, 0.2), tint(0x2a1d10));
-      G.add(T.oct, M(0, 24.5, 0, 1.7, 2.6, 1.7), tint(0xffe6a0));
+      for (let i = 0; i < 20; i++) { const w = 32 - i * 1.5; B.add(T.box, M(0, i ? i * 1.2 : -2, 0, w, i ? 1.2 : 3.2, w), i % 2 ? sand2 : sand, i % 2 ? sand : sand2); }
+      G.add(T.box, M(0, 0.2, 16.06, 2.2, 0.9, 0.1), tint(0x2a1d10));
+      G.add(T.oct, M(0, 27.5, 0, 1.2, 1.9, 1.2), tint(0xffe6a0));
       const orb = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.glowTex, color: 0xffe6a0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
-      orb.material.userData.own = true; orb.position.y = 25; orb.scale.setScalar(12); o.group.add(orb);
+      orb.material.userData.own = true; orb.position.y = 28; orb.scale.setScalar(12); o.group.add(orb);
       o.update = t => { orb.scale.setScalar(11 + Math.sin(t * 1.1) * 3); };
       o.group.rotation.y = r() * TAU;
-      o.cols.push(o.info.x, o.info.z, 16);
     },
     castle(o, B, G, r) {
       const st = tint(0x6f6f7e), st2 = tint(0xa6a6b8), roof = tint(0x8a3a4a), glow = tint(0xffd27a), Rc = 11;
@@ -869,7 +1076,7 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
 
   // Places that belong to single worlds live in worlds.js; they are built from the same pieces.
   W.kit = { T, M, seg, Builder, C: raw, tint, litMat, glowMat };
-  if (typeof morePlaces === 'function') Object.assign(MAKERS, morePlaces({
+  const placeKit = {
     T, M, seg, Builder, C: raw, W,
     // a piece that can move on its own (turn, bob)
     part(o, fn) { const b = new Builder(), g = new Builder(), grp = new THREE.Group(); fn(b, g); const m1 = b.mesh(litMat), m2 = g.mesh(glowMat); if (m1) grp.add(m1); if (m2) grp.add(m2); o.group.add(grp); return grp; },
@@ -877,20 +1084,30 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.glowTex, color, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
       s.material.userData.own = true; s.position.set(x || 0, y, z || 0); s.scale.setScalar(size); o.group.add(s); return s;
     }
-  }));
+  };
+  if (typeof morePlaces === 'function') Object.assign(MAKERS, morePlaces(placeKit));
+  if (typeof moreWonders === 'function') Object.assign(MAKERS, moreWonders(placeKit));
+  if (typeof moreOddities === 'function') Object.assign(MAKERS, moreOddities(placeKit));
 
+  function addPillar(o) {
+    const L = o.info;
+    o.pillar = new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: LM_COLOR[L.type] || 0xffffff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+    o.pillar.material.userData.own = true; o.pillar.position.set(L.x, o.y + 255, L.z); scene.add(o.pillar);
+  }
   function buildLandmark(L) {
     const o = { info: L, group: new THREE.Group(), cols: [], update: null, found: foundIds.has(L.id), pillar: null, lift: 0 };
     o.y = Math.max(W.ground(L.x, L.z), 0.4);
     o.group.position.set(L.x, o.y, L.z);
     const B = new Builder(), G = new Builder();
+    B.rec = [];
     (MAKERS[L.type] || MAKERS.circle)(o, B, G, mulberry32(hashI(L.a, L.b, 21)));
     const m1 = B.mesh(litMat), m2 = G.mesh(glowMat);
     if (m1) o.group.add(m1); if (m2) o.group.add(m2);
-    if (!o.found) {
-      o.pillar = new THREE.Mesh(pillarGeo, new THREE.MeshBasicMaterial({ color: LM_COLOR[L.type] || 0xffffff, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }));
-      o.pillar.material.userData.own = true; o.pillar.position.set(L.x, o.y + 255, L.z); scene.add(o.pillar);
+    if (B.rec.length && !o.group.rotation.x && !o.group.rotation.z) {
+      o.solids = B.rec; o.solidR = 0;
+      for (const s of B.rec) o.solidR = Math.max(o.solidR, Math.hypot(s.x, s.z) + s.rad * 1.5);
     }
+    if (!o.found && !L.wonder) addPillar(o);
     scene.add(o.group);
     W.active.set(L.id, o);
   }
@@ -917,6 +1134,7 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     }
     for (const o of W.active.values()) {
       if (o.update) o.update(t);
+      if (o.info.wonder && !o.found && !o.pillar && W.showWonder) addPillar(o);   // a wonder shows its light only once it has been seen from high up
       if (o.pillar) {
         if (o.found) { o.pillar.material.opacity -= dt * 0.12; if (o.pillar.material.opacity <= 0) { scene.remove(o.pillar); o.pillar.material.dispose(); o.pillar = null; } }
         else o.pillar.material.opacity = 0.17 + 0.06 * Math.sin(t * 1.3 + o.info.x);
@@ -949,7 +1167,9 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     W.realm = r; SEED = (baseSeed + r * 7919) | 0;
     n1 = makeNoise(SEED); n2 = makeNoise(SEED + 1);
     W.hue = W.theme.hue != null ? W.theme.hue : W.hueFor(r); W.grav = W.theme.grav != null ? W.theme.grav : W.gravFor(r);
-    tintCache.clear(); lmCache.clear(); queue.length = 0; lastCx = NaN; scanT = 0;
+    tintCache.clear(); lmCache.clear(); queue.length = 0; lastCx = NaN; scanT = 0; poolKey = null;
+    const RELICS = ['cairns', 'logs', 'menhirs', 'geodes', 'shells', 'snags', 'wheels', 'boats', 'pots', 'columns', 'fins', 'shards'];
+    W.relic = W.theme.relic || (r === 0 ? 'ribs' : RELICS[(r * 5 + 3) % RELICS.length]);
     const pal = W.theme.pal || {};
     BIOMES.forEach((b, i) => { b.loC = pal[i] ? raw(pal[i][0]) : tint(b.lo); b.hiC = pal[i] ? raw(pal[i][1]) : tint(b.hi); });
     const wc = W.theme.water != null ? raw(W.theme.water) : tint(0x2a8fa8); water.material.color.setRGB(wc[0], wc[1], wc[2]);

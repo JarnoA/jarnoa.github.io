@@ -1,7 +1,16 @@
 'use strict';
-// All sound is synthesised: slow notes that drift in and out, a soft drone, and small sounds for what you do.
+// All sound is synthesised. Most of the time the world is heard on its own: wind, water, a bird by day,
+// crickets at night. Music is the exception: slow notes over a soft drone that come for a while and go again,
+// and come back when something is found.
 const Sfx = (() => {
   let ctx = null, master, wet, padGain, pads = [], noiseBuf, rainG = null, on = true, root = 220, night = 0, nextNote = 1.5, padT = 0;
+  let windG = null, windF = null, waterG = null, music = 45, rest = 0, voiceT = 7, humT = 0;
+  const amb = { water: 0, wind: 0 };
+  function bed(freq, q, type) {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noiseBuf; s.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = 0;
+    s.connect(f); f.connect(g); g.connect(master); s.start(); return [g, f];
+  }
   const MAJ = [0, 2, 4, 7, 9], MIN = [0, 3, 5, 7, 10];
 
   function start() {
@@ -54,18 +63,40 @@ const Sfx = (() => {
     },
     update(dt) {
       if (!ctx || ctx.state !== 'running') return;
-      padT += dt; padGain.gain.setTargetAtTime(0.03 + 0.02 * Math.sin(padT * 0.21), ctx.currentTime, 0.5);
+      const now = ctx.currentTime; padT += dt;
+      if (!windG) { const a = bed(380, 0.5, 'lowpass'), b = bed(1100, 0.5, 'bandpass'); windG = a[0]; windF = a[1]; waterG = b[0]; }
+      // the place itself: wind that comes in gusts and grows with height, water when it is near
+      const gust = 0.5 + 0.5 * Math.sin(padT * 0.13) * Math.sin(padT * 0.31 + 1);
+      windG.gain.setTargetAtTime((0.01 + 0.03 * amb.wind) * (0.45 + gust), now, 0.9); windF.frequency.setTargetAtTime(280 + 240 * gust + 320 * amb.wind, now, 1.2);
+      waterG.gain.setTargetAtTime(amb.water * 0.03 * (0.8 + 0.2 * Math.sin(padT * 0.9)), now, 0.7);
+      voiceT -= dt;
+      if (voiceT <= 0) {
+        if (night > 0.5) { const f = 4100 + Math.random() * 500, n = 4 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) tone(f, i * 0.075, 0.045, 0.007, 'sine'); voiceT = 2 + Math.random() * 5; }
+        else { if (amb.water < 0.8) { const f = 2100 + Math.random() * 1500, n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) tone(f * (1 + (i % 2) * 0.12), i * 0.14, 0.1, 0.013, 'sine', f * 1.22); } voiceT = 5 + Math.random() * 12; }
+      }
+      // music comes for a while and goes again
+      if (music > 0) { music -= dt; if (music <= 0) rest = 55 + Math.random() * 80; } else { rest -= dt; if (rest <= 0) music = 35 + Math.random() * 40; }
+      padGain.gain.setTargetAtTime(music > 0 ? 0.028 + 0.018 * Math.sin(padT * 0.21) : 0.005, now, 2.5);
       nextNote -= dt;
-      if (nextNote <= 0) {
+      if (nextNote <= 0 && music > 0) {
         const i = Math.floor(Math.random() * 5), oct = Math.floor(Math.random() * 3);
         tone(deg(i, oct), 0, 3.4, 0.05 + Math.random() * 0.04, 'sine');
         if (Math.random() < 0.4) tone(deg(i + 2, oct), 0.25 + Math.random() * 0.4, 3, 0.04, 'sine');
-        nextNote = 0.9 + Math.random() * 2.8;
+        nextNote = 1.1 + Math.random() * 3.2;
       }
+      humT -= dt;
     },
+    // how near the water is, and how high up Minni stands (both 0 to 1)
+    scene(water, wind) { amb.water = water; amb.wind = wind; },
+    // a few notes when a place Minni has not found yet comes near, and the music wakes for it
+    motif() { [0, 2, 4].forEach((d, i) => tone(deg(d, 1), i * 0.32, 2.6, 0.055, 'sine')); music = Math.max(music, 22); rest = 0; },
+    wake(secs) { music = Math.max(music, secs || 30); rest = 0; },
+    // something that sings by itself when Minni is close (v: 0 far to 1 beside it)
+    hum(v) { if (!ctx || humT > 0) return; humT = 0.9 + Math.random() * 1.6; const i = Math.floor(Math.random() * 5); tone(deg(i, 1), 0, 2.8, 0.02 + 0.06 * v, 'triangle'); if (Math.random() < 0.35) tone(deg(i + 2, 2), 0.3, 2.4, 0.015 + 0.04 * v, 'sine'); },
+    beep() { tone(1180, 0, 0.11, 0.06, 'square'); tone(1570, 0.14, 0.11, 0.06, 'square'); tone(1180, 0.28, 0.16, 0.05, 'square'); },
     wisp(n) { tone(deg(n, 2), 0, 0.9, 0.11, 'triangle'); tone(deg(n + 2, 2), 0.1, 1.1, 0.08, 'triangle'); },
-    discover() { [0, 2, 4, 5].forEach((d, i) => tone(deg(d, 1), i * 0.15, 2.6, 0.13, 'triangle')); tone(deg(0, 0), 0, 3.5, 0.1, 'sine'); },
-    gate() { noise(1.8, 0.25, 300, 3000); [0, 2, 4, 7].forEach((d, i) => tone(deg(d, 1 + (i >> 1)), 0.5 + i * 0.12, 3, 0.1, 'sine')); },
+    discover() { music = Math.max(music, 35); rest = 0; [0, 2, 4, 5].forEach((d, i) => tone(deg(d, 1), i * 0.15, 2.6, 0.13, 'triangle')); tone(deg(0, 0), 0, 3.5, 0.1, 'sine'); },
+    gate() { music = Math.max(music, 40); rest = 0; noise(1.8, 0.25, 300, 3000); [0, 2, 4, 7].forEach((d, i) => tone(deg(d, 1 + (i >> 1)), 0.5 + i * 0.12, 3, 0.1, 'sine')); },
     jump() { tone(330, 0, 0.22, 0.05, 'sine', 520); },
     splash() { noise(0.5, 0.1, 1800, 450); tone(280, 0, 0.22, 0.04, 'sine', 110); },
     plip() { tone(880, 0, 0.09, 0.05, 'sine', 1500); noise(0.09, 0.035, 2600, 1200, 0.02); },

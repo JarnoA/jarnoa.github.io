@@ -5,18 +5,29 @@
   let save, booted = false;
 
   function fresh() {
-    return { seed: (Math.random() * 2147483647) | 0, realm: 0, x: null, z: null, yaw: 0, wisps: 0, dist: 0, found: [], got: [], friends: [], party: [], realms: 1, time: 0.07, sound: true, hinted: false, habits: [], spots: [], playT: 0, nessuT: 0, habitHint: false, hNext: 0, hAt: 0, hSpot: null, themes: {}, themeN: 0, seen: [] };
+    return { seed: (Math.random() * 2147483647) | 0, realm: 0, x: null, z: null, yaw: 0, wisps: 0, dist: 0, found: [], got: [], friends: [], party: [], realms: 1, time: 0.07, sound: true, hinted: false, habits: [], spots: [], playT: 0, nessuT: 0, habitHint: false, hNext: 0, hAt: 0, hSpot: null, themes: {}, themeN: 0, seen: [], at: {}, seenAt: {}, looks: [], sp: null };
   }
   function loadSave(hot) {
     let s = null;
     try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { s = null; }
+    // The Android app keeps a second copy in the phone's own settings store, which is written at once.
+    // The browser store may hold back writes for up to a minute, so the newer of the two is used.
+    const n = nativeGet(SAVE_KEY);
+    if (n && n.seed != null && (!s || (n.ts || 0) > (s.ts || 0))) s = n;
     if (!s && hot && hot.seed != null) s = hot;
     save = Object.assign(fresh(), s || {});
+    if (!(save.realm >= 0)) save.realm = 0;
+    if (!(save.realms >= 1)) save.realms = Math.max(save.realm + 1, 1 + Math.max(0, ...Object.keys(save.themes || {}).map(Number).filter(n => n >= 0)));
   }
-  let wiped = false;
-  function persist() {
+  let wiped = false, nativeAt = 0;
+  function nativeGet(key) { try { return window.AndroidStore ? JSON.parse(window.AndroidStore.get(key) || 'null') : null; } catch (e) { return null; } }
+  function nativePut(key, str) { try { if (window.AndroidStore) window.AndroidStore.put(key, str); } catch (e) { /* not in the app */ } }
+  function persist(now) {
     if (wiped) return;
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* storage may be unavailable */ }
+    save.ts = Date.now();
+    const str = JSON.stringify(save);
+    try { localStorage.setItem(SAVE_KEY, str); } catch (e) { /* storage may be unavailable */ }
+    if (now !== false || save.ts - nativeAt > 9000) { nativeAt = save.ts; nativePut(SAVE_KEY, str); }   // the walking loop passes false; a finding or a leaving writes at once
   }
 
   function fatal(msg) { const f = $('fatal'); f.hidden = false; f.textContent = 'Something broke: ' + msg; }
@@ -69,6 +80,29 @@
     const realmRnd = r => mulberry32((save.seed ^ Math.imul(r + 3, 69069)) | 0);
     let theme = themeFor(save.realm);
     W.setRealm(save.realm, theme);
+    if (!save.at || typeof save.at !== 'object') save.at = {};
+    if (!Array.isArray(save.looks)) save.looks = [];
+    if (!save.wond) save.wond = {};
+    const LCELL = 420;
+    let lookDone = save.looks.indexOf(save.realm) >= 0, lookT = 0, gateHold = false, atHome = false, homeG = null;
+    const wonderBeam = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.5, 900, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+    wonderBeam.visible = false; scene.add(wonderBeam);
+    // Called right after a world is set up and Minni's position in it is known.
+    function setWonder(r, px, pz) {
+      const key = themeName(r), def = typeof WONDERS !== 'undefined' && WONDERS[key];
+      W.wonder = null; W.showWonder = save.looks.indexOf(r) >= 0;
+      if (!def) return;
+      const at = (a, b) => [(a + 0.2 + 0.6 * W.hash(a, b, 12)) * LCELL, (b + 0.2 + 0.6 * W.hash(a, b, 13)) * LCELL];
+      if (!save.wond[r]) {
+        const a0 = Math.floor(px / LCELL), b0 = Math.floor(pz / LCELL), rr = realmRnd(r + 40), cells = [];
+        for (const ring of [2, 3]) for (let j = -ring; j <= ring; j++) for (let i = -ring; i <= ring; i++) if (Math.max(Math.abs(i), Math.abs(j)) === ring && !(r === 0 && a0 + i === 0 && b0 + j === 0)) cells.push([a0 + i, b0 + j, ring + rr()]);
+        cells.sort((u, v) => u[2] - v[2]);
+        const ok = cells.find(c => { const q = at(c[0], c[1]); return W.ground(q[0], q[1]) > 2.5 && !foundIds.has(r + ':' + c[0] + ':' + c[1]); }) || cells[0];
+        save.wond[r] = [ok[0], ok[1]];
+      }
+      const c = save.wond[r], q = at(c[0], c[1]);
+      W.wonder = { a: c[0], b: c[1], type: 'w_' + key, name: def[0], x: q[0], z: q[1], id: r + ':' + c[0] + ':' + c[1], say: def[1] };
+    }
 
     // ---------- sky ----------
     const skyMat = new THREE.ShaderMaterial({
@@ -349,15 +383,17 @@
     const PARTY_MAX = 14;   // the three newest walk close, the rest follow as a looser group
 
     function makeCritter(kind, seed, col) {
-      const r = mulberry32(seed), g = new THREE.Group(), cl = [], hog = kind === 'hedgehog';
+      if (kind === 'robot') return makeRobot();
+      const r = mulberry32(seed), g = new THREE.Group(), cl = [], hog = kind === 'hedgehog', shep = kind === 'shepherd';
       let c1, c2 = 0xf4eee4, s = 0.8;
       if (kind === 'cat') c1 = [0xe89a4a, 0x2e2a34, 0x8c8c98, 0xf0ebe2, 0xb9783f, 0x5a4a44][Math.floor(r() * 6)];
       else if (kind === 'fox') { c1 = 0xd9662e; s = 0.9; }
       else if (kind === 'rabbit') { c1 = r() < 0.5 ? 0xcdbba0 : 0xf0ebe2; s = 0.68; }
       else if (kind === 'dog') { c1 = [0x2e2a34, 0x6b4a2e, 0x8a8a92, 0x4a3a30][Math.floor(r() * 4)]; s = 1.3; }
+      else if (shep) { c1 = 0xc08a4a; c2 = 0xd8b07a; s = 1.95; }
       else { c1 = 0x6e5240; c2 = 0xe8d8bc; s = 0.62; }
       if (col) c1 = col;
-      const m1 = flat(c1), m2 = flat(c2), mD = flat(0x3a2418);
+      const m1 = flat(c1), m2 = flat(c2), mD = flat(0x3a2418), mBlk = flat(0x241c1a);
       const b = ell(0.26, 1, 0.95, hog ? 1.5 : 1.85, m1); b.position.y = hog ? 0.36 : 0.5; g.add(b);
       const hd = new THREE.Group(); hd.position.set(0, hog ? 0.36 : 0.78, hog ? 0.42 : 0.5); g.add(hd);
       hd.add(ell(0.21, 1, 0.92, 1, hog ? m2 : m1));
@@ -368,6 +404,7 @@
         if (kind === 'cat') { const o = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.17, 4), m1); o.position.set(sd * 0.12, 0.22, 0); hd.add(o); }
         if (kind === 'fox') { const o = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.26, 4), mD); o.position.set(sd * 0.13, 0.26, 0); hd.add(o); }
         if (kind === 'dog') { const o = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.22, 0.05), mD); o.position.set(sd * 0.2, 0.06, 0); o.rotation.z = sd * 0.5; hd.add(o); }
+        if (shep) { const o = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.3, 4), mBlk); o.position.set(sd * 0.12, 0.27, -0.02); o.rotation.z = -sd * 0.12; hd.add(o); }
         if (kind === 'rabbit') { const o = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.38, 0.04), m1); o.position.set(sd * 0.08, 0.36, -0.02); o.rotation.z = -sd * 0.12; hd.add(o); }
         for (const z of [0.3, -0.3]) {
           const l = new THREE.Mesh(new THREE.BoxGeometry(0.09, hog ? 0.16 : 0.3, 0.09).translate(0, hog ? -0.08 : -0.15, 0), kind === 'fox' ? mD : m1);
@@ -375,15 +412,37 @@
         }
       }
       if (kind === 'fox' || kind === 'dog' || (kind === 'cat' && r() < 0.5)) { const o = ell(0.18, 1, 1.1, 0.8, m2); o.position.set(0, 0.46, 0.3); g.add(o); }
+      if (shep) {   // black saddle, black muzzle, a long low tail
+        { const o = ell(0.25, 0.98, 0.72, 1.5, mBlk); o.position.set(0, 0.6, -0.06); g.add(o); }
+        { const o = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.13, 0.26), mBlk); o.position.set(0, -0.05, 0.24); hd.add(o); }
+        hd.position.set(0, 0.86, 0.52);
+      }
       if (hog) for (let i = 0; i < 11; i++) { const o = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.22, 4), mD); const a = (r() - 0.5) * 2.2, z = (r() - 0.6) * 0.7; o.position.set(Math.sin(a) * 0.22, 0.36 + Math.cos(a) * 0.22, z); o.rotation.z = -a; o.rotation.x = -0.5; g.add(o); }
       let tl = null;
+      if (shep) { tl = new THREE.Group(); tl.position.set(0, 0.56, -0.46); tl.rotation.x = -2.2; tl.add(new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.6, 6).translate(0, 0.3, 0), mBlk)); g.add(tl); }
       if (kind === 'cat' || kind === 'dog') { tl = new THREE.Group(); tl.position.set(0, 0.62, -0.45); tl.rotation.x = -0.5; tl.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.62, 5).translate(0, 0.31, 0), m1)); g.add(tl); }
       if (kind === 'fox') { tl = new THREE.Group(); tl.position.set(0, 0.55, -0.45); tl.rotation.x = -1.25; tl.add(new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.62, 6).translate(0, 0.31, 0), m1)); const o = ell(0.08, 1, 1.4, 1, m2); o.position.y = 0.6; tl.add(o); g.add(tl); }
       if (kind === 'rabbit') { const o = ell(0.09, 1, 1, 1, m2); o.position.set(0, 0.52, -0.5); g.add(o); }
       g.scale.setScalar(s * 1.05);
-      return { g, legs: cl, tail: tl };
+      return { g, legs: cl, tail: tl, head: hd, hy: hd.position.y };
+    }
+    // A small white delivery robot on six wheels, with a flag so that it is seen.
+    function makeRobot() {
+      const g = new THREE.Group(), white = flat(0xf2f2ee), blk = flat(0x26262c), wheels = [];
+      { const o = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.92), white); o.position.y = 0.48; g.add(o); }
+      { const o = ell(0.31, 1, 0.42, 1.48, white); o.position.y = 0.7; g.add(o); }
+      { const o = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.1, 0.94), blk); o.position.y = 0.3; g.add(o); }
+      { const o = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.02), dark(0xff5a4a)); o.position.set(0, 0.56, -0.47); g.add(o); }
+      for (const sd of [-1, 1]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.045, 0), dark(0xfff6c8)); o.position.set(sd * 0.2, 0.52, 0.47); g.add(o); }
+      const wg = new THREE.CylinderGeometry(0.13, 0.13, 0.09, 8).rotateZ(Math.PI / 2);
+      for (const sd of [-1, 1]) for (const z of [0.34, 0, -0.34]) { const w = new THREE.Mesh(wg, blk); w.position.set(sd * 0.36, 0.13, z); g.add(w); wheels.push(w); }
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.1, 4), blk); pole.position.set(-0.24, 1.3, -0.38); g.add(pole);
+      const flag = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.16, 0.24), dark(0xff8a3a)); flag.position.set(-0.24, 1.78, -0.5); g.add(flag);
+      g.scale.setScalar(1.25);
+      return { g, legs: [], wheels, tail: null, head: null, hy: 0, flag };
     }
     function poseCritter(c, run, ph, sitting) {
+      if (c.wheels) { for (const w of c.wheels) w.rotation.x = ph * 1.6; c.flag.rotation.y = Math.sin(ph * 0.7) * 0.3; return; }
       const sw = Math.sin(ph) * run;
       c.legs[0].rotation.x = sw; c.legs[3].rotation.x = sw; c.legs[1].rotation.x = -sw; c.legs[2].rotation.x = -sw;
       if (c.tail) c.tail.rotation.z = Math.sin(ph * (sitting ? 1.5 : 0.5)) * 0.3;
@@ -400,9 +459,15 @@
       fCache.set(key, f);
       return f;
     }
+    const kindWord = k => (k === 'shepherd' ? 'German shepherd' : k === 'robot' ? 'food robot' : k);
+    const SPECIAL = {
+      friidu: { id: 'sp:friidu', kind: 'shepherd', name: 'Friidu', seed: 11, after: 'Friidu is the only dog Minni has ever put up with.' },
+      robot: { id: 'sp:robot', kind: 'robot', name: 'Alepa', seed: 12, after: 'It was on its way somewhere with somebody\'s shopping. Now it follows Minni.' }
+    };
+    const isSpecial = f => f.info.id.slice(0, 3) === 'sp:';
     function addFriend(info) {
       const c = makeCritter(info.kind, info.seed, info.col), met = metIds.has(info.id);
-      const f = { info, c, x: info.x, z: info.z, state: met ? 'stay' : 'wait', heart: null, ph: rnd() * 6, face: rnd() * TAU, call: 0, walk: 0, hop: 0 };
+      const f = { info, c, x: info.x, z: info.z, y: 0, state: met ? 'stay' : 'wait', heart: null, ph: rnd() * 6, face: rnd() * TAU, call: 0, walk: 0, hop: 0, mood: null, moodT: 0, moodCd: 20 + rnd() * 50 };
       if (!met) { f.heart = new THREE.Sprite(heartMat); scene.add(f.heart); }
       scene.add(c.g); friends.set(info.id, f);
     }
@@ -411,13 +476,14 @@
     function savePartyList() { save.party = party.map(p => ({ id: p.info.id, n: p.info.name, k: p.info.kind, s: p.info.seed, c: p.info.col })); }
     function meet(f) {
       metIds.add(f.info.id);
-      save.friends.unshift({ id: f.info.id, n: f.info.name, k: f.info.kind, r: W.realm }); if (save.friends.length > 600) save.friends.length = 600;
+      save.friends.unshift({ id: f.info.id, n: f.info.name, k: f.info.kind, r: W.realm, d: Date.now() }); if (save.friends.length > 600) save.friends.length = 600;
       if (f.heart) { scene.remove(f.heart); f.heart = null; }
       friends.delete(f.info.id); f.state = 'follow'; f.hop = 1; party.push(f);
-      if (party.length > PARTY_MAX) { const old = party.shift(); old.state = 'stay'; old.info = Object.assign({}, old.info, { x: old.x, z: old.z }); friends.set(old.info.id, old); }
+      if (party.length > PARTY_MAX) { const i = party.findIndex(q => !isSpecial(q)), old = party.splice(i < 0 ? 0 : i, 1)[0]; old.state = 'stay'; old.mood = null; old.info = Object.assign({}, old.info, { x: old.x, z: old.z }); friends.set(old.info.id, old); }
       savePartyList(); happy = 5;
-      banner('Minni met', f.info.name + ' the ' + f.info.kind, 5);
-      if (f.info.kind === 'cat') Sfx.meow(); else Sfx.chirp();
+      banner('Minni met', f.info.name + ' the ' + kindWord(f.info.kind), 5);
+      if (f.info.kind === 'cat') Sfx.meow(); else if (f.info.kind === 'shepherd') Sfx.woof(); else if (f.info.kind === 'robot') Sfx.beep(); else Sfx.chirp();
+      if (isSpecial(f)) { const sp = f.info.id === 'sp:friidu' ? SPECIAL.friidu : SPECIAL.robot; save.sp[f.info.id === 'sp:friidu' ? 'f' : 'r'] = 2; save.sp.t = save.playT || 0; setTimeout(() => hint(sp.after, 9), 5200); }
       habits.onMeet(f);
       persist();
     }
@@ -436,7 +502,7 @@
       }
       let newly = null;
       for (const f of friends.values()) {
-        const dx = P.x - f.x, dz = P.z - f.z, d = Math.hypot(dx, dz), gy = W.ground(f.x, f.z);
+        const dx = P.x - f.x, dz = P.z - f.z, d = Math.hypot(dx, dz), gy = Math.max(W.ground(f.x, f.z), d < 120 ? W.solidFloor(f.x, f.z, 1e6) : -1e9);
         if (d < 25) f.face += angDiff(Math.atan2(dx, dz), f.face) * Math.min(1, dt * 4);
         f.c.g.position.set(f.x, gy, f.z); f.c.g.rotation.y = f.face;
         poseCritter(f.c, 0, t + f.ph, true);
@@ -448,11 +514,12 @@
         if (playing && f.state === 'wait' && d < 4.2) newly = f;
       }
       if (newly) meet(newly);
+      if (playing) { specialT -= dt; if (specialT <= 0) { specialT = 4; placeSpecials(); } updateMoods(dt); }
       const np = party.length, nClose = Math.min(np, 3);
       party.forEach((f, i) => {
         const rank = np - 1 - i;
         let tx, tz, lazy = 0.6, pull = 3.2, top = 15, on = false;
-        if (ride.on && rank < 4) {   // on the whale's back, in a row behind Minni
+        if (ride.on && ride.kind === 'whale' && rank < 4) {   // on the whale's back, in a row behind Minni
           const back = 2.2 + rank * 2.1; tx = ride.x - Math.sin(ride.yaw) * back; tz = ride.z - Math.cos(ride.yaw) * back; pull = 9; top = 30; lazy = 0.05; on = true;
         } else if (rank < 3) {
           const a = P.yaw + Math.PI + (rank - (nClose - 1) / 2) * 0.9, dist = 2.8 + (rank % 2) * 0.8;
@@ -461,17 +528,90 @@
           const k = rank - 3, a = P.yaw + Math.PI + (((k * 0.618) % 1) - 0.5) * 2.5, dist = 7.5 + (k % 4) * 2.3 + Math.sin(t * 0.2 + k) * 1.2;
           tx = P.x + Math.sin(a) * dist; tz = P.z + Math.cos(a) * dist; lazy = 2.6; pull = 1.7; top = 13.5;
         }
+        // a friend with something of its own in mind goes there instead
+        if (f.mood && !on) { tx = f.mx; tz = f.mz; lazy = 0.5; pull = 2.4; top = f.mood === 'ahead' ? 19 : 9; }
         const dx = tx - f.x, dz = tz - f.z;
         let d = Math.hypot(dx, dz), sp = 0;
-        if (d > 70) { f.x = tx; f.z = tz; d = 0; }
-        if (d > lazy || (f.going && d > 0.5)) { f.going = true; sp = Math.min(top, d * pull); const st = Math.min(d, sp * dt); f.x += dx / d * st; f.z += dz / d * st; f.face += angDiff(Math.atan2(dx, dz), f.face) * Math.min(1, dt * 10); }
-        else { f.going = false; f.face += angDiff(on ? ride.yaw : P.yaw, f.face) * Math.min(1, dt * 3); }
+        if (d > 70) { f.x = tx; f.z = tz; d = 0; f.y = -1e9; }
+        const there = !(d > lazy || (f.going && d > 0.5));
+        if (!there) {
+          f.going = true; sp = Math.min(top, d * pull); const st = Math.min(d, sp * dt), nx = f.x + dx / d * st, nz = f.z + dz / d * st;
+          // walls stop friends as they stop Minni; a friend left far behind a wall finds its own way round
+          const su = f.y < W.ground(f.x, f.z) + 0.25 ? 3.1 : 1.5; f.su = su;
+          if (near && W.blocked(nx, nz, f.y, su) && !W.blocked(f.x, f.z, f.y, su) && Math.hypot(P.x - f.x, P.z - f.z) < 34) { if (!W.blocked(nx, f.z, f.y, su)) f.x = nx; else if (!W.blocked(f.x, nz, f.y, su)) f.z = nz; else sp = 0; }
+          else { f.x = nx; f.z = nz; }
+          f.face += angDiff(Math.atan2(dx, dz), f.face) * Math.min(1, dt * 10);
+        } else { f.going = false; f.face += angDiff(on ? ride.yaw : f.mood === 'ahead' ? Math.atan2(P.x - f.x, P.z - f.z) : P.yaw, f.face) * Math.min(1, dt * 3); }
         f.walk += sp * dt; f.hop = Math.max(0, f.hop - dt * 2.5);
-        let gy = Math.max(W.ground(f.x, f.z), -0.5);
-        if (on && d < 2.5) { const lz = 2 - (2.2 + rank * 2.1); gy = ride.cy + 1.7 * Math.sqrt(Math.max(0.05, 1 - lz * lz / 90)) - 0.08; sp = 0; }
-        f.c.g.position.set(f.x, gy + Math.sin(f.hop * Math.PI) * 0.9, f.z); f.c.g.rotation.y = f.face;
-        poseCritter(f.c, Math.min(1, sp / 6), f.walk * 4.2, false);
+        const g0 = Math.max(W.ground(f.x, f.z), -0.5);
+        let gy = g0;
+        if (near) { const sf = W.solidFloor(f.x, f.z, Math.max(f.y, g0), f.y < g0 + 0.25 ? 3.1 : 1.5); if (sf > gy) gy = sf; }
+        if (on && d < 2.5) { const lz = 2 - (2.2 + rank * 2.1); gy = ride.cy + 1.7 * Math.sqrt(Math.max(0.05, 1 - lz * lz / 90)) - 0.08; sp = 0; f.y = gy; }
+        else if (f.y < gy || f.y - gy < 0.05) f.y += (gy - f.y) * (f.y < -1e8 ? 1 : Math.min(1, dt * 14)); else f.y = Math.max(gy, f.y - dt * 16);
+        f.c.g.position.set(f.x, f.y + Math.sin(f.hop * Math.PI) * 0.9, f.z); f.c.g.rotation.y = f.face;
+        const rest = there && (f.mood === 'rest' || f.mood === 'near' || f.mood === 'look');
+        poseCritter(f.c, Math.min(1, sp / 6), f.walk * 4.2, rest);
+        if (f.c.head) {   // nose down when sniffing, head low when resting
+          const want = !there ? 0 : f.mood === 'look' ? 0.55 + Math.sin(t * 9 + f.ph) * 0.08 : f.mood === 'rest' ? 0.3 : 0;
+          f.c.head.rotation.x += (want - f.c.head.rotation.x) * Math.min(1, dt * 5);
+          const low = there && f.mood === 'rest' ? -0.16 : 0; f.c.g.position.y += low * f.c.g.scale.y;
+        }
+        if (f.mood) { f.arrived = there; }
       });
+    }
+    // ---------- friends have a will of their own ----------
+    // Now and then one of them goes to look at something, runs ahead and waits, lies down for a while,
+    // or comes to sit right beside Minni when she stands still. Never more than two at a time.
+    let near = false, moodScan = 0, stillT = 0, specialT = 6;
+    const landAt = (x, z) => W.ground(x, z) > 0.4 && !W.blocked(x, z, W.ground(x, z));
+    function updateMoods(dt) {
+      near = false; for (const o of W.active.values()) if (o.solids && Math.hypot(o.info.x - P.x, o.info.z - P.z) < o.solidR * (o.group.scale.x || 1) + 45) { near = true; break; }
+      const still = P.onGround && !P.swim && Math.hypot(P.vx, P.vz) < 0.5; stillT = still ? stillT + dt : 0;
+      let busy = 0;
+      for (const f of party) {
+        if (!f.mood) { f.moodCd -= dt; continue; }
+        busy++; f.moodT -= dt;
+        const dm = Math.hypot(f.x - P.x, f.z - P.z);
+        let end = f.moodT <= 0 || dm > 30 || ride.on || P.swim;
+        if (f.mood === 'ahead' && f.arrived && dm < 4.5) end = true;
+        if (f.mood === 'rest' && dm > 15) end = true;
+        if (f.mood === 'near' && !still) { if (f.moodT > 1.2) f.moodT = 1.2; }
+        if (end) { f.mood = null; f.arrived = false; f.moodCd = 35 + rnd() * 70; f.hop = dm > 12 ? 0 : 0.6; }
+      }
+      moodScan -= dt;
+      if (moodScan > 0 || busy >= 2 || ride.on || P.swim || !party.length) return;
+      moodScan = 2.5;
+      const cand = party.filter(f => !f.mood && f.moodCd <= 0 && Math.hypot(f.x - P.x, f.z - P.z) < 16);
+      if (!cand.length) return;
+      const f = cand[Math.floor(rnd() * cand.length)], robot = f.info.kind === 'robot';
+      if (still && stillT > 5) {   // Minni has stopped: come and sit with her
+        const a = P.yaw + (rnd() < 0.5 ? 1 : -1) * (1.2 + rnd() * 0.6);
+        f.mood = 'near'; f.mx = P.x + Math.sin(a) * 2.3; f.mz = P.z + Math.cos(a) * 2.3; f.moodT = 30; return;
+      }
+      const u = rnd();
+      if (u < 0.4 && !still) {   // run ahead and wait
+        const x = P.x + Math.sin(P.yaw) * 13, z = P.z + Math.cos(P.yaw) * 13;
+        if (landAt(x, z)) { f.mood = 'ahead'; f.mx = x; f.mz = z; f.moodT = 11; return; }
+      } else if (u < 0.8) {   // go and look at something: the nearest light or place, or just a good smell
+        let best = null, bd = 30 * 30;
+        W.forWisps(P.x, P.z, w => { const d2 = (w.x - f.x) * (w.x - f.x) + (w.z - f.z) * (w.z - f.z); if (d2 < bd && d2 > 9) { bd = d2; best = w; } return false; });
+        let x, z;
+        if (best && rnd() < 0.6) { const a = Math.atan2(f.x - best.x, f.z - best.z); x = best.x + Math.sin(a) * 2.6; z = best.z + Math.cos(a) * 2.6; }
+        else { const a = rnd() * TAU, d = 7 + rnd() * 9; x = P.x + Math.sin(a) * d; z = P.z + Math.cos(a) * d; }
+        if (landAt(x, z) && Math.hypot(x - P.x, z - P.z) < 26) { f.mood = 'look'; f.mx = x; f.mz = z; f.moodT = 7 + rnd() * 5; return; }
+      } else if (!robot && landAt(f.x, f.z)) { f.mood = 'rest'; f.mx = f.x; f.mz = f.z; f.moodT = 22; return; }
+      f.moodCd = 8;
+    }
+    // Friidu and the food robot: one of each, met once, and they never fall out of the group.
+    function placeSpecials() {
+      if (!save.sp) save.sp = { f: 0, r: 0, t: save.playT || 0 };
+      const S = save.sp, since = (save.playT || 0) - S.t;
+      const who = S.f < 2 ? (since > 150 ? SPECIAL.friidu : null) : S.r < 2 ? (since > 480 ? SPECIAL.robot : null) : null;
+      if (!who || friends.has(who.id) || party.some(q => q.info.id === who.id) || ride.on || P.swim) return;
+      for (let k = 0; k < 6; k++) {
+        const a = P.yaw + (rnd() - 0.5) * 1.6, d = 48 + rnd() * 30, x = P.x + Math.sin(a) * d, z = P.z + Math.cos(a) * d;
+        if (W.ground(x, z) > 1 && !W.blocked(x, z, W.ground(x, z))) { addFriend({ id: who.id, x, z, kind: who.kind, name: who.name, seed: who.seed }); return; }
+      }
     }
     function bark() {
       if (barkCd > 0 || mode !== 'play') return;
@@ -479,13 +619,14 @@
       for (const h of hoppers) if (Math.hypot(h.x - P.x, h.z - P.z) < 9 && h.hop < 0) h.wait = 0;
       for (const f of party) f.hop = 1;
       habits.onBark();
+      const called = beasts.onBark() || life.onBark() || callMammoth();
       let best = null, bd = 200;
       for (const f of friends.values()) if (f.state === 'wait') { const d = Math.hypot(f.x - P.x, f.z - P.z); if (d < bd) { bd = d; best = f; } }
       if (best) {
         best.call = 7;
         setTimeout(() => { if (best.info.kind === 'cat') Sfx.meow(); else Sfx.chirp(); }, 600);
-        hintEl.textContent = 'Someone answers. Look for the pink light.'; hintEl.classList.add('on'); hintT = 4.5;
-      }
+        hintEl.textContent = typeof called === 'string' && called.length > 20 ? called : 'Someone answers. Look for the pink light.'; hintEl.classList.add('on'); hintT = 5;
+      } else if (called && typeof called === 'string') hint(called, 6);
     }
 
     // ---------- mammoths on the steppe, birds overhead ----------
@@ -523,15 +664,28 @@
       const a = rnd() * TAU; flock.x = P.x + Math.sin(a) * dist; flock.z = P.z + Math.cos(a) * dist;
       flock.a = a + Math.PI + (rnd() - 0.5); flock.y = P.y + 36 + rnd() * 25;
     }
+    function callMammoth() {
+      let got = null;
+      for (const m of mammoths) if (m.live && !m.rider && Math.hypot(m.x - P.x, m.z - P.z) < 110) { m.call = 12; got = 'A mammoth lifts its head and turns this way.'; }
+      if (theme.home && !got && Math.hypot(flock.x - P.x, flock.z - P.z) < 260) { flock.a = Math.atan2(P.x - flock.x, P.z - flock.z); flock.low = 9; got = 'The birds wheel round and come over low.'; }
+      return got;
+    }
     function updateHerds(t, dt) {
       for (const m of mammoths) {
         if (!m.live) { m.retry -= dt; if (m.retry <= 0) placeMammoth(m); continue; }
         if (Math.hypot(m.x - P.x, m.z - P.z) > 270) { placeMammoth(m); continue; }
-        m.a += (rnd() - 0.5) * dt * 0.4;
-        const nx = m.x + Math.sin(m.a) * 2.2 * dt, nz = m.z + Math.cos(m.a) * 2.2 * dt;
-        if (W.ground(nx, nz) < 0.6) m.a += Math.PI; else { m.x = nx; m.z = nz; }
-        m.g.position.set(m.x, W.ground(m.x, m.z) - 0.1, m.z); m.g.rotation.y = m.a;
-        const sw = Math.sin(t * 2.2 + m.x) * 0.35;
+        const md = Math.hypot(P.x - m.x, P.z - m.z); let mv = 2.2;
+        if (m.rider && !ride.on) m.rider = false;
+        if (m.rider) { if (ride.steer != null) m.a += angDiff(ride.steer, m.a) * Math.min(1, dt * 1.4); mv = 6; }
+        else if (m.call > 0) { m.call -= dt; m.a += angDiff(Math.atan2(P.x - m.x, P.z - m.z), m.a) * Math.min(1, dt * 2); mv = md > 8 ? 4 : 0; }
+        else m.a += (rnd() - 0.5) * dt * 0.4;
+        const nx = m.x + Math.sin(m.a) * mv * dt, nz = m.z + Math.cos(m.a) * mv * dt;
+        if (W.ground(nx, nz) < 0.6) m.a += m.rider ? dt * 2 : Math.PI; else { m.x = nx; m.z = nz; }
+        const my = W.ground(m.x, m.z) - 0.1;
+        m.g.position.set(m.x, my, m.z); m.g.rotation.y = m.a;
+        if (m.rider) { ride.x = m.x; ride.z = m.z; ride.y = my + 3.95; ride.cy = ride.y; ride.yaw = m.a; }
+        else if (mountOk(m.x, m.z, 5, my)) { m.rider = true; ride.on = true; ride.kind = 'beast'; ride.steer = null; ride.x = m.x; ride.z = m.z; ride.y = my + 3.95; ride.yaw = m.a; happy = 5; for (const f of party) f.hop = 1; hint('Minni is riding a mammoth. Push the stick to steer. Jump to hop off.', 7); }
+        const sw = Math.sin((m.walkPh = (m.walkPh || 0) + dt * mv) + m.x * 0) * 0.35;
         m.legs[0].rotation.x = sw; m.legs[3].rotation.x = sw; m.legs[1].rotation.x = -sw; m.legs[2].rotation.x = -sw;
         m.trunk.rotation.x = Math.sin(t * 0.8 + m.z) * 0.25; m.trunk.rotation.z = Math.sin(t * 0.5 + m.x) * 0.2;
       }
@@ -539,6 +693,7 @@
       flock.a += Math.sin(t * 0.13) * dt * 0.25;
       flock.x += Math.sin(flock.a) * 10 * dt; flock.z += Math.cos(flock.a) * 10 * dt;
       if (Math.hypot(flock.x - P.x, flock.z - P.z) > 430) placeFlock(280);
+      if (flock.low > 0) { flock.low -= dt; flock.y += (P.y + 13 - flock.y) * Math.min(1, dt * 0.8); } else if (flock.y < P.y + 30) flock.y += dt * 3;
       flock.birds.forEach((b, i) => {
         const row = Math.ceil(i / 2), side = i % 2 ? 1 : -1, back = row * 2.6, lat = side * row * 2.2;
         b.g.position.set(flock.x - Math.sin(flock.a) * back + Math.cos(flock.a) * lat, flock.y + Math.sin(t * 1.3 + i) * 0.6, flock.z - Math.cos(flock.a) * back - Math.sin(flock.a) * lat);
@@ -548,13 +703,19 @@
     }
 
     // ---------- deer, rabbits, fish, whales and the locals of each world ----------
-    const ride = { on: false, x: 0, y: 0, z: 0, cy: 0, yaw: 0 };
+    const ride = { on: false, kind: null, x: 0, y: 0, z: 0, cy: 0, yaw: 0, steer: null, block: 0 };
+    // Minni gets onto a back by jumping right beside it.
+    const mountOk = (x, z, rad, gy) => mode === 'play' && !ride.on && ride.block <= 0 && !P.onGround && P.air > 0.1 && P.y > gy + 0.7 && !act.kind && Math.hypot(P.x - x, P.z - z) < rad;
+    const hourWord = when => (when === 'night' ? 'by night' : when === 'dusk' ? 'in the half-light' : when === 'rain' ? 'in the rain' : habits.rain() > 0.4 ? 'in the rain' : dayNow < 0.3 ? 'by night' : dayNow < 0.8 ? 'in the half-light' : 'by day');
     const life = buildLife({
       scene, W, P, save, flat, dark, ell, makeCritter, ride, partyHop: () => { for (const f of party) f.hop = 1; },
       get cam() { return cam; }, joy: v => { happy = Math.max(happy, v); }, hint: (text, secs) => hint(text, secs),
       onRabbit: () => habits.onRabbit(), onChase: () => habits.onChase(), next: () => habits.next()
     });
-    const beasts = buildBeasts({ scene, W, P, save, joy: v => { happy = Math.max(happy, v); }, hint: (text, secs) => hint(text, secs), persist: () => persist() });
+    const beasts = buildBeasts({
+      scene, W, P, save, ride, mountOk, joy: v => { happy = Math.max(happy, v); }, hint: (text, secs) => hint(text, secs), persist: () => persist(),
+      partyHop: () => { for (const f of party) f.hop = 1; }, time: () => save.time, rain: () => habits.rain(), stamp: when => ({ r: W.realm, w: hourWord(when) })
+    });
 
     // ---------- input ----------
     const inp = { mx: 0, my: 0, lookX: 0, lookY: 0, jump: false, jumpEdge: false };
@@ -620,31 +781,68 @@
     function openJournal() {
       mode = 'journal'; $('journal').hidden = false; snap();
       $('stDist').textContent = km(save.dist); $('stPlaces').textContent = save.found.length; $('stWisps').textContent = save.wisps; $('stRealms').textContent = save.realms; $('stFriends').textContent = save.friends.length;
-      $('friendsLine').textContent = save.friends.length ? 'Friends: ' + save.friends.slice(0, 40).map(f => f.n + ' the ' + f.k).join(', ') : 'No friends met yet. A pink light means someone is waiting.';
-      $('seenLine').textContent = save.seen.length ? 'Creatures seen: ' + save.seen.slice(-60).join(', ') : '';
+      $('friendsLine').textContent = save.friends.length ? 'Friends: ' + save.friends.slice(0, 40).map(f => f.n + ' the ' + kindWord(f.k)).join(', ') : 'No friends met yet. A pink light means someone is waiting.';
+      const sa = save.seenAt || {};
+      $('seenLine').textContent = save.seen.length ? 'Creatures seen: ' + save.seen.slice(-60).map(n => (sa[n] ? n + ' (world ' + (sa[n].r + 1) + ', ' + sa[n].w + ')' : n)).join(', ') : '';
       $('soundBtn').textContent = 'Sound: ' + (save.sound ? 'on' : 'off');
       const list = $('found'); list.textContent = '';
       const head = text => { const li = document.createElement('li'); li.className = 'head'; li.textContent = text; list.appendChild(li); };
       const hl = habits.list(), nh = hl.filter(h => h.found).length;
-      head('Minni on mahdoton · ' + nh + ' / ' + hl.length);
-      for (const h of hl.filter(h => h.found)) { const li = document.createElement('li'), b = document.createElement('b'); b.textContent = h.t; li.appendChild(b); list.appendChild(li); }
+      const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+      const day = d => (d ? new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+      const goBtn = (text, fn) => { const b = el('button', text, 'mini'); b.type = 'button'; b.addEventListener('click', fn); return b; };
+      head('Minni is impossible · ' + nh + ' / ' + hl.length);
+      for (const h of hl.filter(h => h.found)) { const li = el('li'); li.appendChild(el('b', h.t)); li.appendChild(el('i', h.fi)); list.appendChild(li); }
       if (nh < hl.length) { const li = document.createElement('li'); li.className = 'todo'; li.textContent = (nh ? 'The rest turn up in their own time, one at a time. ' : 'They turn up in their own time, one at a time. ') + 'Sometimes the next day, sometimes after many days.'; list.appendChild(li); }
       head('Worlds');
-      for (let r = 0; r < save.realms; r++) { const li = document.createElement('li'), b = document.createElement('b'), sp = document.createElement('span'); b.textContent = worldTitle(r); sp.textContent = 'World ' + (r + 1) + (r === save.realm ? ' · Minni is here' : ''); li.appendChild(b); li.appendChild(sp); list.appendChild(li); }
+      for (let r = 0; r < save.realms; r++) {
+        const li = el('li', null, 'rowi'), d = el('div'), wk = themeName(r), wd = typeof WONDERS !== 'undefined' && WONDERS[wk], wid = save.wond[r] ? r + ':' + save.wond[r][0] + ':' + save.wond[r][1] : '';
+        d.appendChild(el('b', worldTitle(r)));
+        d.appendChild(el('span', 'World ' + (r + 1) + (r === save.realm ? ' · Minni is here' : '') + (wd ? (foundIds.has(wid) ? ' · wonder found' : save.looks.indexOf(r) >= 0 ? ' · its wonder is marked by a pale light' : ' · has a wonder, not yet seen') : '')));
+        li.appendChild(d);
+        if (r !== save.realm) li.appendChild(goBtn('Walk back', () => goRealm(r)));
+        list.appendChild(li);
+      }
+      const cards = loadCards();
+      if (cards.length) {
+        head('Postcards');
+        const li = el('li', null, 'cards');
+        for (const c of cards) { const d = el('div', null, 'card'), im = document.createElement('img'); im.src = c.u; im.alt = 'Photo from ' + worldTitle(c.r); d.appendChild(im); d.appendChild(el('span', worldTitle(c.r) + ' · ' + day(c.d))); d.appendChild(goBtn('Go back there', () => goRealm(c.r, c.x, c.z))); li.appendChild(d); }
+        list.appendChild(li);
+      }
       head('Places');
       if (!save.found.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Nothing found yet. Walk toward a column of light.'; list.appendChild(li); }
       for (const f of save.found.slice(0, 80)) {
-        const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
-        b.textContent = f.n; s.textContent = (LM_LABEL[f.t] || 'Place') + ' · World ' + (f.r + 1);
-        li.appendChild(b); li.appendChild(s); list.appendChild(li);
+        const li = el('li');
+        li.appendChild(el('b', f.n));
+        li.appendChild(el('span', (LM_LABEL[f.t] || 'Place') + ' · World ' + (f.r + 1) + (f.d ? ' · found ' + day(f.d) : '') + (f.w && f.w.length ? ' with ' + f.w.join(', ') : '')));
+        const st = WONDERS_BY_TYPE[f.t] || placeStory(f); if (st) li.appendChild(el('span', st, 'story'));
+        list.appendChild(li);
       }
     }
     function closeJournal() { mode = 'play'; $('journal').hidden = true; }
     $('menuBtn').addEventListener('click', openJournal);
+    $('homeBtn').addEventListener('click', () => goRealm(0, null, null, true));
+    const WONDERS_BY_TYPE = {}; if (typeof WONDERS !== 'undefined') for (const k in WONDERS) WONDERS_BY_TYPE['w_' + k] = WONDERS[k][1];
     // ---------- photo ----------
     // The picture is taken from the game canvas right after a frame is drawn, so no buttons are in it.
     let shotAsk = false;
     $('shotBtn').addEventListener('click', () => { if (mode === 'play') shotAsk = true; });
+    const CARD_KEY = 'outomaa-cards';
+    function loadCards() {
+      let c = null; try { c = JSON.parse(localStorage.getItem(CARD_KEY) || 'null'); } catch (e) { c = null; }
+      const n = nativeGet(CARD_KEY);
+      if (Array.isArray(n) && (!Array.isArray(c) || n.length > c.length)) c = n;
+      return Array.isArray(c) ? c : [];
+    }
+    function addCard(src) {
+      try {
+        const w = 320, h = Math.round(w * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(src, 0, 0, w, h);
+        const cards = loadCards(); cards.unshift({ u: c.toDataURL('image/jpeg', 0.62), r: W.realm, x: Math.round(P.x), z: Math.round(P.z), d: Date.now() });
+        while (cards.length > 24) cards.pop();
+        const cs = JSON.stringify(cards); nativePut(CARD_KEY, cs); localStorage.setItem(CARD_KEY, cs);
+      } catch (e) { /* no room, or no storage: the photo itself is still saved */ }
+    }
     function takePhoto() {
       const c2 = document.createElement('canvas'); c2.width = canvas.width; c2.height = canvas.height;
       const g = c2.getContext('2d'); g.drawImage(canvas, 0, 0);
@@ -652,6 +850,7 @@
       g.font = 'italic ' + (4.2 * u).toFixed(1) + 'px Georgia, serif'; g.textBaseline = 'alphabetic';
       g.shadowColor = 'rgba(0, 0, 0, 0.55)'; g.shadowBlur = u; g.fillStyle = 'rgba(255, 255, 255, 0.8)';
       g.fillText('Outomaa', 3 * u, c2.height - 3 * u);
+      addCard(c2);
       const fl = $('flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
       const name = 'outomaa-' + new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-') + '.jpg';
       if (window.AndroidShare && window.AndroidShare.image) {
@@ -674,32 +873,55 @@
     $('closeBtn').addEventListener('click', closeJournal);
     $('soundBtn').addEventListener('click', () => { save.sound = !save.sound; Sfx.setOn(save.sound); $('soundBtn').textContent = 'Sound: ' + (save.sound ? 'on' : 'off'); persist(); });
     window.onAndroidBack = () => { if (mode === 'journal') { closeJournal(); return true; } if (mode === 'play') { openJournal(); return true; } return false; };
-    function snap() { save.x = P.x; save.z = P.z; save.yaw = P.yaw; persist(); }
-    window.pauseGame = () => { snap(); Sfx.pause(); };
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { snap(); Sfx.pause(); } else Sfx.resume(); });
-    window.addEventListener('pagehide', snap);
+    function snap(now) { save.x = P.x; save.z = P.z; save.yaw = P.yaw; persist(now === true); }
+    window.pauseGame = () => { snap(true); Sfx.pause(); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { snap(true); Sfx.pause(); } else Sfx.resume(); });
+    window.addEventListener('pagehide', () => snap(true));
 
     // ---------- moving between realms ----------
-    function enterRealm(r) {
+    function enterRealm(r, back) {
+      const from = W.realm, was = save.at[r];
+      save.at[from] = { x: Math.round(P.x), z: Math.round(P.z), t: Date.now(), tm: save.time };
+      ride.on = false;
       assignTheme(r); theme = themeFor(r);
       W.setRealm(r, theme); save.realm = r; save.realms = Math.max(save.realms, r + 1);
+      if (back) {
+        if (back.x != null) { P.x = back.x; P.z = back.z; }
+        else if (back.home) { buildHome(); P.x = save.home.x + Math.sin(save.home.yaw) * 4; P.z = save.home.z + Math.cos(save.home.yaw) * 4; }
+        else if (was) { P.x = was.x; P.z = was.z; }
+        P.vx = 0; P.vz = 0; swC.set = false;
+      }
+      setWonder(r, P.x, P.z); lookDone = save.looks.indexOf(r) >= 0; gateHold = true;
       W.update(P.x, P.z, 999); W.updateLandmarks(P.x, P.z, 0, 1);
       P.y = Math.max(W.ground(P.x, P.z), -0.95); P.vy = 0; P.onGround = true;
-      applyRealmStyle(); clearFriends(); habits.clear(); endAct(); resetCreatures(); lastRegion = -1;
+      cam.pos.set(P.x - Math.sin(cam.yaw) * 8, P.y + 5, P.z - Math.cos(cam.yaw) * 8);
+      applyRealmStyle(); clearFriends(); habits.clear(); endAct(); resetCreatures(); lastRegion = -1; buildHome();
+      if (back && was && r !== from && Date.now() - was.t > 90000) comeBack(r, was);
       const g = W.grav < 0.7 ? 'The air is light here.' : W.grav > 1 ? 'The ground pulls harder here.' : 'A new land.';
       banner('World ' + (r + 1), theme.title || (life.localName() ? 'Home of the ' + life.localName() : g), 6);
-      if (theme.title ? W.grav !== 1 : true) hint(g, 6);
+      if (!back && (theme.title ? W.grav !== 1 : true)) hint(g, 6);
       noteT = theme.note ? 16 : 0;
       persist();
     }
     let noteT = 0;
     function travel() { if (trans) return; trans = { t: 0, done: false }; Sfx.gate(); fade.classList.add('on'); }
+    function goRealm(r, x, z, home) { if (trans || !(r >= 0 && r < save.realms)) return; if (mode === 'journal') closeJournal(); trans = { t: 0, done: false, to: r, x, z, home }; Sfx.gate(); fade.classList.add('on'); }
+    // A world Minni returns to is not quite as she left it: the hour has turned, lights have gathered
+    // where she last stood, and somebody has come to see who it is.
+    function comeBack(r, was) {
+      save.ret = (save.ret || 0) + 1; save.time = ((was.tm || 0) + 0.45 + rnd() * 0.1) % 1;
+      let made = 0;
+      for (let i = 0; i < 7; i++) { const a = i * TAU / 7 + 0.4, x = P.x + Math.sin(a) * 7, z = P.z + Math.cos(a) * 7; if (W.ground(x, z) > 0.3 && W.addWisp(x, z, 'ret:' + r + ':' + save.ret + ':' + i)) made++; }
+      const who = beasts.greet();
+      setTimeout(() => { if (mode === 'play') hint('Minni has been here before. ' + (made ? 'While she was away, lights gathered where she last stood' : 'The hour is different now') + (who ? ', and ' + who + ' have come to see who it is.' : '.'), 11); }, 7500);
+    }
 
     // ---------- start position ----------
     if (save.x == null) { const s = W.spawn(); P.x = s.x; P.z = s.z; P.yaw = s.yaw; } else { P.x = save.x; P.z = save.z; }
+    setWonder(save.realm, P.x, P.z);
     W.update(P.x, P.z, 999); W.updateLandmarks(P.x, P.z, 0, 1);
-    P.y = Math.max(W.ground(P.x, P.z), -0.95);
-    applyRealmStyle(); resetCreatures(); setWisps(); titleText();
+    P.y = Math.max(W.ground(P.x, P.z), W.solidFloor(P.x, P.z, 1e6), -0.95);
+    applyRealmStyle(); resetCreatures(); setWisps(); titleText(); buildHome();
     if (save.realm === 0) {
       const sp = W.spawn();
       for (let i = 0; i < 10 && !firstFriend; i++) {
@@ -721,7 +943,7 @@
     }
     (save.party || []).forEach((pm, i) => {
       const info = { id: pm.id, name: pm.n, kind: pm.k, seed: pm.s, col: pm.c, x: P.x, z: P.z };
-      const f = { info, c: makeCritter(pm.k, pm.s, pm.c), x: P.x - 2 - (i % 5) * 1.5, z: P.z - 2 - Math.floor(i / 5) * 2, state: 'follow', heart: null, ph: 0, face: P.yaw, call: 0, walk: 0, hop: 0 };
+      const f = { info, c: makeCritter(pm.k, pm.s, pm.c), x: P.x - 2 - (i % 5) * 1.5, z: P.z - 2 - Math.floor(i / 5) * 2, y: -1e9, state: 'follow', heart: null, ph: i * 1.7, face: P.yaw, call: 0, walk: 0, hop: 0, mood: null, moodT: 0, moodCd: 15 + rnd() * 60 };
       scene.add(f.c.g); party.push(f);
     });
     const cam = { yaw: P.yaw, pitch: 0.3, pos: new THREE.Vector3(P.x, P.y + 6, P.z - 10) };
@@ -744,9 +966,14 @@
 
     function discover(o) {
       W.markFound(o); W.foundType.set(o.info.id, o.info.type);
-      save.found.unshift({ id: o.info.id, n: o.info.name, t: o.info.type, r: W.realm });
+      const rec = { id: o.info.id, n: o.info.name, t: o.info.type, r: W.realm, d: Date.now(), w: party.slice(-3).map(f => f.info.name).reverse() };
+      save.found.unshift(rec);
       if (save.found.length > 1500) save.found.length = 1500;
-      banner('You found', o.info.name, 5); Sfx.discover(); happy = 3; persist();
+      for (const f of party) f.hop = 1;
+      W.rethink(P.x, P.z);
+      if (o.info.wonder) { banner('A wonder', o.info.name, 8); Sfx.finale(); happy = 6; setTimeout(() => hint(W.wonder ? W.wonder.say : '', 13), 8500); }
+      else { banner('You found', o.info.name, 5); Sfx.discover(); happy = 3; const st = placeStory(rec); if (st) setTimeout(() => { if (mode === 'play') hint(st, 10); }, 5600); }
+      persist();
     }
 
     function updatePlayer(dt, t) {
@@ -759,7 +986,7 @@
         else if (Math.hypot(mx, my) > 0.3 || inp.jumpEdge) endAct();
         if (act.kind && act.t > act.dur) { if (act.next) setAct(act.next, { dur: act.nextDur, hold: Math.max(0, act.hold - act.t), lift: act.lift, yaw: act.yaw, face: act.face }); else endAct(); }
       }
-      boostT -= dt;
+      boostT -= dt; ride.block -= dt;
       const mag = Math.min(1, Math.hypot(mx, my));
       const jumpHeld = inp.jump || keys.Space;
       cam.yaw -= inp.lookX * 0.0052 + mx * 0.9 * dt; cam.pitch = clamp(cam.pitch + inp.lookY * 0.004, -1.2, 1.15);
@@ -772,18 +999,27 @@
       if (mag > 0.1) P.yaw += angDiff(Math.atan2(dx, dz), P.yaw) * Math.min(1, dt * 10);
       const ox = P.x, oz = P.z;
       P.x += P.vx * dt; P.z += P.vz * dt;
-      if (ride.on) { P.x = ride.x; P.z = ride.z; P.vx = 0; P.vz = 0; if (mag < 0.1) P.yaw += angDiff(ride.yaw, P.yaw) * Math.min(1, dt * 3); if (act.kind) endAct(); }
+      if (ride.on) { P.x = ride.x; P.z = ride.z; P.vx = 0; P.vz = 0; ride.steer = mag > 0.3 ? Math.atan2(dx, dz) : null; if (mag < 0.1) P.yaw += angDiff(ride.yaw, P.yaw) * Math.min(1, dt * 3); if (act.kind) endAct(); }
       if (act.kind) {
         if (act.to) { const k = Math.min(1, dt * act.rate); P.x += (act.to.x - P.x) * k; P.z += (act.to.z - P.z) * k; }
         const fy = act.yaw != null ? act.yaw : act.face ? Math.atan2(act.face.x - P.x, act.face.z - P.z) : null;
         if (fy != null) P.yaw += angDiff(fy, P.yaw) * Math.min(1, dt * 6);
       }
       if (W.collide(P, 0.5)) habits.onBump(Math.hypot(P.vx, P.vz));
-      const moved = Math.hypot(P.x - ox, P.z - oz); save.dist += moved;
-      const g = W.ground(P.x, P.z), floor = ride.on ? ride.y : Math.max(g, -0.95);
-      P.swim = g < -0.95 && !ride.on;
+      // What Minni finds can be climbed: a low edge is stepped onto, a tall one stops her.
+      const stepUp = P.y < W.ground(ox, oz) + 0.25 ? 3.1 : 1.5;
+      if (!ride.on && W.blocked(P.x, P.z, P.y, stepUp) && !W.blocked(ox, oz, P.y, stepUp)) {
+        if (!W.blocked(P.x, oz, P.y, stepUp)) P.z = oz; else if (!W.blocked(ox, P.z, P.y, stepUp)) P.x = ox; else { P.x = ox; P.z = oz; }
+      }
+      const moved = ride.on ? 0 : Math.hypot(P.x - ox, P.z - oz); save.dist += moved;
+      const g = W.ground(P.x, P.z), sf = ride.on ? -1e9 : W.solidFloor(P.x, P.z, P.y, stepUp), floor = ride.on ? ride.y : Math.max(g, -0.95, sf);
+      P.swim = g < -0.95 && sf < -0.9 && !ride.on;
+      if (!ride.on && sf > g && W.sfSteep && P.onGround) { P.x += W.sfX * 6 * dt; P.z += W.sfZ * 6 * dt; }   // too round to stand on
+      const high = P.y - Math.max(g, 0);
+      Sfx.scene(P.swim || (ride.on && ride.kind === 'whale') ? 1 : clamp((3 - g) / 4, 0, 0.8), clamp(P.y / 40 + high / 16, 0, 1));
+      if (!lookDone && ((P.onGround && high > 11) || high > 17)) { lookT += dt; if (lookT > 0.9) lookout(); } else lookT = 0;
       const grav = 26 * W.grav, jumpV = (10.5 + Math.min(5, save.wisps * 0.04)) * Math.sqrt(Math.max(W.grav, 0.6));
-      if (inp.jumpEdge && P.onGround) { P.vy = jumpV; P.onGround = false; P.air = 0; Sfx.jump(); if (ride.on) { ride.on = false; P.vx = Math.sin(P.yaw) * 6; P.vz = Math.cos(P.yaw) * 6; } }
+      if (inp.jumpEdge && P.onGround) { P.vy = jumpV; P.onGround = false; P.air = 0; Sfx.jump(); if (ride.on) { ride.on = false; ride.block = 2.5; P.vx = Math.sin(P.yaw) * 6; P.vz = Math.cos(P.yaw) * 6; } }
       inp.jumpEdge = false;
       P.liftCd -= dt;
       if (P.onGround) {
@@ -870,12 +1106,53 @@
       swGeo.setDrawRange(0, nSwarm); swGeo.attributes.position.needsUpdate = true;
 
       // big things
+      let byGate = false;
       for (const o of W.active.values()) {
         const d = Math.hypot(o.info.x - P.x, o.info.z - P.z);
-        if (!o.found && d < 30) discover(o);
-        if (o.info.type === 'gate' && d < 3.4 && !trans && P.y < o.y + 12) travel();
+        if (!o.found && d < (o.info.wonder ? 26 : 30)) discover(o);
+        else if (!o.found && !o.sung && d < 110 && o.info.type !== 'gate') { o.sung = true; Sfx.motif(); }
+        if (o.info.type === 'gate' && d < 7) byGate = true;
+        if (o.info.type === 'gate' && d < 3.4 && !trans && !gateHold && P.y < o.y + 12) travel();
         if (o.lift && d < o.lift && P.y < o.y + 4 && P.liftCd <= 0) { P.vy = 31 * Math.sqrt(Math.max(W.grav, 0.5)); P.onGround = false; P.air = 0.3; P.liftCd = 1.5; Sfx.boost(); }
+        if (o.hum && d < 22) Sfx.hum(1 - d / 22);
       }
+      if (!byGate) gateHold = false;
+      wonderBeam.visible = !!(W.wonder && W.showWonder && !foundIds.has(W.wonder.id));
+      if (wonderBeam.visible) { wonderBeam.position.set(W.wonder.x, 440, W.wonder.z); wonderBeam.material.opacity = 0.24 + 0.08 * Math.sin(t * 1.1); }
+      // home
+      if (homeG && save.home) {
+        const hd = Math.hypot(save.home.x - P.x, save.home.z - P.z); atHome = hd < 9;
+        if (hd < 5 && !save.homeSeen) { save.homeSeen = true; banner('Home', 'Minni\'s own place', 6); setTimeout(() => hint('Every world Minni has seen leaves a keepsake here. Friends rest here, and the journal always knows the way home.', 11), 6500); persist(); }
+      } else atHome = false;
+    }
+    function lookout() {
+      lookDone = true; lookT = 0; if (save.looks.indexOf(W.realm) < 0) save.looks.push(W.realm);
+      W.showWonder = true; banner('A lookout', 'Minni can see far from here', 5); Sfx.habit(); happy = 3; for (const f of party) f.hop = 1;
+      if (W.wonder && !foundIds.has(W.wonder.id)) setTimeout(() => hint('Far away, a tall pale light has appeared. It marks the one wonder of this world.', 11), 5500);
+      persist();
+    }
+    // Minni's own place, where the first world began. Every world she has seen leaves one small light here.
+    function buildHome() {
+      if (homeG) { scene.remove(homeG); homeG = null; }
+      if (W.realm !== 0) return;
+      if (!save.home) {
+        const sp = W.spawn(); let x = sp.x, z = sp.z;
+        for (let k = 0; k < 8; k++) { const a = sp.yaw + 1.7 + k * 0.7, tx = sp.x + Math.sin(a) * 10, tz = sp.z + Math.cos(a) * 10; if (W.ground(tx, tz) > 1.2) { x = tx; z = tz; break; } }
+        save.home = { x, z, yaw: Math.atan2(sp.x - x, sp.z - z) };
+      }
+      const h = save.home, g = new THREE.Group(), wood = flat(0xb8845a), wood2 = flat(0x8a5c3a), red = flat(0xc8443a);
+      const box = (w, hh, d, m, x, y, z, rz) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), m); o.position.set(x, y, z); if (rz) o.rotation.z = rz; g.add(o); return o; };
+      box(2.3, 1.5, 2.7, wood, 0, 0.75, 0); box(1.9, 0.14, 3.1, red, -0.68, 1.95, 0, 0.72); box(1.9, 0.14, 3.1, red, 0.68, 1.95, 0, -0.72);
+      box(2.3, 0.7, 0.1, wood2, 0, 1.75, 1.3).scale.x = 0.6; box(0.95, 1.05, 0.08, dark(0x1c120c), 0, 0.55, 1.36);
+      box(0.9, 0.2, 0.06, flat(0xf7f0e6), 0, 1.36, 1.38);
+      box(2.0, 0.05, 1.5, red, 0, 0.03, 2.5); { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.22, 0.16, 10), flat(0x6aa8d8)); o.position.set(1.5, 0.08, 2.2); g.add(o); }
+      for (let r = 1; r < save.realms; r++) {   // keepsakes, in an arc behind the house
+        const a = Math.PI + (((r - 1) % 13) - 6) * 0.2, rad = 4.2 + Math.floor((r - 1) / 13) * 1.3, c = new THREE.Color().setHSL((0.08 + r * 0.137) % 1, 0.75, 0.66);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.8, 5), wood2); post.position.set(Math.sin(a) * rad, 0.4, Math.cos(a) * rad); g.add(post);
+        const gem = new THREE.Mesh(new THREE.IcosahedronGeometry(0.2, 0), new THREE.MeshBasicMaterial({ color: c })); gem.position.set(Math.sin(a) * rad, 0.98, Math.cos(a) * rad); g.add(gem);
+      }
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.glowTex, color: 0xffd9a0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.5 })); glow.scale.setScalar(5); glow.position.set(0, 1.1, 1.5); g.add(glow);
+      g.position.set(h.x, W.ground(h.x, h.z), h.z); g.rotation.y = h.yaw; scene.add(g); homeG = g;
     }
 
     function updateCamera(dt) {
@@ -921,7 +1198,7 @@
       }
       if (trans) {
         trans.t += dt;
-        if (!trans.done && trans.t > 0.75) { trans.done = true; enterRealm(W.realm + 1); }
+        if (!trans.done && trans.t > 0.75) { trans.done = true; if (trans.to != null) enterRealm(trans.to, trans); else enterRealm(W.realm + 1); }
         if (trans.t > 1.6) { fade.classList.remove('on'); trans = null; }
       }
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) bannerEl.classList.remove('on'); }
@@ -954,6 +1231,7 @@
 
     window.__w = {
       P, W, cam, inp, keys, get save() { return save; }, get mode() { return mode; },
+      goRealm, ride, lookout, buildHome, setWonder, loadCards,
       start: startPlay, tp(x, z) { P.x = x; P.z = z; W.update(x, z, 999); P.y = Math.max(W.ground(x, z), -0.95); P.vy = 0; cam.pos.set(x, P.y + 5, z - 9); },
       setTime(v) { save.time = v; }, travel, renderer, friends, party, bark, mammoths, habits, life, beasts, skySights, themeFor, act, enterRealm, get theme() { return theme; }, get firstFriend() { return firstFriend; }
     };

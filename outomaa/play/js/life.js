@@ -34,7 +34,7 @@ function buildLife(env) {
   let wasSwim = false, rippleT = 0, swimT = 0;
   function updateWake(dt, playing) {
     const g = W.ground(P.x, P.z), sp = Math.hypot(P.vx, P.vz), inWater = g < -0.05 && P.y < 0.3;
-    if ((P.swim && P.y < -0.4) || ride.on) swimT += dt; else swimT = 0;
+    if ((P.swim && P.y < -0.4) || (ride.on && ride.kind === 'whale')) swimT += dt; else swimT = 0;
     if (playing && P.swim && !wasSwim && P.y < -0.3) { ring(P.x, P.z, 4.5, 1.5, 0.5); ring(P.x, P.z, 2.8, 1); Sfx.splash(); }
     wasSwim = P.swim;
     if (!inWater) return;
@@ -201,7 +201,7 @@ function buildLife(env) {
       if (playing && up > 0.9 && T < 6.2 && !ride.on && P.y < 2.6) {
         const dx = P.x - sw.x, dz = P.z - sw.z, lz = dx * Math.sin(sw.a) + dz * Math.cos(sw.a), lx = dx * Math.cos(sw.a) - dz * Math.sin(sw.a);
         if (Math.abs(lx) < 3.8 && lz > -9 && lz < 8.5) {
-          sw.riding = true; sw.rideT = 0; sw.v = 1.6; sw.wake = 0; ride.on = true;
+          sw.riding = true; sw.rideT = 0; sw.v = 1.6; sw.wake = 0; ride.on = true; ride.kind = 'whale';
           ride.x = sw.x + Math.sin(sw.a) * 2; ride.z = sw.z + Math.cos(sw.a) * 2; ride.cy = y; ride.y = y + 1.62; ride.yaw = sw.a;
           env.joy(6); Sfx.whale(); env.partyHop(); env.hint('Minni is riding the whale. Jump to hop off.', 7);
         }
@@ -461,7 +461,7 @@ function buildLife(env) {
   function reset() {
     schools.forEach(sc => { sc.live = false; sc.try = rnd() * 1.5; sc.fish.forEach(f => { f.g.visible = false; }); });
     dolphins.forEach(d => { d.t = -1; d.g.visible = false; }); dolphinOn = false; swimT = 0;
-    sw.t = -1; sw.g.visible = false; sw.riding = false; ride.on = false; sw.cd = theme.sea ? 12 + rnd() * 15 : 25 + rnd() * 40;
+    sw.t = -1; sw.g.visible = false; if (sw.riding) ride.on = false; sw.riding = false; sw.cd = theme.sea ? 12 + rnd() * 15 : 25 + rnd() * 40;
     herd.retry = 0.3; hideDeer();
     buns.forEach((b, i) => { b.live = false; b.c.g.visible = false; b.retry = 0.3 + i * 0.25; });
     localsLive = false; localRetry = 0.5; locals.forEach(l => { l.g.visible = false; });
@@ -472,6 +472,12 @@ function buildLife(env) {
     update(t, dt, playing) {
       updateRings(dt); updateWake(dt, playing); updateFish(t, dt, playing); updateDolphins(t, dt, playing); updateWhale(t, dt, playing);
       updateDeer(t, dt, playing); updateBuns(t, dt, playing); updateLocals(t, dt, playing);
+    },
+    // a bark carries over water: if the whale is under there, it comes up sooner
+    onBark() {
+      if (sw.t >= 0 || sw.cd < 3) return null;
+      for (let k = 0; k < 8; k++) { const a = k * TAU / 8, x = P.x + Math.sin(a) * 34, z = P.z + Math.cos(a) * 34; if (deep(x, z, -3)) { sw.cd = 1.5 + rnd() * 2; return 'Something big stirs under the water.'; } }
+      return null;
     },
     rabbits: () => true,   // where they do not live, they come to visit when it is their turn
     deer: () => true,

@@ -221,16 +221,20 @@ function morePlaces(K) {
 
     // ----- the islands of lanterns and cranes -----
     torii(o, B, G, r) {
-      const red = C(0xd8402a), red2 = C(0xf06a4a), blk = C(0x2a2a30), st = C(0x8a8a94), cl = turn(o, r);
+      const red = C(0xd8402a), red2 = C(0xf06a4a), blk = C(0x2a2a30), st = C(0x8a8a94), st2 = C(0xa8a8b0), cl = turn(o, r);
+      // a stone stair climbs through the three gates to a small terrace
+      for (let i = 0; i < 14; i++) B.add(T.box, M(0, -2, -14.25 + i * 1.5, 8.5, 2 + (i + 1) * 0.55, 1.5), i % 2 ? st2 : st);
+      B.add(T.box, M(0, -2, 13, 14, 9.7, 13.5), st, st2);
       for (let k = 0; k < 3; k++) {
-        const z = (k - 1) * 9, s = 1 - Math.abs(k - 1) * 0.12;
-        for (const sx of [-1, 1]) { B.add(T.cyl, M(sx * 5 * s, -1, z, 0.7 * s, 12 * s + 1, 0.7 * s, 0, 0, -sx * 0.04), red, red2); B.add(T.cyl, M(sx * 5 * s, -0.4, z, 1, 1.2, 1), blk); cl(sx * 5 * s, z, 1); }
-        B.add(T.box, M(0, 11 * s, z, 14.6 * s, 0.9 * s, 1.3 * s), blk);
-        B.add(T.box, M(0, 10.1 * s, z, 13.4 * s, 0.9 * s, 1.1 * s), red);
-        B.add(T.box, M(0, 8 * s, z, 11.6 * s, 0.8 * s, 0.9 * s), red2);
-        B.add(T.box, M(0, 8.8 * s, z, 0.8 * s, 1.3 * s, 1 * s), red);
+        const z = (k - 1) * 9, s = 1 - Math.abs(k - 1) * 0.12, gy = k === 2 ? 7.7 : (Math.floor((z + 15) / 1.5) + 1) * 0.55, px = k === 2 ? 5 * s : 5.4;
+        for (const sx of [-1, 1]) { B.add(T.cyl, M(sx * px, -1, z, 0.7 * s, gy + 12 * s + 1, 0.7 * s, 0, 0, -sx * 0.03), red, red2); B.add(T.cyl, M(sx * px, k === 2 ? gy - 0.4 : -0.6, z, 1, 1.2, 1), blk); cl(sx * px, z, 1); }
+        B.add(T.box, M(0, gy + 11 * s, z, 14.6 * s, 0.9 * s, 1.3 * s), blk);
+        B.add(T.box, M(0, gy + 10.1 * s, z, 13.4 * s, 0.9 * s, 1.1 * s), red);
+        B.add(T.box, M(0, gy + 8 * s, z, 11.6 * s, 0.8 * s, 0.9 * s), red2);
+        B.add(T.box, M(0, gy + 8.8 * s, z, 0.8 * s, 1.3 * s, 1 * s), red);
       }
-      for (const sx of [-1, 1]) { B.add(T.box, M(sx * 8, -0.5, 13, 1.4, 2.6, 1.4), st); G.add(T.box, M(sx * 8, 2.1, 13, 1.1, 1.1, 1.1), C(0xffd27a)); B.add(T.oct, M(sx * 8, 3.5, 13, 1.6, 0.9, 1.6, 0, Math.PI / 4, 0), st); }
+      for (const sx of [-1, 1]) { B.add(T.box, M(sx * 5.2, 7.7, 17.5, 1.4, 2.2, 1.4), st); G.add(T.box, M(sx * 5.2, 9.9, 17.5, 1.1, 1.1, 1.1), C(0xffd27a)); B.add(T.oct, M(sx * 5.2, 11.3, 17.5, 1.6, 0.9, 1.6, 0, Math.PI / 4, 0), st); }
+      const g = orb(o, 0xffd27a, 9.4, 5, 0, 17.5); pulse(o, g, 5, 0.8, 1.7);
     },
     pagoda(o, B, G, r) {
       const red = C(0xc8402a), wall = C(0xf4ecd8), roof = C(0x2a4a4a), roof2 = C(0x4a7a70), gold = C(0xffd24a);
@@ -342,6 +346,7 @@ function morePlaces(K) {
         B.add(T.cyl, M(tx, 15.4, 0, 0.08, 4, 0.08), st); B.add(T.box, M(tx + 1.1, 17.9, 0, 2.2, 1.3, 0.08), C(0xd8402a));
         cl(tx, 0, 4.6);
       }
+      for (let i = 0; i < 10; i++) B.add(T.box, M(-5.85 + i * 1.3, -2, 3.3, 1.3, 2.6 + i * 0.6, 2.2), i % 2 ? st2 : st);   // a stair up to the walk on top
       for (let x = -22; x <= 22; x += 4) cl(x, 0, 2.6);
     },
     tallpagoda(o, B, G, r) {
