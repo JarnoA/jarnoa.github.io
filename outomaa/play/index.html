@@ -41,6 +41,10 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
 #top { position: absolute; right: calc(var(--sr) + 14px); top: calc(var(--st) + 12px); display: flex; gap: 10px; align-items: center; }
 #wisps { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--deep); font-weight: 600; font-variant-numeric: tabular-nums; }
 #wisps i { width: 12px; height: 12px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 10px 3px rgba(255, 217, 138, 0.7); }
+#shotBtn { width: 34px; height: 34px; border-radius: 50%; background: var(--deep); color: var(--ink); display: grid; place-items: center; opacity: 0.85; }
+#flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+#flash.go { animation: flash 0.45s ease-out; }
+@keyframes flash { from { opacity: 0.7; } to { opacity: 0; } }
 #menuBtn { width: 48px; height: 48px; border-radius: 50%; background: var(--deep); display: grid; place-items: center; }
 #menuBtn span { display: block; width: 18px; height: 2px; background: var(--ink); box-shadow: 0 6px 0 var(--ink), 0 -6px 0 var(--ink); }
 
@@ -105,6 +109,7 @@ h1 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size:
   <div id="look"></div>
   <div id="region"></div>
   <div id="top">
+    <button id="shotBtn" type="button" aria-label="Take a photo"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
     <div id="wisps" aria-label="Lights gathered"><i></i><b id="wispN">0</b></div>
     <button id="menuBtn" type="button" aria-label="Open journal"><span></span></button>
   </div>
@@ -143,6 +148,7 @@ h1 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size:
   </div>
 </div>
 
+<div id="flash"></div>
 <div id="fade"></div>
 <div id="fatal" hidden></div>
 

@@ -588,6 +588,7 @@
       if (e.code === 'Space' && !keys.Space && mode === 'play') inp.jumpEdge = true;
       keys[e.code] = true;
       if (e.code === 'KeyB') bark();
+      if (e.code === 'KeyP' && mode === 'play') shotAsk = true;
       if (e.code === 'Escape' || e.code === 'KeyJ') { if (mode === 'play') openJournal(); else if (mode === 'journal') closeJournal(); }
     });
     window.addEventListener('keyup', e => { keys[e.code] = false; });
@@ -640,6 +641,36 @@
     }
     function closeJournal() { mode = 'play'; $('journal').hidden = true; }
     $('menuBtn').addEventListener('click', openJournal);
+    // ---------- photo ----------
+    // The picture is taken from the game canvas right after a frame is drawn, so no buttons are in it.
+    let shotAsk = false;
+    $('shotBtn').addEventListener('click', () => { if (mode === 'play') shotAsk = true; });
+    function takePhoto() {
+      const c2 = document.createElement('canvas'); c2.width = canvas.width; c2.height = canvas.height;
+      const g = c2.getContext('2d'); g.drawImage(canvas, 0, 0);
+      const u = c2.height / 100;
+      g.font = 'italic ' + (4.2 * u).toFixed(1) + 'px Georgia, serif'; g.textBaseline = 'alphabetic';
+      g.shadowColor = 'rgba(0, 0, 0, 0.55)'; g.shadowBlur = u; g.fillStyle = 'rgba(255, 255, 255, 0.8)';
+      g.fillText('Outomaa', 3 * u, c2.height - 3 * u);
+      const fl = $('flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+      const name = 'outomaa-' + new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-') + '.jpg';
+      if (window.AndroidShare && window.AndroidShare.image) {
+        const ok = window.AndroidShare.image(c2.toDataURL('image/jpeg', 0.92).split(',')[1], name);
+        hint(ok ? 'Photo saved to Pictures, in the Outomaa album.' : 'The photo could not be saved on this phone.', 6);
+        return;
+      }
+      c2.toBlob(blob => {
+        if (!blob) return;
+        const file = typeof File === 'function' ? new File([blob], name, { type: 'image/jpeg' }) : null;
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file] }).catch(() => { /* closed without sharing */ });
+        } else {
+          const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+          document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+          hint('Photo saved to your downloads.', 5);
+        }
+      }, 'image/jpeg', 0.92);
+    }
     $('closeBtn').addEventListener('click', closeJournal);
     $('soundBtn').addEventListener('click', () => { save.sound = !save.sound; Sfx.setOn(save.sound); $('soundBtn').textContent = 'Sound: ' + (save.sound ? 'on' : 'off'); persist(); });
     window.onAndroidBack = () => { if (mode === 'journal') { closeJournal(); return true; } if (mode === 'play') { openJournal(); return true; } return false; };
@@ -731,7 +762,7 @@
       boostT -= dt;
       const mag = Math.min(1, Math.hypot(mx, my));
       const jumpHeld = inp.jump || keys.Space;
-      cam.yaw -= inp.lookX * 0.0052 + mx * 0.9 * dt; cam.pitch = clamp(cam.pitch + inp.lookY * 0.004, -0.12, 1.15);
+      cam.yaw -= inp.lookX * 0.0052 + mx * 0.9 * dt; cam.pitch = clamp(cam.pitch + inp.lookY * 0.004, -1.2, 1.15);
       inp.lookX = 0; inp.lookY = 0;
       const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw), rx = -fz, rz = fx;
       const dx = fx * my + rx * mx, dz = fz * my + rz * mx;
@@ -848,12 +879,14 @@
     }
 
     function updateCamera(dt) {
-      const D = 8.5, cp = Math.cos(cam.pitch);
-      lookAt.set(P.x, P.y + 1.7, P.z);
-      want.set(P.x - Math.sin(cam.yaw) * cp * D, P.y + 1.8 + Math.sin(cam.pitch) * D, P.z - Math.cos(cam.yaw) * cp * D);
+      // Above the horizon the camera circles Minni. Dragging further down keeps it low behind her
+      // and tilts the view up instead, so the sky can be looked at.
+      const D = 8.5, orbit = Math.max(cam.pitch, -0.12), up = Math.max(0, -0.12 - cam.pitch), cp = Math.cos(orbit);
+      want.set(P.x - Math.sin(cam.yaw) * cp * D, P.y + 1.8 + Math.sin(orbit) * D, P.z - Math.cos(cam.yaw) * cp * D);
       const floor = Math.max(W.ground(want.x, want.z), 0) + 0.9;
       if (want.y < floor) want.y = floor;
       cam.pos.lerp(want, 1 - Math.exp(-dt * 10));
+      lookAt.set(P.x, P.y + 1.7 + Math.tan(up) * Math.hypot(P.x - cam.pos.x, P.z - cam.pos.z), P.z);
       camera.position.copy(cam.pos); camera.lookAt(lookAt);
       skyBox.position.copy(cam.pos);
       // specks wrap around the camera
@@ -904,6 +937,15 @@
       updateCamera(dt);
       Sfx.update(dt);
       renderer.render(scene, camera);
+      if (shotAsk) {   // one frame drawn sharper than the game runs, just for the picture
+        shotAsk = false;
+        const big = Math.min(window.devicePixelRatio || 1, 3);
+        try {
+          if (big > pr) { renderer.setPixelRatio(big); renderer.render(scene, camera); }
+          takePhoto();
+        } catch (err) { hint('The photo did not work this time.', 5); }
+        if (big > pr) renderer.setPixelRatio(pr);
+      }
       // drop resolution once if the phone cannot keep up
       frames++; if (raw > 0.034) slow++;
       if (frames === 240) { if (slow > 120 && pr > 1) { pr = Math.max(1, pr - 0.5); renderer.setPixelRatio(pr); resize(); } frames = 0; slow = 0; }
