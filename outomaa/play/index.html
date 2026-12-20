@@ -60,6 +60,16 @@ button:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
 #jump.on { background: rgba(255, 217, 138, 0.32); }
 #bark { position: absolute; right: calc(var(--sr) + 36px); bottom: calc(var(--sb) + 134px); width: 68px; height: 68px; border-radius: 50%; border: 2px solid var(--line); background: var(--deep); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; font-size: 12px; }
 #bark:active { background: rgba(255, 143, 184, 0.35); }
+/* Shown only while Minni stands at a place that has something more. */
+#more { position: absolute; right: calc(var(--sr) + 26px); bottom: calc(var(--sb) + 216px); min-width: 88px; height: 46px; padding: 0 18px; border-radius: 23px; border: 2px solid var(--lamp); background: rgba(40, 30, 14, 0.62); color: var(--lamp); font-weight: 700; font-size: 14px; letter-spacing: 0.05em; white-space: nowrap; opacity: 0; transform: translateY(10px) scale(0.9); pointer-events: none; transition: opacity 0.35s, transform 0.35s; }
+#more.on { opacity: 1; transform: none; pointer-events: auto; animation: morePulse 2.6s ease-in-out infinite; }
+#more.back { animation: none; bottom: calc(var(--sb) + 26px); background: var(--deep); border-color: var(--line); color: var(--ink); }
+@keyframes morePulse { 50% { box-shadow: 0 0 0 9px rgba(255, 217, 138, 0.16); } }
+#hud.busy #stick, #hud.busy #bark, #hud.busy #jump, #hud.busy #top, #hud.busy #region, #hud.busy #look { visibility: hidden; }
+#veil { position: fixed; inset: 0; background: #0a0818; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+#veil.on { opacity: 1; }
+#scope { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 50%, transparent 0, transparent 40vmin, rgba(20, 14, 6, 0.9) 40.6vmin, #000 43vmin); }
+#scope.on { opacity: 1; }
 
 .ov { position: fixed; inset: 0; display: flex; padding: calc(var(--st) + 20px) calc(var(--sr) + 24px) calc(var(--sb) + 24px) calc(var(--sl) + 24px); }
 #title { align-items: flex-end; background: linear-gradient(to top, rgba(18, 14, 36, 0.86), rgba(18, 14, 36, 0) 62%); }
@@ -134,6 +144,8 @@ h1 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size:
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="scope"></div>
+<div id="veil"></div>
 
 <div id="hud" hidden>
   <div id="stick"><div id="base"><div id="knob"></div></div></div>
@@ -148,6 +160,7 @@ h1 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size:
   <div id="hint"></div>
   <button id="bark" type="button">Bark</button>
   <button id="jump" type="button">Jump</button>
+  <button id="more" type="button"></button>
 </div>
 
 <div id="title" class="ov">
@@ -220,6 +233,7 @@ h1 { font-family: var(--serif); font-style: italic; font-weight: 400; font-size:
 <script src="js/tales2.js"></script>
 <script src="js/tales3.js"></script>
 <script src="js/tales4.js"></script>
+<script src="js/more.js"></script>
 <script src="js/sky.js"></script>
 <script src="js/beasts.js"></script>
 <script src="js/habits.js"></script>

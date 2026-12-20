@@ -52,6 +52,8 @@ const Sfx = (() => {
 
   return {
     start,
+    // a short piece of notes: [frequency, when, how long, how loud, wave, glide to]
+    tune(list) { for (const n of list) tone(n[0], n[1], n[2], n[3], n[4], n[5] || undefined); },
     setOn(v) { on = v; if (ctx) master.gain.setTargetAtTime(v ? 0.9 : 0, ctx.currentTime, 0.05); },
     pause() { if (ctx && ctx.state === 'running') ctx.suspend(); },
     resume() { if (ctx && ctx.state === 'suspended') ctx.resume(); },

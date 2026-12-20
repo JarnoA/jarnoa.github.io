@@ -197,6 +197,7 @@ function moreOddities(K) {
       for (let i = 0; i < 3; i++) { const a = i * TAU / 3; stick(B, Math.cos(a) * 2.6, 0, Math.sin(a) * 2.6, -Math.cos(a) * 2.6, 5.6, -Math.sin(a) * 2.6, 6.2, 0.13, WOOD, WOOD2); }
       B.add(T.ball, M(0, 5.7, 0, 0.5, 0.5, 0.5), BRASS2);
       const a = r() * TAU, dx = Math.cos(a) * 0.72, dz = Math.sin(a) * 0.72, dy = 0.7;
+      o.aim = [dx, dy, dz];   // looked along by the Look button
       stick(B, -dx * 2.6, 5.9 - dy * 2.6, -dz * 2.6, dx, dy, dz, 7.4, 0.42, BRASS, BRASS2); stick(B, -dx * 3.4, 5.9 - dy * 3.4, -dz * 3.4, dx, dy, dz, 1, 0.26, DARK);
       B.add(T.ring, M(dx * 4.8, 5.9 + dy * 4.8, dz * 4.8, 0.5, 0.5, 1.4, Math.PI / 2 - 0.77, 0, 0), BRASS2);
       G.add(T.ico, M(dx * 4.75, 5.9 + dy * 4.75, dz * 4.75, 0.34, 0.34, 0.34), C(0xa0c8ff));

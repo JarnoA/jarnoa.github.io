@@ -240,7 +240,7 @@
     const lampGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.glowTex, color: 0xffd98a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     lampGlow.scale.setScalar(0.9); lampGlow.position.set(0, 0.74, 0.64); who.add(lampGlow);
     const lantern = new THREE.PointLight(0xffd9a0, 1, 30, 1.6); lantern.position.set(0, 1.5, 0.5); who.add(lantern);
-    let happy = 0, barkT = 0, boostT = 0;
+    let happy = 0, barkT = 0, boostT = 0, more = null;
     // A short scene Minni plays: sitting, eating, howling. Moving the stick ends it once the hold is over.
     const act = { kind: null, t: 0, dur: 0, hold: 0, face: null, yaw: null, to: null, rate: 2, lift: 0, liftNow: 0, next: null, nextDur: 5 };
     function setAct(kind, o) {
@@ -532,7 +532,7 @@
           tx = P.x + Math.sin(a) * dist; tz = P.z + Math.cos(a) * dist; lazy = 2.6; pull = 1.7; top = 13.5;
         }
         // a friend with something of its own in mind goes there instead
-        if (f.mood && !on) { tx = f.mx; tz = f.mz; lazy = 0.5; pull = 2.4; top = f.mood === 'ahead' ? 19 : 9; }
+        if (f.mood && !on) { tx = f.mx; tz = f.mz; lazy = 0.5; pull = 2.4; top = f.mood === 'ahead' || f.mood === 'found' ? 19 : 9; }
         const dx = tx - f.x, dz = tz - f.z;
         let d = Math.hypot(dx, dz), sp = 0;
         if (d > 70) { f.x = tx; f.z = tz; d = 0; f.y = -1e9; }
@@ -544,7 +544,7 @@
           if (near && W.blocked(nx, nz, f.y, su) && !W.blocked(f.x, f.z, f.y, su) && Math.hypot(P.x - f.x, P.z - f.z) < 34) { if (!W.blocked(nx, f.z, f.y, su)) f.x = nx; else if (!W.blocked(f.x, nz, f.y, su)) f.z = nz; else sp = 0; }
           else { f.x = nx; f.z = nz; }
           f.face += angDiff(Math.atan2(dx, dz), f.face) * Math.min(1, dt * 10);
-        } else { f.going = false; f.face += angDiff(on ? ride.yaw : f.mood === 'ahead' ? Math.atan2(P.x - f.x, P.z - f.z) : P.yaw, f.face) * Math.min(1, dt * 3); }
+        } else { f.going = false; f.face += angDiff(on ? ride.yaw : f.mood === 'ahead' || f.mood === 'found' ? Math.atan2(P.x - f.x, P.z - f.z) : P.yaw, f.face) * Math.min(1, dt * 3); }
         f.walk += sp * dt; f.hop = Math.max(0, f.hop - dt * 2.5);
         const g0 = Math.max(W.ground(f.x, f.z), -0.5);
         let gy = g0;
@@ -558,6 +558,9 @@
           const want = !there ? 0 : f.mood === 'look' ? 0.55 + Math.sin(t * 9 + f.ph) * 0.08 : f.mood === 'rest' ? 0.3 : 0;
           f.c.head.rotation.x += (want - f.c.head.rotation.x) * Math.min(1, dt * 5);
           const low = there && f.mood === 'rest' ? -0.16 : 0; f.c.g.position.y += low * f.c.g.scale.y;
+          // the head turns to what it is looking at
+          const gz = f.gaze, hy = gz && there && f.mood !== 'rest' && f.mood !== 'look' ? clamp(angDiff(Math.atan2(gz.x - f.x, gz.z - f.z), f.face), -1.1, 1.1) : 0;
+          f.c.head.rotation.y += (hy - f.c.head.rotation.y) * Math.min(1, dt * 4);
         }
         if (f.mood) { f.arrived = there; }
       });
@@ -565,17 +568,35 @@
     // ---------- friends have a will of their own ----------
     // Now and then one of them goes to look at something, runs ahead and waits, lies down for a while,
     // or comes to sit right beside Minni when she stands still. Never more than two at a time.
-    let near = false, moodScan = 0, stillT = 0, specialT = 6;
+    let near = false, moodScan = 0, stillT = 0, specialT = 6, ledCd = 40;
+    // Each kind has its own way. a: how often it runs ahead, l: how often it goes to look at something (the rest of
+    // the time it lies down), d: how likely it is to let the first bark go by, f: how keen it is to find a place first.
+    const WILL = { cat: { a: 0.12, l: 0.4, d: 0.55, f: 0.1 }, fox: { a: 0.45, l: 0.42, d: 0.2, f: 0.55 }, hedgehog: { a: 0.04, l: 0.66, d: 0.35, f: 0.12 }, shepherd: { a: 0.42, l: 0.25, d: 0, f: 0.5 }, robot: { a: 0.3, l: 0.7, d: 0.1, f: 0.3 }, any: { a: 0.4, l: 0.4, d: 0.25, f: 0.2 } };
+    const will = f => WILL[f.info.kind] || WILL.any, led = new Set();
+    const voice = f => { if (f.info.kind === 'cat') Sfx.meow(); else if (f.info.kind === 'shepherd') Sfx.woof(); else if (f.info.kind === 'robot') Sfx.beep(); else Sfx.chirp(); };
     const landAt = (x, z) => W.ground(x, z) > 0.4 && !W.blocked(x, z, W.ground(x, z));
     function updateMoods(dt) {
       near = false; for (const o of W.active.values()) if (o.solids && Math.hypot(o.info.x - P.x, o.info.z - P.z) < o.solidR * (o.group.scale.x || 1) + 45) { near = true; break; }
       const still = P.onGround && !P.swim && Math.hypot(P.vx, P.vz) < 0.5; stillT = still ? stillT + dt : 0;
       let busy = 0;
+      ledCd -= dt;
       for (const f of party) {
+        if (f.heard > 0) f.heard -= dt;
+        // what it is looking at just now: a place nearby, Minni, or nothing in particular
+        f.gazeT = (f.gazeT || 0) - dt;
+        if (f.gazeT <= 0) {
+          f.gazeT = 2 + rnd() * 5; f.gaze = null; const u = rnd();
+          if (u < 0.5) { let bd = 85; for (const o of W.active.values()) { const d = Math.hypot(o.info.x - f.x, o.info.z - f.z); if (d < bd && d > 4) { bd = d; f.gaze = o.info; } } }
+          else if (u < 0.75) f.gaze = P;
+        }
         if (!f.mood) { f.moodCd -= dt; continue; }
         busy++; f.moodT -= dt;
         const dm = Math.hypot(f.x - P.x, f.z - P.z);
-        let end = f.moodT <= 0 || dm > 30 || ride.on || P.swim;
+        let end = f.moodT <= 0 || dm > (f.mood === 'found' ? 115 : 30) || ride.on || P.swim;
+        if (f.mood === 'found') {   // waits by what it has found, and says so
+          if (f.arrived) { f.callT -= dt; if (f.callT <= 0) { f.callT = 2.6; f.hop = 1; if (f.calls++ < 3) voice(f); } }
+          if (Math.hypot(P.x - f.mx, P.z - f.mz) < 9 || (f.lead && f.lead.found)) end = true;
+        }
         if (f.mood === 'ahead' && f.arrived && dm < 4.5) end = true;
         if (f.mood === 'rest' && dm > 15) end = true;
         if (f.mood === 'near' && !still) { if (f.moodT > 1.2) f.moodT = 1.2; }
@@ -591,11 +612,24 @@
         const a = P.yaw + (rnd() < 0.5 ? 1 : -1) * (1.2 + rnd() * 0.6);
         f.mood = 'near'; f.mx = P.x + Math.sin(a) * 2.3; f.mz = P.z + Math.cos(a) * 2.3; f.moodT = 30; return;
       }
-      const u = rnd();
-      if (u < 0.4 && !still) {   // run ahead and wait
+      const wl = will(f), u = rnd();
+      // has seen something Minni has not been to yet: runs there and waits by it
+      if (!still && ledCd <= 0 && rnd() < wl.f) {
+        let best = null, bd = 75;
+        for (const o of W.active.values()) { if (o.found || o.info.type === 'gate' || led.has(o.info.id)) continue; const d = Math.hypot(o.info.x - P.x, o.info.z - P.z); if (d > 24 && d < bd) { bd = d; best = o; } }
+        if (best) {
+          const a = Math.atan2(P.x - best.info.x, P.z - best.info.z), rr = (best.solidR || 3) * (best.group.scale.x || 1) + 4, x = best.info.x + Math.sin(a) * rr, z = best.info.z + Math.cos(a) * rr;
+          if (landAt(x, z)) {
+            f.mood = 'found'; f.mx = x; f.mz = z; f.moodT = 50; f.callT = 0; f.calls = 0; f.lead = best; f.arrived = false; led.add(best.info.id); ledCd = 140 + rnd() * 120;
+            if (!save.ledHint) { save.ledHint = 1; hint(f.info.name + ' has seen something and run ahead to it.', 7); }
+            return;
+          }
+        }
+      }
+      if (u < wl.a && !still) {   // run ahead and wait
         const x = P.x + Math.sin(P.yaw) * 13, z = P.z + Math.cos(P.yaw) * 13;
         if (landAt(x, z)) { f.mood = 'ahead'; f.mx = x; f.mz = z; f.moodT = 11; return; }
-      } else if (u < 0.8) {   // go and look at something: the nearest light or place, or just a good smell
+      } else if (u < wl.a + wl.l) {   // go and look at something: the nearest light or place, or just a good smell
         let best = null, bd = 30 * 30;
         W.forWisps(P.x, P.z, w => { const d2 = (w.x - f.x) * (w.x - f.x) + (w.z - f.z) * (w.z - f.z); if (d2 < bd && d2 > 9) { bd = d2; best = w; } return false; });
         let x, z;
@@ -620,7 +654,13 @@
       if (barkCd > 0 || mode !== 'play') return;
       barkCd = 0.7; Sfx.bark(); happy = Math.max(happy, 1.5); barkT = 0.35;
       for (const h of hoppers) if (Math.hypot(h.x - P.x, h.z - P.z) < 9 && h.hop < 0) h.wait = 0;
-      for (const f of party) f.hop = 1;
+      // A bark calls back a friend that has gone off on its own, though some let the first one go by.
+      for (const f of party) {
+        if (f.mood && f.mood !== 'near' && f.mood !== 'found') {
+          if (f.heard > 0 || rnd() >= will(f).d) { f.mood = null; f.arrived = false; f.moodCd = 25 + rnd() * 40; f.hop = 1; f.heard = 0; }
+          else { f.heard = 8; f.hop = 0.45; }
+        } else f.hop = 1;
+      }
       habits.onBark();
       const called = beasts.onBark() || life.onBark() || callMammoth();
       let best = null, bd = 200;
@@ -929,7 +969,7 @@
     $('copyOpen').addEventListener('click', () => { const t = $('copyText').value.trim(); if (t) readCopy(t); else { $('copyFile').value = ''; $('copyFile').click(); } });
     $('copyText').addEventListener('input', () => { $('copyOpen').textContent = $('copyText').value.trim() ? 'Use the pasted text' : 'Open a copy'; });
     $('copyFile').addEventListener('change', () => { const f = $('copyFile').files && $('copyFile').files[0]; if (!f) return; const r = new FileReader(); r.onload = () => readCopy(r.result); r.onerror = () => copySays('The file could not be read. Nothing was changed.'); r.readAsText(f); });
-    window.onAndroidBack = () => { if (!$('copy').hidden) { closeCopy(); return true; } if (mode === 'journal') { closeJournal(); return true; } if (mode === 'play') { openJournal(); return true; } return false; };
+    window.onAndroidBack = () => { if (!$('copy').hidden) { closeCopy(); return true; } if (more && more.on()) { more.stop(); return true; } if (mode === 'journal') { closeJournal(); return true; } if (mode === 'play') { openJournal(); return true; } return false; };
     function snap(now) { save.x = P.x; save.z = P.z; save.yaw = P.yaw; persist(now === true); }
     window.pauseGame = () => { snap(true); Sfx.pause(); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) { snap(true); Sfx.pause(); } else Sfx.resume(); });
@@ -1037,6 +1077,7 @@
       const kx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
       const ky = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
       let mx = clamp(inp.mx + kx, -1, 1), my = clamp(inp.my + ky, -1, 1);
+      if (more && more.on()) { mx = 0; my = 0; inp.jumpEdge = false; }   // Minni stays put while a place shows what it has
       if (act.kind) {
         act.t += dt;
         if (act.t < act.hold) { mx = 0; my = 0; inp.jumpEdge = false; }
@@ -1074,7 +1115,7 @@
       if (!ride.on && sf > g && W.sfSteep && P.onGround) { P.x += W.sfX * 6 * dt; P.z += W.sfZ * 6 * dt; }   // too round to stand on
       const high = P.y - Math.max(g, 0);
       Sfx.scene(P.swim || (ride.on && ride.kind === 'whale') ? 1 : clamp((3 - g) / 4, 0, 0.8), clamp(P.y / 40 + high / 16, 0, 1));
-      if (!lookDone && ((P.onGround && high > 11) || high > 17)) { lookT += dt; if (lookT > 0.9) lookout(); } else lookT = 0;
+      if (!lookDone && !(more && more.on()) && ((P.onGround && high > 11) || high > 17)) { lookT += dt; if (lookT > 0.9) lookout(); } else lookT = 0;
       const grav = 26 * W.grav, jumpV = (10.5 + Math.min(5, save.wisps * 0.04)) * Math.sqrt(Math.max(W.grav, 0.6));
       if (inp.jumpEdge && P.onGround) { P.vy = jumpV; P.onGround = false; P.air = 0; Sfx.jump(); if (ride.on) { ride.on = false; ride.block = 2.5; P.vx = Math.sin(P.yaw) * 6; P.vz = Math.cos(P.yaw) * 6; } }
       inp.jumpEdge = false;
@@ -1215,12 +1256,14 @@
     function updateCamera(dt) {
       // Above the horizon the camera circles Minni. Dragging further down keeps it low behind her
       // and tilts the view up instead, so the sky can be looked at.
-      const D = 8.5, orbit = Math.max(cam.pitch, -0.12), up = Math.max(0, -0.12 - cam.pitch), cp = Math.cos(orbit);
-      want.set(P.x - Math.sin(cam.yaw) * cp * D, P.y + 1.8 + Math.sin(orbit) * D, P.z - Math.cos(cam.yaw) * cp * D);
+      if (more && more.camera(dt, T)) { skyBox.position.copy(camera.position); return; }
+      const zk = more ? 0.35 + 0.65 * more.size() : 1;   // closer to a small Minni, farther from a large one
+      const D = 8.5 * zk, orbit = Math.max(cam.pitch, -0.12), up = Math.max(0, -0.12 - cam.pitch), cp = Math.cos(orbit);
+      want.set(P.x - Math.sin(cam.yaw) * cp * D, P.y + 1.8 * zk + Math.sin(orbit) * D, P.z - Math.cos(cam.yaw) * cp * D);
       const floor = Math.max(W.ground(want.x, want.z), 0) + 0.9;
       if (want.y < floor) want.y = floor;
       cam.pos.lerp(want, 1 - Math.exp(-dt * 10));
-      lookAt.set(P.x, P.y + 1.7 + Math.tan(up) * Math.hypot(P.x - cam.pos.x, P.z - cam.pos.z), P.z);
+      lookAt.set(P.x, P.y + 1.7 * zk + Math.tan(up) * Math.hypot(P.x - cam.pos.x, P.z - cam.pos.z), P.z);
       camera.position.copy(cam.pos); camera.lookAt(lookAt);
       skyBox.position.copy(cam.pos);
       // specks wrap around the camera
@@ -1233,6 +1276,9 @@
       }
       spGeo.attributes.position.needsUpdate = true;
     }
+
+    // ---------- places with something more ----------
+    more = makeMore({ scene, camera, W, P, who, hint, Sfx, save, mode: () => mode, baseFov: () => (window.innerWidth < window.innerHeight ? 78 : 62), setTime: v => { save.time = v; }, getTime: () => save.time });
 
     // ---------- main loop ----------
     let last = performance.now(), T = 0, saveT = 0, slow = 0, frames = 0;
@@ -1267,6 +1313,7 @@
       updateFriends(T, dt, mode === 'play'); updateHerds(T, dt); life.update(T, dt, mode === 'play'); beasts.update(T, dt, mode === 'play');
       if (noteT > 0 && mode === 'play') { noteT -= dt; if (noteT <= 0 && theme.note) hint(theme.note, 11); }
       habits.update(T, dt, mode === 'play');
+      more.update(T, dt, mode === 'play' && !trans);
       updateSky(mode === 'journal' ? 0 : dt);
       updateCamera(dt);
       Sfx.update(dt);
@@ -1290,7 +1337,7 @@
       P, W, cam, inp, keys, get save() { return save; }, get mode() { return mode; },
       goRealm, ride, lookout, buildHome, setWonder, loadCards,
       start: startPlay, tp(x, z) { P.x = x; P.z = z; W.update(x, z, 999); P.y = Math.max(W.ground(x, z), -0.95); P.vy = 0; cam.pos.set(x, P.y + 5, z - 9); },
-      setTime(v) { save.time = v; }, travel, renderer, scene, friends, party, bark, mammoths, habits, life, beasts, skySights, themeFor, act, enterRealm, get theme() { return theme; }, get firstFriend() { return firstFriend; }
+      setTime(v) { save.time = v; }, leadNow() { ledCd = 0; moodScan = 0; led.clear(); }, travel, renderer, scene, friends, party, bark, mammoths, habits, life, beasts, skySights, more, themeFor, act, enterRealm, get theme() { return theme; }, get firstFriend() { return firstFriend; }
     };
   }
 
