@@ -780,6 +780,7 @@
     const km = d => (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km');
     function openJournal() {
       mode = 'journal'; $('journal').hidden = false; snap();
+      setTimeout(() => { $('jScroll').scrollTop = 0; }, 0);
       $('stDist').textContent = km(save.dist); $('stPlaces').textContent = save.found.length; $('stWisps').textContent = save.wisps; $('stRealms').textContent = save.realms; $('stFriends').textContent = save.friends.length;
       $('friendsLine').textContent = save.friends.length ? 'Friends: ' + save.friends.slice(0, 40).map(f => f.n + ' the ' + kindWord(f.k)).join(', ') : 'No friends met yet. A pink light means someone is waiting.';
       const sa = save.seenAt || {};
