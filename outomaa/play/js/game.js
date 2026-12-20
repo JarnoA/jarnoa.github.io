@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const $ = id => document.getElementById(id);
-  const SAVE_KEY = 'outomaa-v2', DAY = 480;
+  const SAVE_KEY = 'outomaa-v2', DAY = 480, ROBOT_NAME = 'Rolle';
   let save, booted = false;
 
   function fresh() {
@@ -18,6 +18,9 @@
     save = Object.assign(fresh(), s || {});
     if (!(save.realm >= 0)) save.realm = 0;
     if (!(save.realms >= 1)) save.realms = Math.max(save.realm + 1, 1 + Math.max(0, ...Object.keys(save.themes || {}).map(Number).filter(n => n >= 0)));
+    // The food robot has a name of its own since 1.7. The one it carried in older saves goes, wherever it was written down.
+    const rb = (save.friends || []).find(f => f && f.id === 'sp:robot');
+    if (rb && rb.n !== ROBOT_NAME) { const old = rb.n; rb.n = ROBOT_NAME; for (const f of save.found || []) if (f && f.w) f.w = f.w.map(n => n === old ? ROBOT_NAME : n); }
   }
   let wiped = false, nativeAt = 0;
   function nativeGet(key) { try { return window.AndroidStore ? JSON.parse(window.AndroidStore.get(key) || 'null') : null; } catch (e) { return null; } }
@@ -462,7 +465,7 @@
     const kindWord = k => (k === 'shepherd' ? 'German shepherd' : k === 'robot' ? 'food robot' : k);
     const SPECIAL = {
       friidu: { id: 'sp:friidu', kind: 'shepherd', name: 'Friidu', seed: 11, after: 'Friidu is the only dog Minni has ever put up with.' },
-      robot: { id: 'sp:robot', kind: 'robot', name: 'Alepa', seed: 12, after: 'It was on its way somewhere with somebody\'s shopping. Now it follows Minni.' }
+      robot: { id: 'sp:robot', kind: 'robot', name: ROBOT_NAME, seed: 12, after: 'It was on its way somewhere with somebody\'s shopping. Now it follows Minni.' }
     };
     const isSpecial = f => f.info.id.slice(0, 3) === 'sp:';
     function addFriend(info) {
@@ -873,7 +876,60 @@
     }
     $('closeBtn').addEventListener('click', closeJournal);
     $('soundBtn').addEventListener('click', () => { save.sound = !save.sound; Sfx.setOn(save.sound); $('soundBtn').textContent = 'Sound: ' + (save.sound ? 'on' : 'off'); persist(); });
-    window.onAndroidBack = () => { if (mode === 'journal') { closeJournal(); return true; } if (mode === 'play') { openJournal(); return true; } return false; };
+    // ---------- a copy of the game ----------
+    // Everything lives on this one phone. A copy is a small file the player keeps: on a new phone it is opened here
+    // and the walk goes on. Postcards travel with it.
+    let copyIn = null;
+    function copyText(withCards) {
+      snap(true);
+      let cards = null; if (withCards) try { cards = loadCards(); } catch (e) { cards = null; }
+      return JSON.stringify({ app: 'outomaa', v: 1, at: Date.now(), save, cards });
+    }
+    function copySays(t) { $('copyNote').textContent = t; }
+    function copyLine(sv) { const n = (c, w) => c + ' ' + w + (c === 1 ? '' : 's'); return km(sv.dist || 0) + ' walked, ' + n((sv.found || []).length, 'place') + ', ' + n((sv.friends || []).length, 'friend') + ', ' + n(sv.realms || 1, 'world'); }
+    function copyButtons() { const ask = !!copyIn; $('copySave').hidden = ask; $('copyOpen').hidden = ask; $('copyText').hidden = ask; $('copyUse').hidden = !ask; $('copyClose').textContent = ask ? 'Keep what is here' : 'Back'; }
+    function openCopy() { copyIn = null; $('copyText').value = ''; copySays('On this phone now: ' + copyLine(save) + '.'); copyButtons(); $('copy').hidden = false; }
+    function closeCopy() { if (copyIn) { copyIn = null; copySays('Nothing was changed.'); copyButtons(); return; } $('copy').hidden = true; }
+    function saveCopy() {
+      const d = new Date(), name = 'Outomaa-' + d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + '.json';
+      try {
+        const A = window.AndroidShare;
+        if (A && A.file) {
+          if (A.file(copyText(true), name)) copySays('Saved in this phone\'s Downloads as ' + name + '. Send it to yourself too, so it is somewhere else than on this phone.');
+          else if (A.text && A.text(copyText(false))) copySays('This phone cannot save the file, so the copy goes out as text. Send it to yourself. Photos are not in it.');
+          else copySays('This phone would not let the copy out. Nothing was changed.');
+          return;
+        }
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([copyText(true)], { type: 'application/json' })); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        copySays('Saved as ' + name + ' where this browser puts its downloads. Keep it somewhere safe.');
+      } catch (e) { copySays('The copy could not be saved: ' + e.message); }
+    }
+    function readCopy(text) {
+      let c = null; try { c = JSON.parse(String(text).trim()); } catch (e) { c = null; }
+      if (!c || c.app !== 'outomaa' || !c.save || typeof c.save !== 'object' || c.save.seed == null || !Array.isArray(c.save.found)) { copySays('That is not a copy of this game, or part of it is missing. Nothing was changed.'); return; }
+      copyIn = c;
+      copySays('The copy' + (c.at ? ' from ' + new Date(c.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '') + ': ' + copyLine(c.save) + '. On this phone now: ' + copyLine(save) + '. Using the copy replaces what is on this phone.');
+      copyButtons();
+    }
+    function useCopy() {
+      if (!copyIn) return;
+      try {
+        const sv = Object.assign(fresh(), copyIn.save); sv.ts = Date.now();
+        const str = JSON.stringify(sv); wiped = true;   // the game now running must not write over it on its way out
+        localStorage.setItem(SAVE_KEY, str); nativePut(SAVE_KEY, str);
+        if (Array.isArray(copyIn.cards)) { const cs = JSON.stringify(copyIn.cards.slice(0, 24)); try { localStorage.setItem(CARD_KEY, cs); } catch (e) { /* no room for the photos */ } nativePut(CARD_KEY, cs); }
+        location.reload();
+      } catch (e) { wiped = false; copyIn = null; copyButtons(); copySays('The copy could not be used: ' + e.message + '. Nothing was changed.'); }
+    }
+    $('copyBtn').addEventListener('click', openCopy);
+    $('titleCopy').addEventListener('click', openCopy);
+    $('copyClose').addEventListener('click', closeCopy);
+    $('copySave').addEventListener('click', saveCopy);
+    $('copyUse').addEventListener('click', useCopy);
+    $('copyOpen').addEventListener('click', () => { const t = $('copyText').value.trim(); if (t) readCopy(t); else { $('copyFile').value = ''; $('copyFile').click(); } });
+    $('copyText').addEventListener('input', () => { $('copyOpen').textContent = $('copyText').value.trim() ? 'Use the pasted text' : 'Open a copy'; });
+    $('copyFile').addEventListener('change', () => { const f = $('copyFile').files && $('copyFile').files[0]; if (!f) return; const r = new FileReader(); r.onload = () => readCopy(r.result); r.onerror = () => copySays('The file could not be read. Nothing was changed.'); r.readAsText(f); });
+    window.onAndroidBack = () => { if (!$('copy').hidden) { closeCopy(); return true; } if (mode === 'journal') { closeJournal(); return true; } if (mode === 'play') { openJournal(); return true; } return false; };
     function snap(now) { save.x = P.x; save.z = P.z; save.yaw = P.yaw; persist(now === true); }
     window.pauseGame = () => { snap(true); Sfx.pause(); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) { snap(true); Sfx.pause(); } else Sfx.resume(); });
@@ -973,7 +1029,7 @@
       for (const f of party) f.hop = 1;
       W.rethink(P.x, P.z);
       if (o.info.wonder) { banner('A wonder', o.info.name, 8); Sfx.finale(); happy = 6; setTimeout(() => hint(W.wonder ? W.wonder.say : '', 13), 8500); }
-      else { banner('You found', o.info.name, 5); Sfx.discover(); happy = 3; const st = placeStory(rec); if (st) setTimeout(() => { if (mode === 'play') hint(st, 10); }, 5600); }
+      else { const tale = typeof NAME_FIX !== 'undefined' && NAME_FIX[o.info.type]; banner(tale ? LM_LABEL[o.info.type] : 'You found', o.info.name, tale ? 6 : 5); Sfx.discover(); happy = 3; const st = placeStory(rec); if (st) setTimeout(() => { if (mode === 'play') hint(st, Math.max(10, Math.min(26, st.length / 13))); }, tale ? 6400 : 5600); }
       persist();
     }
 
@@ -1234,7 +1290,7 @@
       P, W, cam, inp, keys, get save() { return save; }, get mode() { return mode; },
       goRealm, ride, lookout, buildHome, setWonder, loadCards,
       start: startPlay, tp(x, z) { P.x = x; P.z = z; W.update(x, z, 999); P.y = Math.max(W.ground(x, z), -0.95); P.vy = 0; cam.pos.set(x, P.y + 5, z - 9); },
-      setTime(v) { save.time = v; }, travel, renderer, friends, party, bark, mammoths, habits, life, beasts, skySights, themeFor, act, enterRealm, get theme() { return theme; }, get firstFriend() { return firstFriend; }
+      setTime(v) { save.time = v; }, travel, renderer, scene, friends, party, bark, mammoths, habits, life, beasts, skySights, themeFor, act, enterRealm, get theme() { return theme; }, get firstFriend() { return firstFriend; }
     };
   }
 

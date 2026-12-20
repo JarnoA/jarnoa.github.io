@@ -833,34 +833,55 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
   };
 
   // ---------- landmarks: the big things worth walking to ----------
-  // What a column of light leads to must not be guessable. So a world shows each kind of place at most twice,
-  // neighbours are never the same kind, and when a kind is used up its light leads to an oddity instead:
-  // a thing that stands only once in that world.
-  const KIND_MAX = 2, ODD = typeof ODD_DEFS !== 'undefined' ? Object.keys(ODD_DEFS) : [];
-  let poolKey = null, pool = [], oddOrder = [];
+  // What a column of light leads to must not be guessable. So:
+  //  - a world shows each of its own kinds of place at most twice;
+  //  - every other light leads to a one-off: a thing that stands once in a world, and that Minni has not
+  //    found in ANY world before, for as long as there are such things left;
+  //  - each world draws its one-offs from its own stretch of the list, so that the thing left unvisited
+  //    in one world is not standing in the next one too;
+  //  - nothing is the same kind as a place close by.
+  const KIND_MAX = 2, ODD = typeof ODD_DEFS !== 'undefined' ? Object.keys(ODD_DEFS) : [], ODD_SPAN = 9, ODD_STEP = 37;   // worlds next to each other start 37 apart in the list
+  let poolKey = null, pool = [], oddOrder = null;
   function kindCounts() {
-    const n = new Map(), pre = W.realm + ':';
-    if (W.foundType) for (const [id, t] of W.foundType) if (id.indexOf(pre) === 0) n.set(t, (n.get(t) || 0) + 1);
+    const n = new Map(), all = new Map(), pre = W.realm + ':';
+    if (W.foundType) for (const [id, t] of W.foundType) { all.set(t, (all.get(t) || 0) + 1); if (id.indexOf(pre) === 0) n.set(t, (n.get(t) || 0) + 1); }
+    n.all = all;
     return n;
   }
+  function nearKinds(a, b) {
+    const s = new Set();
+    for (let da = -2; da <= 2; da++) for (let db = -2; db <= 2; db++) { if (!da && !db) continue; const L = lmCache.get((a + da) + ',' + (b + db)); if (L) s.add(L.type); }
+    return s;
+  }
+  function pickOdd(a, b, n, near) {
+    const N = oddOrder.length; if (!N) return null;
+    const from = ((W.realm * ODD_STEP) % N + N) % N;
+    let lvl = 1e9; const open = [];
+    for (let i = 0; i < N; i++) { const k = oddOrder[(from + i) % N]; if (n.get(k) || !MAKERS[k]) continue; const g = n.all.get(k) || 0; if (g < lvl) { lvl = g; open.length = 0; } if (g === lvl) open.push(k); }
+    if (!open.length) return null;
+    // not one that already stands somewhere else in this world, waiting to be found
+    const out = new Set(); for (const L of lmCache.values()) if (L && !foundIds.has(L.id)) out.add(L.type);
+    const m = Math.min(ODD_SPAN, open.length), st = Math.floor(hash(a, b, 37) * m) % m;
+    for (let i = 0; i < open.length; i++) { const k = open[(st + i) % open.length]; if (!out.has(k)) return k; }
+    for (let i = 0; i < open.length; i++) { const k = open[(st + i) % open.length]; if (!near.has(k)) return k; }
+    return open[st];
+  }
   function pickKind(a, b, pl) {
-    if (poolKey !== W.realm) {
-      poolKey = W.realm;
-      const rr = realmRand(W.realm + 77); oddOrder = ODD.slice();
+    if (!oddOrder) {
+      const rr = realmRand(4242); oddOrder = ODD.slice();
       for (let i = oddOrder.length - 1; i > 0; i--) { const j = Math.floor(rr() * (i + 1)), t = oddOrder[i]; oddOrder[i] = oddOrder[j]; oddOrder[j] = t; }
-      pool = Array.from(new Set(pl || LM_TYPES.slice(1))).filter(k => MAKERS[k]);
-      // a few oddities belong to the world from the start, mixed in between its own places
-      const extra = Math.max(2, 7 - pool.length), mixed = [];
-      for (let i = 0; i < pool.length; i++) { mixed.push(pool[i]); if (i < extra && oddOrder[i]) mixed.push(oddOrder[i]); }
-      pool = mixed;
     }
-    const n = kindCounts(), len = pool.length, start = (((a + 2 * b) % len) + len) % len, cap = k => (ODD_DEFS && ODD_DEFS[k] ? 1 : KIND_MAX);
-    for (let lvl = 0; lvl < KIND_MAX; lvl++) for (let i = 0; i < len; i++) { const k = pool[(start + i) % len]; if ((n.get(k) || 0) === lvl && lvl < cap(k)) return k; }
-    // everything this world has was found twice: the oddities it has not shown yet, then whatever was seen least
-    const no = oddOrder.length;
-    for (let i = 0; i < no; i++) { const k = oddOrder[(((a * 3 + b * 5) % no) + no + i) % no]; if (!n.get(k) && MAKERS[k]) return k; }
-    let best = pool[start], bn = 1e9;
-    for (let i = 0; i < len; i++) { const k = pool[(start + i) % len], c = n.get(k) || 0; if (c < bn) { bn = c; best = k; } }
+    if (poolKey !== W.realm) { poolKey = W.realm; pool = Array.from(new Set(pl || LM_TYPES.slice(1))).filter(k => MAKERS[k] && !(ODD_DEFS && ODD_DEFS[k])); }
+    const n = kindCounts(), near = nearKinds(a, b), len = pool.length;
+    // a chequerboard: one light leads to a place of this world, the next to a one-off
+    if (len && ((a + b) & 1) === 0) {
+      const st = Math.floor(hash(a, b, 31) * len) % len;
+      for (let lvl = 0; lvl < KIND_MAX; lvl++) for (let i = 0; i < len; i++) { const k = pool[(st + i) % len]; if ((n.get(k) || 0) === lvl && !near.has(k)) return k; }
+    }
+    const odd = pickOdd(a, b, n, near);
+    if (odd) return odd;
+    let best = pool[0], bn = 1e9;
+    for (let i = 0; i < len; i++) { const k = pool[i], c = (n.get(k) || 0) + (near.has(k) ? 100 : 0); if (c < bn) { bn = c; best = k; } }
     return best;
   }
   // After something is found, the places Minni has not yet come close to are thought over again.
@@ -893,7 +914,7 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
       L = {
         id: W.realm + ':' + a + ':' + b, a, b, type,
         x: (a + 0.2 + 0.6 * hash(a, b, 12)) * LC, z: (b + 0.2 + 0.6 * hash(a, b, 13)) * LC,
-        name: wd ? wd.name : 'The ' + NAME_ADJ[Math.floor(r() * NAME_ADJ.length)] + ' ' + nouns[Math.floor(r() * nouns.length)] + ' of ' + place
+        name: wd ? wd.name : typeof NAME_FIX !== 'undefined' && NAME_FIX[type] ? NAME_FIX[type] : 'The ' + NAME_ADJ[Math.floor(r() * NAME_ADJ.length)] + ' ' + nouns[Math.floor(r() * nouns.length)] + ' of ' + place
       };
       if (wd) L.wonder = true;
     }
@@ -1088,6 +1109,7 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
   if (typeof morePlaces === 'function') Object.assign(MAKERS, morePlaces(placeKit));
   if (typeof moreWonders === 'function') Object.assign(MAKERS, moreWonders(placeKit));
   if (typeof moreOddities === 'function') Object.assign(MAKERS, moreOddities(placeKit));
+  if (typeof moreTales === 'function') Object.assign(MAKERS, moreTales(placeKit));
 
   function addPillar(o) {
     const L = o.info;
