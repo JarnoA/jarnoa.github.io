@@ -840,7 +840,7 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
   //  - each world draws its one-offs from its own stretch of the list, so that the thing left unvisited
   //    in one world is not standing in the next one too;
   //  - nothing is the same kind as a place close by.
-  const KIND_MAX = 2, ODD = typeof ODD_DEFS !== 'undefined' ? Object.keys(ODD_DEFS) : [], ODD_SPAN = 9, ODD_STEP = 37;   // worlds next to each other start 37 apart in the list
+  const KIND_MAX = 2, KIND_AGAIN = 8, ODD = typeof ODD_DEFS !== 'undefined' ? Object.keys(ODD_DEFS) : [], ODD_SPAN = 9, ODD_STEP = 37;   // worlds next to each other start 37 apart in the list
   let poolKey = null, pool = [], oddOrder = null;
   function kindCounts() {
     const n = new Map(), all = new Map(), pre = W.realm + ':';
@@ -876,7 +876,11 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     // a chequerboard: one light leads to a place of this world, the next to a one-off
     if (len && ((a + b) & 1) === 0) {
       const st = Math.floor(hash(a, b, 31) * len) % len;
-      for (let lvl = 0; lvl < KIND_MAX; lvl++) for (let i = 0; i < len; i++) { const k = pool[(st + i) % len]; if ((n.get(k) || 0) === lvl && !near.has(k)) return k; }
+      // Never two of a kind waiting at once: the second one comes only after the first is found, and not before
+      // Minni has found a good few other things in this world. After the second there are no more.
+      const up = new Set(); for (const L of lmCache.values()) if (L && !foundIds.has(L.id)) up.add(L.type);
+      let here = 0; for (const v of n.values()) here += v;
+      for (let lvl = 0; lvl < KIND_MAX; lvl++) for (let i = 0; i < len; i++) { const k = pool[(st + i) % len]; if ((n.get(k) || 0) === lvl && !near.has(k) && !up.has(k) && (lvl === 0 || here >= KIND_AGAIN)) return k; }
     }
     const odd = pickOdd(a, b, n, near);
     if (odd) return odd;
