@@ -109,7 +109,7 @@ const WORLDS = (() => {
     lamassu: mk(cow, { name: 'the Lamassu', s: 2.3, c: 0xe0d0b0, c2: 0xf0e8d0, hc: 0xd8b890, head: [0.5, 0.55, 0.5], snout: null, ear: null, beard: 0x3a2a20, crown: 0xffd24a, ruff: 0x3a2a20, wings: [1.9, 0xe0d0b0, 0xb89a6a, 0.9], tail: ['thin', 0.8, 0xe0d0b0, 0x3a2a20], glow: 0xffe8c0, graze: 0, n: [2, 2], mv: 0.7, say: 'Lamassu, the winged bulls that stood at the gates of the Assyrian palaces. They kept bad things out.' }),
     lions: mk(cat, { name: 'lions', s: 1.8, c: 0xd8a850, c2: 0xf0d8a0, ruff: 0x9a6a2a, tail: ['thin', 1.0, 0xd8a850, 0x6a4a2a], n: [1, 2], mv: 1 }),
     hippos: { when: 'dusk', name: 'hippos', at: 'wade', s: 1.4, b: [1.5, 1.2, 2.6], c: 0x7a6a74, c2: 0xb89aa0, leg: [0.5, 0.4], neck: [0.3, 1.3, 0.5], head: [0.9, 0.7, 0.9], snout: [0.8, 0.55, 0.7], ear: ['r', 0.14], tail: ['short', 0.1], mv: 0.6, n: [2, 3] },
-    mamiwata: mk(biped, { name: 'Mami Wata', at: 'deep', swim: -0.72, s: 1.5, b: [0.6, 1.0, 0.45], leg: [0, 0.1, 0], c: 0x7a4a2a, c2: 0x2a9a8a, arm: [0.8, 0.13, 0x7a4a2a], head: [0.5, 0.55, 0.5], hc: 0x7a4a2a, ruff: 0x1a1a20, crown: 0xffd24a, tail: ['thick', 1.6, 0x2a9a8a, 0x4fd8c8], gl: 0xffd24a, glow: 0x7dffe0, mv: 0.6, say: 'Mami Wata, Mother Water. People in West and Central Africa, and across the ocean, honour her today. Minni greets her politely.' }),
+    glimmer: { name: 'the Glimmer', at: 'deep', swim: -0.62, s: 1.8, b: [1.3, 1.0, 2.3], c: 0x2a8a8a, c2: 0x9ae8d8, leg: [0, 0.1, 0], neck: [0.2, 1.2, 0.5], head: [0.75, 0.6, 0.7], snout: [0.55, 0.36, 0.4], ear: ['r', 0.1], tail: ['thick', 1.3, 0x2a8a8a, 0x4fd8c8], gl: 0xffe08a, glow: 0x7dffe0, eye: 0xfff4c0, n: [1, 1], mv: 0.5, say: 'The Glimmer. A slow, round swimmer with a light of its own. Where it has passed, the river stays warm for an hour.' },
     capybaras: mk(cow, { when: 'rain', name: 'capybaras', s: 0.7, b: [0.9, 0.85, 1.6], c: 0x9a6a3a, c2: 0xb88a5a, leg: [0.35, 0.16], ear: ['r', 0.1], tail: null, n: [4, 5] }),
     macaws: mk(flyer, { name: 'macaws', s: 0.9, c: 0xd8402a, c2: 0xffd24a, wings: [1.4, 0x2a5ac8, 0xffd24a], tail: ['plume', 1.4, 0xd8402a, 0x2a5ac8], beak: [0.15, 0xf0e8d8, 0.08, -0.6], fly: [18, 24, 0.4], flap: 6, n: [3, 4] }),
     curupira: mk(biped, { name: 'the Curupira', s: 0.9, b: [0.6, 0.9, 0.45], c: 0x8a5a34, c2: 0x6a8a3a, leg: [0.6, 0.16, 2], arm: [0.7, 0.12], head: [0.55, 0.55, 0.55], hair: 0xff5a1a, hair2: 0xffd24a, hairG: 1, back: 1, mv: 1.2, say: 'The Curupira, the forest guardian of Brazilian stories. Its feet point backwards, so its tracks lead the wrong way.' }),
@@ -121,7 +121,7 @@ const WORLDS = (() => {
   };
   // ----- long ones -----
   const S = {
-    taniwha: { name: 'the Taniwha', mode: 'sea', R: 22, r: 1.3, n: 18, c: 0x2a7a6a, c2: 0x9ad8b0, fin: 0x1a4a4a, crest: 0x1a4a4a, eye: 0xffe08a, v: 5, say: 'A taniwha, from Māori tradition. Taniwha live in deep water. Some are guardians of a people and their place, and are greeted with respect.' },
+    lull: { name: 'the Lull', mode: 'sea', R: 22, r: 1.3, n: 18, c: 0x2a7a6a, c2: 0x9ad8b0, fin: 0x1a4a4a, crest: 0x1a4a4a, eye: 0xffe08a, v: 5, say: 'The Lull. A long green swimmer that follows boats and smooths the water behind them. Nobody has ever seen both of its ends at once.' },
     ikuturso: { name: 'Iku-Turso', mode: 'sea', R: 18, r: 1.5, n: 14, c: 0x3a4a5a, c2: 0x8a9aa8, horn: 0xd8d0c0, beard: 0x5a7a6a, fin: 0x2a3a4a, eye: 0xffe08a, v: 4, say: 'Iku-Turso, the sea being of the Finnish songs. Väinämöinen made it promise to stay in the deep. It keeps the promise loosely.' },
     cloudDragon: { name: 'the cloud dragon', mode: 'sky', alt: 55, R: 80, r: 1.8, n: 24, c: 0x2a9a8a, c2: 0xffe08a, fin: 0xff8a3a, horn: 0xf4ecd8, whisk: 0xffe08a, mane: 0xff8a3a, glow: 0xa0ffe0, v: 9, say: 'A dragon of the Chinese kind: no wings, a friend of clouds and rain.' },
     feathered: { name: 'the feathered serpent', mode: 'sky', alt: 48, R: 70, r: 1.6, n: 22, c: 0x2aa86a, c2: 0xffe08a, feather: 0x2aa86a, feather2: 0x4fd8c8, ruff: [0xd8402a, 0xffd24a, 0x2a8ad8, 0x2aa86a], v: 8, say: 'The feathered serpent: Quetzalcoatl to the Aztecs, Kukulkan to the Maya. It brings the wind before the rain.' },
@@ -138,7 +138,7 @@ const WORLDS = (() => {
     meadow: { title: 'The Land of Rabbits and Deer', biomes: [11, 11, 11, 0, 0, 11, 6, 4, 9], hue: 0, grav: 1, deer: 'all', buns: 'all', specks: 'petals',
       places: ['windmill', 'well', 'hay', 'tree', 'windmill', 'hay'], herds: [A.whitehart], fly: [A.larks], air: 'butterfly', sky: [['bigmoon', { color: '#f4ecd8', az: 2.2, el: 0.5, size: 0.8 }]] },
     isles: { title: 'The Thousand Isles', biomes: [4, 4, 4, 4, 3, 0, 4, 3], hue: 0.02, grav: 1, sea: true, specks: 'specks',
-      places: ['moai', 'canoe', 'lighthouse', 'ship', 'moai', 'geyser'], herds: [A.tortoises, A.crabs], fly: [A.albatross], serp: [S.taniwha], sky: [['bakunawa', { az: 0.9, el: 0.62 }]],
+      places: ['moai', 'canoe', 'lighthouse', 'ship', 'moai', 'geyser'], herds: [A.tortoises, A.crabs], fly: [A.albatross], serp: [S.lull], sky: [['bakunawa', { az: 0.9, el: 0.62 }]],
       note: 'Look at the moon here. In stories from the Philippines a sea serpent, the Bakunawa, keeps trying to swallow it.' },
     winter: { relic: 'shards', title: 'The Long Winter', biomes: [10, 10, 2, 7, 10, 4], hue: 0, grav: 1, specks: 'snow', aurora: true,
       places: ['igloo', 'stoneman', 'icepalace', 'skeleton', 'igloo'], herds: [A.penguins, A.muskox, A.yeti], fly: [A.owls], sky: [['crescent', { az: 4, el: 0.7, size: 1 }]] },
@@ -179,33 +179,33 @@ const WORLDS = (() => {
       places: ['henhut', 'sauna', 'tree', 'well', 'henhut'], herds: [A.boars, A.wolves, A.leshy], fly: [A.owls], air: 'spirit', sky: [['crescent', { az: 2.4, el: 0.55, size: 1 }]],
       note: 'In the Slavic stories a hut on hen\'s legs stands deep in this kind of forest.' },
     haetae: { title: 'The Hills of the Haetae', biomes: [13, 0, 2, 4, 13], hue: 0, grav: 1, specks: 'petals', pal: { 2: [0x5a6a6a, 0xb8c8c0] },
-      places: ['liongate', 'tallpagoda', 'toro', 'bridge', 'liongate'], herds: [A.haetae, A.tiger], fly: [A.magpies], air: 'kite', sky: [['bigmoon', { color: '#fff0e0', az: 4.4, el: 0.5, size: 0.8 }]] },
+      places: ['liongate', 'tallpagoda', 'lotus', 'well', 'liongate'], herds: [A.haetae, A.tiger], fly: [A.magpies], air: 'kite', sky: [['bigmoon', { color: '#fff0e0', az: 4.4, el: 0.5, size: 0.8 }]] },
     lamassu: { relic: 'columns', title: 'The Gates of the Winged Bulls', biomes: [12, 5, 9, 4, 12], hue: 0, grav: 1, specks: 'specks', names: { 9: 'The Fallen Gates', 4: 'The Two Rivers', 5: 'The Brick Hills' },
-      places: ['pyramid', 'obelisks', 'palace', 'liongate', 'pyramid'], herds: [A.lamassu, A.lions, A.ibises], fly: [A.falcons], sky: [['crescent', { az: 5.6, el: 0.5, size: 1.2 }], ['bigsun', { color: 0xffe0a0, size: 0.8 }]] },
+      places: ['pyramid', 'tower', 'palace', 'well', 'pyramid'], herds: [A.lamassu, A.lions, A.ibises], fly: [A.falcons], sky: [['crescent', { az: 5.6, el: 0.5, size: 1.2 }], ['bigsun', { color: 0xffe0a0, size: 0.8 }]] },
     rong: { title: 'The Bay of the Descending Dragon', biomes: [4, 2, 13, 4, 16, 4], hue: 0, grav: 1, sea: true, specks: 'fireflies', pal: { 2: [0x4a6a5a, 0x9ab89a] }, names: { 2: 'The Stone Islands', 4: 'The Jade Bay' },
-      places: ['tallpagoda', 'bridge', 'canoe', 'lotus', 'toro'], herds: [A.buffalo, A.egrets], serp: [S.rong], air: 'lantern', sky: [['bigmoon', { color: '#fff4d8', az: 0.8, el: 0.5, size: 0.9 }]] },
+      places: ['tallpagoda', 'lotus', 'lighthouse', 'ship', 'well'], herds: [A.buffalo, A.egrets], serp: [S.rong], air: 'lantern', sky: [['bigmoon', { color: '#fff4d8', az: 0.8, el: 0.5, size: 0.9 }]] },
     afanc: { title: 'The Lake of the Afanc', biomes: [4, 0, 11, 4, 9, 0], hue: 0, grav: 1, specks: 'specks', names: { 4: 'The Deep Lake', 0: 'The Green Valleys' },
       places: ['castle', 'swordstone', 'circle', 'well', 'burrow'], herds: [A.sheep, A.ponies, A.afanc], fly: [A.redDragon], sky: [['mountain', { az: 2.2 }]] },
     curupira: { title: 'The Forest of the Curupira', biomes: [16, 16, 4, 17, 16], hue: 0, grav: 1, specks: 'fireflies', names: { 4: 'The Brown River' },
-      places: ['jaguar', 'tree', 'nest', 'huts', 'geyser'], herds: [A.capybaras, A.tapirs, A.curupira], fly: [A.macaws], air: 'butterfly', sky: [['bigsun', { color: 0xffd080, size: 0.9 }]] },
+      places: ['termite', 'tree', 'nest', 'huts', 'geyser'], herds: [A.capybaras, A.tapirs, A.curupira], fly: [A.macaws], air: 'butterfly', sky: [['bigsun', { color: 0xffd080, size: 0.9 }]] },
     bunyip: { relic: 'logs', title: 'The Billabong of the Bunyip', biomes: [15, 5, 4, 3, 15], hue: 0, grav: 1, specks: 'specks', pal: { 15: [0xb8643a, 0xe8a868], 5: [0xa8502a, 0xd8885a], 3: [0xc8704a, 0xf0b888] }, names: { 15: 'The Red Plain', 4: 'The Billabong', 5: 'The Red Rocks', 3: 'The Ochre Sands' },
-      places: ['termite', 'baobab', 'circle', 'geyser', 'nest'], herds: [A.kangaroos, A.emus, A.bunyip], sky: [['stars', { name: 'cross', az: 3.1, el: 0.7 }], ['bigsun', { color: 0xff9a50, size: 1 }]] },
+      places: ['termite', 'baobab', 'skeleton', 'geyser', 'nest'], herds: [A.kangaroos, A.emus, A.bunyip], sky: [['stars', { name: 'cross', az: 3.1, el: 0.7 }], ['bigsun', { color: 0xff9a50, size: 1 }]] },
     herensuge: { title: 'The Peaks of the Seven-Headed Serpent', biomes: [7, 2, 0, 14, 11], hue: 0, grav: 1, specks: 'specks',
       places: ['circle', 'stoneman', 'tower', 'well', 'hay'], herds: [A.ponies, A.sheep], serp: [S.herensuge], sky: [['mountain', { az: 4.0 }], ['crescent', { az: 1.0, el: 0.6, size: 0.9 }]] },
-    mamiwata: { title: 'The Rivers of Mami Wata', biomes: [16, 4, 15, 4, 16], hue: 0, grav: 1, specks: 'fireflies', names: { 4: 'The Wide River' },
-      places: ['huts', 'baobab', 'lotus', 'well', 'canoe'], herds: [A.hippos, A.mamiwata, A.egrets], fly: [A.macaws], air: 'butterfly', sky: [['bigsun', { color: 0xffb060, size: 1.1 }]] },
+    glimmer: { title: 'The Rivers of the Glimmer', biomes: [16, 4, 15, 4, 16], hue: 0, grav: 1, specks: 'fireflies', names: { 4: 'The Wide River' },
+      places: ['huts', 'baobab', 'lotus', 'well', 'tree'], herds: [A.hippos, A.glimmer, A.egrets], fly: [A.macaws], air: 'butterfly', sky: [['bigsun', { color: 0xffb060, size: 1.1 }]] },
     lindworm: { relic: 'menhirs', title: 'The Heath of the Lindworm', biomes: [0, 14, 5, 9, 14], hue: 0, grav: 1, specks: 'specks', pal: { 0: [0x5a6a4a, 0xb890a8] }, names: { 0: 'The Heath' },
       places: ['castle', 'tower', 'swordstone', 'well', 'meadhall'], herds: [A.boars, A.squirrels], serp: [S.lindworm], fly: [A.ravens], sky: [['bigmoon', { color: '#f0e8d8', az: 2.9, el: 0.45, size: 0.8 }]] },
     amaru: { relic: 'geodes', title: 'The Mountains of the Amaru', biomes: [5, 2, 7, 17, 5], hue: 0, grav: 1, specks: 'specks', names: { 5: 'The Terraces', 2: 'The Snow Peaks' },
-      places: ['sunstone', 'pyramid', 'stoneman', 'circle', 'geyser'], herds: [A.llamas], serp: [S.amaru], fly: [A.condors], sky: [['bigsun', { color: 0xfff0c0, size: 1 }], ['mountain', { az: 1.6 }]] },
+      places: ['tower', 'pyramid', 'stoneman', 'circle', 'geyser'], herds: [A.llamas], serp: [S.amaru], fly: [A.condors], sky: [['bigsun', { color: 0xfff0c0, size: 1 }], ['mountain', { az: 1.6 }]] },
     leviathan: { title: 'The Deep of the Leviathan', biomes: [4, 4, 4, 3, 0, 4], hue: 0.04, grav: 1, sea: true, specks: 'specks',
-      places: ['lighthouse', 'canoe', 'ship', 'amphora', 'geyser'], herds: [A.tortoises, A.crabs], fly: [A.albatross], serp: [S.leviathan], sky: [['rings'], ['bigmoon', { color: '#e8f4ff', az: 4.8, el: 0.4, size: 1 }]] }
+      places: ['lighthouse', 'tower', 'ship', 'amphora', 'geyser'], herds: [A.tortoises, A.crabs], fly: [A.albatross], serp: [S.leviathan], sky: [['rings'], ['bigmoon', { color: '#e8f4ff', az: 4.8, el: 0.4, size: 1 }]] }
   };
   W.A = A; W.S = S;
   return W;
 })();
 const WORLD_ORDER = ['meadow', 'isles', 'winter', 'songs', 'sands', 'lanterns', 'lizards', 'fjords', 'clouds', 'ship', 'lotus', 'winged', 'nights', 'serpent', 'oldking', 'savanna',
-  'kelpie', 'leshy', 'haetae', 'lamassu', 'rong', 'afanc', 'curupira', 'bunyip', 'herensuge', 'mamiwata', 'lindworm', 'amaru', 'leviathan'];
+  'kelpie', 'leshy', 'haetae', 'lamassu', 'rong', 'afanc', 'curupira', 'bunyip', 'herensuge', 'glimmer', 'lindworm', 'amaru', 'leviathan'];
 
 // A world past the end of the list: its places, its sky and what flies there are drawn from the seed of that world.
 function wildWorld(rnd) {
@@ -217,6 +217,6 @@ function wildWorld(rnd) {
   const skies = [['planet', { hue: rnd(), size: 0.3 + rnd() * 0.9, ring: rnd() < 0.5 ? 1 : 0, az: rnd() * 6.28, el: 0.3 + rnd() * 0.5 }], ['bigmoon', { color: '#' + new THREE.Color().setHSL(rnd(), 0.3, 0.85).getHexString(), az: rnd() * 6.28, el: 0.35 + rnd() * 0.4, size: 0.5 + rnd() }], ['crescent', { az: rnd() * 6.28, el: 0.4 + rnd() * 0.4, size: 0.7 + rnd() }], ['comet', { az: rnd() * 6.28, el: 0.5 + rnd() * 0.3 }], ['nebula'], ['rings'], ['mountain', { az: rnd() * 6.28 }], ['twin'], ['ship', { az: rnd() * 6.28, el: 0.45 + rnd() * 0.3 }]];
   const sky = []; while (sky.length < 2) { const s = pick(skies); if (sky.indexOf(s) < 0 && (s[0] !== 'ship' || rnd() < 0.4)) sky.push(s); }
   const th = { wild: true, places, fly: [bird], air: pick(['bubble', 'balloon', 'spirit', 'butterfly', 'dragonfly', 'kite', 'lantern', 'drone', null, null]), sky };
-  if (rnd() < 0.22) { const s = Object.assign({}, pick([WORLDS.S.cloudDragon, WORLDS.S.taniwha, WORLDS.S.lindworm]), { name: 'a long wanderer', c: c1, c2, say: 'A long wanderer of this world. It has no story yet.' }); th.serp = [s]; }
+  if (rnd() < 0.22) { const s = Object.assign({}, pick([WORLDS.S.cloudDragon, WORLDS.S.lull, WORLDS.S.lindworm]), { name: 'a long wanderer', c: c1, c2, say: 'A long wanderer of this world. It has no story yet.' }); th.serp = [s]; }
   return th;
 }

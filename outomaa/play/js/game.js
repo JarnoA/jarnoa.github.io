@@ -63,6 +63,11 @@
     const W = buildWorld(scene, save.seed, foundIds, gotIds);
     // Every world beyond the first is one from the list in worlds.js; when the list is used up, worlds are made from their seed.
     if (!save.themes || typeof save.themes !== 'object') save.themes = {};
+    for (const r in save.themes) if (save.themes[r] === 'mamiwata') save.themes[r] = 'glimmer';
+    for (const pair of [['the Taniwha', 'the Lull'], ['Mami Wata', 'the Glimmer']]) {
+      if (Array.isArray(save.seen) && save.seen.indexOf(pair[0]) >= 0) save.seen = save.seen.map(n => n === pair[0] ? pair[1] : n).filter((n, i, l) => l.indexOf(n) === i);
+      if (save.seenAt && save.seenAt[pair[0]]) { if (!save.seenAt[pair[1]]) save.seenAt[pair[1]] = save.seenAt[pair[0]]; delete save.seenAt[pair[0]]; }
+    }
     if (!Array.isArray(save.seen)) save.seen = [];
     W.foundType = new Map(save.found.map(f => [f.id, f.t]));
     const wildCache = new Map();

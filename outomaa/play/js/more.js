@@ -14,8 +14,6 @@ const MORE = {};
   add('tower lighthouse tallpagoda windmill t_rapunzel', { w: 'Climb', k: 'top' });
   add('t_beanstalk', { w: 'Climb', k: 'top', high: 34, say: 'Above the clouds the stalk goes on. Minni stops here. A dog knows when a thing is somebody else\'s story.' });
 
-  add('stupa', { w: 'Enter', k: 'room', v: 'temple', p: { wall: 0xe8e2d4, floor: 0xb8a890, trim: 0xd8b060, rug: 0xb03a30, flower: 0xf0a020 }, say: 'Inside it is cool and quiet. Somebody still fills the lamps.' });
-  add('shikhara', { w: 'Enter', k: 'room', v: 'temple', p: { wall: 0xc8946a, floor: 0x8a6248, trim: 0xe0b050, rug: 0xd06a20, flower: 0xf0b020 }, say: 'Lamps, marigolds, and a bell that somebody rang not long ago.' });
   add('pagoda', { w: 'Enter', k: 'room', v: 'temple', p: { wall: 0x8a3a2a, floor: 0x5a3a26, trim: 0x2a2a30, rug: 0xe8dcc0, flower: 0xf4c8d4 }, say: 'Dark wood, one lamp, and the smell of old rain.' });
   add('temple', { w: 'Enter', k: 'room', v: 'temple', p: { wall: 0xf0ece4, floor: 0xcfc8ba, trim: 0xe8e4dc, rug: 0x3a5a9a, flower: 0xf0f0f0 }, say: 'Marble, and a bowl of fire nobody seems to tend.' });
   add('pyramid pyramids', { w: 'Enter', k: 'room', v: 'tomb', say: 'A long way in, a painted room. Everything a king might need, and a cat to guard it.' });

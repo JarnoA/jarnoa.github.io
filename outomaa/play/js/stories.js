@@ -21,7 +21,7 @@ const STORIES = {
   canoe: ['Two hulls and a sail. Boats like this found islands nobody had seen.', 'Pulled up on land, ready to leave again when the stars are right.'],
   lighthouse: ['The lamp still turns. Somebody out there may need it.', 'It marks the place where the land stops being sure of itself.'],
   igloo: ['Blocks of snow, and warm inside. The door is just Minni\'s size.', 'Somebody left the lamp burning for whoever comes next.'],
-  stoneman: ['Stones stacked in the shape of a person, so travellers know someone has been here.', 'It points the way. It does not say where to.'],
+  stoneman: ['A pile of stones taller than a house. Everybody who passes adds one. Minni added a stick, which was allowed.', 'Nobody remembers who laid the first stone. The top one is always a little warm, as if from a hand.'],
   icepalace: ['Built of ice, and it has never melted. It rings a little when the wind blows.', 'Nobody lives here. The chandeliers light themselves anyway.'],
   sampo: ['In the old songs the Sampo ground out grain, salt and gold. It was lost at sea. This looks a lot like it.', 'A mill with a bright lid. It is still turning out something.'],
   kantele: ['In the old songs the first kantele was made from the jawbone of a great pike. When it was played, every animal came to listen.', 'The wind plays it when nobody else will.'],

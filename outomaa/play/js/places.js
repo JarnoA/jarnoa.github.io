@@ -4,7 +4,7 @@
 const PLACE_DEFS = {
   windmill: ['Windmill', 0xfff0c8, ['Mill', 'Sails', 'Miller']], well: ['Old well', 0x9adfff, ['Well', 'Spring', 'Bucket']], hay: ['Haystacks', 0xffe08a, ['Hay', 'Field', 'Harvest']],
   moai: ['Stone heads', 0xc8d0ff, ['Faces', 'Watchers', 'Ancestors']], canoe: ['Voyaging canoe', 0xffd0a0, ['Canoe', 'Voyager', 'Sail']], lighthouse: ['Lighthouse', 0xfff0a0, ['Light', 'Lamp', 'Beacon']],
-  igloo: ['Snow house', 0xd8f0ff, ['House', 'Shelter', 'Hearth']], stoneman: ['Stone man', 0xb8c8d8, ['Stone Man', 'Guide', 'Marker']], icepalace: ['Ice palace', 0xbfe8ff, ['Palace', 'Spires', 'Crown']],
+  igloo: ['Snow house', 0xd8f0ff, ['House', 'Shelter', 'Hearth']], stoneman: ['Cairn', 0xb8c8d8, ['Cairn', 'Waymark', 'Stones']], icepalace: ['Ice palace', 0xbfe8ff, ['Palace', 'Spires', 'Crown']],
   sampo: ['Sampo', 0xffe6a0, ['Sampo', 'Mill', 'Bright Lid']], kantele: ['Great kantele', 0xffe0b0, ['Kantele', 'Song', 'Strings']], sauna: ['Sauna', 0xffc890, ['Sauna', 'Steam', 'Hearth']],
   pyramids: ['Great pyramid', 0xffe08a, ['Pyramid', 'Horizon', 'Tomb']], sphinx: ['Sphinx', 0xffd8a0, ['Sphinx', 'Riddle', 'Guardian']], obelisks: ['Obelisks', 0xffe8b0, ['Needles', 'Obelisks', 'Sunbeams']],
   torii: ['Red gates', 0xff9a80, ['Gates', 'Path', 'Threshold']], pagoda: ['Pagoda', 0xffb0a0, ['Pagoda', 'Roofs', 'Bell']], toro: ['Stone lantern', 0xffd890, ['Lantern', 'Light', 'Moss']], bridge: ['Red bridge', 0xff8a70, ['Bridge', 'Arch', 'Crossing']],
@@ -115,15 +115,18 @@ function morePlaces(K) {
       const g = orb(o, 0xffc070, 1.2, 6, 0, 10.4); pulse(o, g, 6, 1, 3);
       col(o, 0, 0, 7); col(o, 0, 7.5, 2.6);
     },
-    stoneman(o, B, G, r) {
-      const st = C(0x687078), st2 = C(0x9aa0a8);
+    stoneman(o, B, G, r) {   // a traveller's cairn (the key keeps its old name so that earlier saves still fit)
+      const st = C(0x687078), st2 = C(0x9aa0a8), st3 = C(0x7a8088);
       turn(o, r);
-      for (const s of [-1, 1]) B.add(T.box, M(s * 2.3, -1, 0, 2.4, 6.2, 2.6, 0, s * 0.2, 0), st, st2);
-      B.add(T.box, M(0, 5.1, 0, 8.6, 1.7, 3), st2); B.add(T.box, M(0, 6.8, 0, 4.6, 3.6, 2.6, 0, 0.2, 0), st, st2);
-      B.add(T.box, M(0, 10.4, 0, 13.4, 1.5, 2.6, 0, 0, 0.03), st2);
-      B.add(T.box, M(0, 11.9, 0, 3.6, 2, 2.4), st); B.add(T.box, M(0, 13.9, 0, 2.6, 2.3, 2.2, 0, 0.4, 0), st2);
-      B.add(T.cap, M(0, 16.1, 0, 1.6, 0.5, 1.4), C(0xffffff));
-      o.cols.push(o.info.x, o.info.z, 4.2);
+      let y = -1;
+      for (let i = 0; i < 9; i++) {
+        const w = 7.6 - i * 0.72, h = 1.5 + (i % 3) * 0.3;
+        B.add(T.box, M(Math.sin(i * 2.3) * 0.35, y, Math.cos(i * 1.7) * 0.35, w, h, w * (0.8 + (i % 2) * 0.12), 0, i * 0.83 + r() * 0.3, (i % 2 ? 1 : -1) * 0.03), i % 2 ? st : st2, i % 3 ? st2 : st3);
+        y += h - 0.08;
+      }
+      B.add(T.box, M(0.2, y, 0, 1.1, 2.4, 0.9, 0.06, 0.5, 0.1), st3, st2);
+      for (let i = 0; i < 5; i++) { const a = i * 1.26 + r(); B.add(T.box, M(Math.cos(a) * 5.2, -0.3, Math.sin(a) * 5.2, 1.1, 0.7, 0.9, 0, a, 0), i % 2 ? st : st3); }
+      o.cols.push(o.info.x, o.info.z, 4.4);
     },
     icepalace(o, B, G, r) {
       const a2 = C(0xffffff), deep = C(0x3a78c8);
