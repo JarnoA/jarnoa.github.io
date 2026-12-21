@@ -168,8 +168,12 @@
     const sky = {}, cTop = skyMat.uniforms.top.value, cHor = skyMat.uniforms.hor.value, sunDir = new THREE.Vector3();
     let dayNow = 1, speckV = 0.35;
     const grey = new THREE.Color();
+    const worldFilter = () => (theme && theme.filter) || '';
     function applyRealmStyle() {
+      renderer.domElement.style.filter = worldFilter();
       for (const k in SKY0) { sky[k] = new THREE.Color(SKY0[k]); if (W.hue) sky[k].offsetHSL(W.hue * 0.7, 0, 0); }
+      // a world with no air: the sky is black at every hour and the stars never go out
+      if (theme.space) { for (const k in SKY0) sky[k].setHex(k.indexOf('Top') > 0 ? 0x04050c : 0x161a2c); }
       planetMat.color.setHSL((0.07 + W.hue * 1.3) % 1, 0.6, 0.72);
       ringMat.color.setHSL((0.55 + W.hue * 1.3) % 1, 0.5, 0.8);
       // what only this world has in its sky and air
@@ -201,7 +205,7 @@
       if (el >= 0) sun.position.copy(sunDir); else sun.position.set(-sunDir.x, -sunDir.y, sunDir.z);
       sun.color.setHex(0x9fb0ff).lerp(new THREE.Color(0xfff2dd), day); sun.intensity = lerp(0.3, 0.62, day) * (1 - rn * 0.4);
       hemi.color.setHex(0x8f9cff).lerp(new THREE.Color(0xffffff), day); hemi.intensity = lerp(0.6, 0.6, day);
-      starMat.opacity = (1 - day) * 0.9;
+      starMat.opacity = theme.space ? 0.95 : (1 - day) * 0.9;
       planetMat.opacity = lerp(1, 0.55, day); ringMat.opacity = lerp(0.6, 0.3, day);
       for (const m of moons) m.material.opacity = lerp(1, 0.5, day);
       auroras.forEach((m, i) => { m.visible = auroraOn && day < 0.6; m.material.opacity = auroraOn ? (1 - day) * (0.62 + 0.22 * Math.sin(save.time * 300 + i * 2)) : 0; m.rotation.y += dt * 0.006 * (i % 2 ? 1 : -1); });
@@ -243,9 +247,9 @@
     tail.add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.11, 0.55, 6).translate(0, 0.27, 0), mTan));
     { const o = ell(0.1, 1, 1.7, 1, mWhite); o.position.y = 0.62; tail.add(o); }
     const lampGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.glowTex, color: 0xffd98a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
-    lampGlow.scale.setScalar(0.9); lampGlow.position.set(0, 0.74, 0.64); who.add(lampGlow);
+    lampGlow.scale.setScalar(0.6); lampGlow.material.opacity = 0.75; lampGlow.position.set(0, 0.74, 0.64); who.add(lampGlow);
     const lantern = new THREE.PointLight(0xffd9a0, 1, 30, 1.6); lantern.position.set(0, 1.5, 0.5); who.add(lantern);
-    let happy = 0, barkT = 0, boostT = 0, more = null;
+    let happy = 0, barkT = 0, boostT = 0, more = null, rideK = 0, rideSpan = 0, snack = null;
     // A short scene Minni plays: sitting, eating, howling. Moving the stick ends it once the hold is over.
     const act = { kind: null, t: 0, dur: 0, hold: 0, face: null, yaw: null, to: null, rate: 2, lift: 0, liftNow: 0, next: null, nextDur: 5 };
     function setAct(kind, o) {
@@ -256,16 +260,25 @@
     function endAct() { act.kind = null; act.to = null; act.face = null; act.yaw = null; act.next = null; }
     function autoBark(n) { for (let i = 0; i < n; i++) setTimeout(() => { if (mode !== 'play') return; Sfx.bark(); barkT = 0.35; happy = Math.max(happy, 1); }, i * 480); }
 
-    // Collected lights follow in a line.
+    // Collected lights keep Minni company the way the animals do: a loose group a few steps off, in no hurry.
+    // One that drifts between her and the eye goes dim, and at night they all burn lower, so they never get in the way.
     const trail = [];
     for (let i = 0; i < 10; i++) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.glowTex, color: 0xfff0b0, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
-      s.scale.setScalar(0.9 - i * 0.04); s.visible = false; scene.add(s); trail.push(s);
+      s.scale.setScalar(0.62 - i * 0.02); s.visible = false; s.userData.set = false; scene.add(s); trail.push(s);
+    }
+    // how much of a light may show: 0 right in front of the eye or on the line from the eye to Minni, 1 when well clear
+    function lightClear(x, y, z) {
+      const cx = cam.pos.x, cy = cam.pos.y, cz = cam.pos.z, ax = x - cx, ay = y - cy, az = z - cz;
+      const bx = P.x - cx, by = P.y + 1.2 - cy, bz = P.z - cz, bb = bx * bx + by * by + bz * bz || 1;
+      const u = clamp((ax * bx + ay * by + az * bz) / bb, 0, 1.15), dx = ax - bx * u, dy = ay - by * u, dz = az - bz * u;
+      return Math.min(clamp((Math.hypot(ax, ay, az) - 3.5) / 5, 0, 1), clamp((Math.hypot(dx, dy, dz) - 0.9) / 1.8, 0, 1));
     }
 
     const SWARM = 80, swPos = new Float32Array(SWARM * 3), swGeo = new THREE.BufferGeometry();
     swGeo.setAttribute('position', new THREE.BufferAttribute(swPos, 3));
-    const swarm = new THREE.Points(swGeo, new THREE.PointsMaterial({ map: W.glowTex, size: 1.1, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xfff0b0 }));
+    const swCol = new Float32Array(SWARM * 3); swGeo.setAttribute('color', new THREE.BufferAttribute(swCol, 3));
+    const swarm = new THREE.Points(swGeo, new THREE.PointsMaterial({ map: W.glowTex, size: 0.85, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, vertexColors: true }));
     swarm.frustumCulled = false; scene.add(swarm);
     const swC = { x: 0, y: 0, z: 0, set: false };
 
@@ -438,7 +451,7 @@
     function makeRobot() {
       const g = new THREE.Group(), white = flat(0xf2f2ee), blk = flat(0x26262c), wheels = [];
       { const o = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.92), white); o.position.y = 0.48; g.add(o); }
-      { const o = ell(0.31, 1, 0.42, 1.48, white); o.position.y = 0.7; g.add(o); }
+      const lid = ell(0.31, 1, 0.42, 1.48, white); lid.position.y = 0.7; g.add(lid);
       { const o = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.1, 0.94), blk); o.position.y = 0.3; g.add(o); }
       { const o = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.02), dark(0xff5a4a)); o.position.set(0, 0.56, -0.47); g.add(o); }
       for (const sd of [-1, 1]) { const o = new THREE.Mesh(new THREE.IcosahedronGeometry(0.045, 0), dark(0xfff6c8)); o.position.set(sd * 0.2, 0.52, 0.47); g.add(o); }
@@ -447,7 +460,7 @@
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.1, 4), blk); pole.position.set(-0.24, 1.3, -0.38); g.add(pole);
       const flag = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.16, 0.24), dark(0xff8a3a)); flag.position.set(-0.24, 1.78, -0.5); g.add(flag);
       g.scale.setScalar(1.25);
-      return { g, legs: [], wheels, tail: null, head: null, hy: 0, flag };
+      return { g, legs: [], wheels, tail: null, head: null, hy: 0, flag, lid };
     }
     function poseCritter(c, run, ph, sitting) {
       if (c.wheels) { for (const w of c.wheels) w.rotation.x = ph * 1.6; c.flag.rotation.y = Math.sin(ph * 0.7) * 0.3; return; }
@@ -480,7 +493,7 @@
       scene.add(c.g); friends.set(info.id, f);
     }
     function dropFriend(f) { scene.remove(f.c.g); if (f.heart) scene.remove(f.heart); friends.delete(f.info.id); }
-    function clearFriends() { for (const f of Array.from(friends.values())) dropFriend(f); fCache.clear(); friendScan = 0; }
+    function clearFriends() { endSnack(); for (const f of Array.from(friends.values())) dropFriend(f); fCache.clear(); friendScan = 0; }
     function savePartyList() { save.party = party.map(p => ({ id: p.info.id, n: p.info.name, k: p.info.kind, s: p.info.seed, c: p.info.col })); }
     function meet(f) {
       metIds.add(f.info.id);
@@ -580,9 +593,49 @@
     const will = f => WILL[f.info.kind] || WILL.any, led = new Set();
     const voice = f => { if (f.info.kind === 'cat') Sfx.meow(); else if (f.info.kind === 'shepherd') Sfx.woof(); else if (f.info.kind === 'robot') Sfx.beep(); else Sfx.chirp(); };
     const landAt = (x, z) => W.ground(x, z) > 0.4 && !W.blocked(x, z, W.ground(x, z));
+    // Rolle was on its way somewhere with somebody's shopping. Now and then, when Minni walks right up to it,
+    // it stops, opens its lid and hands something out: one each for the friends, and one for Minni.
+    let snackCd = 70 + rnd() * 80;
+    const SNACK = { cat: ['fish', 0x9ab8d0], fox: ['ball', 0x7a3a9a], rabbit: ['cone', 0xf08a2a], hedgehog: ['ball', 0xd8402a], dog: ['bone', 0xe8dcc0], shepherd: ['bone', 0xe8dcc0] };
+    const SNACK_SAY = ['Rolle stops and opens its lid. It was somebody\'s shopping. Now there is one for everybody.', 'Rolle opens its lid again. There is always a little more in there than there should be.', 'Rolle has found something at the bottom of the bag. One each.', 'Rolle beeps twice and opens up. Nobody asks whose it was.'];
+    function snackMesh(kind) {
+      const d = SNACK[kind] || ['ball', 0xe8c060], m = flat(d[1]);
+      const geo = d[0] === 'fish' ? new THREE.IcosahedronGeometry(0.16, 0).scale(0.5, 0.6, 1.5) : d[0] === 'cone' ? new THREE.ConeGeometry(0.09, 0.42, 6).rotateX(Math.PI / 2) : d[0] === 'bone' ? new THREE.BoxGeometry(0.34, 0.09, 0.11) : new THREE.IcosahedronGeometry(0.13, 0);
+      const o = new THREE.Mesh(geo, m); o.visible = false; scene.add(o); return o;
+    }
+    function startSnack(rob) {
+      const eat = party.filter(f => f !== rob && f.info.kind !== 'robot' && Math.hypot(f.x - rob.x, f.z - rob.z) < 40).slice(0, 6);
+      rob.mood = 'rest'; rob.mx = rob.x; rob.mz = rob.z; rob.moodT = 13; rob.arrived = false;
+      eat.forEach((f, i) => { const a = rob.face + Math.PI * 0.5 + (i + 0.5) / eat.length * Math.PI * 1.4 - 0.2; f.mood = 'rest'; f.mx = rob.x + Math.sin(a) * 2.1; f.mz = rob.z + Math.cos(a) * 2.1; f.moodT = 13; f.arrived = false; });
+      snack = { t: 0, rob, bits: eat.map((f, i) => ({ f, o: snackMesh(f.info.kind), at: 2.2 + i * 0.55, ate: false })) };
+      snack.bits.push({ f: null, o: snackMesh('dog'), at: 2.2 + eat.length * 0.55, ate: false });
+      save.snacks = (save.snacks || 0) + 1; Sfx.beep(); hint(SNACK_SAY[save.snacks === 1 ? 0 : 1 + Math.floor(rnd() * 3)], 9);
+    }
+    function endSnack() { if (!snack) return; for (const b of snack.bits) { scene.remove(b.o); b.o.geometry.dispose(); b.o.material.dispose(); } if (snack.rob.c.lid) { snack.rob.c.lid.position.y = 0.7; snack.rob.c.lid.rotation.x = 0; } snack = null; snackCd = 400 + rnd() * 320; }
+    function updateSnack(dt) {
+      const k = snack, rob = k.rob; k.t += dt;
+      if (party.indexOf(rob) < 0 || ride.on || P.swim || Math.hypot(P.x - rob.x, P.z - rob.z) > 22 || k.t > 12.5) { endSnack(); return; }
+      const open = smooth(0.4, 1.4, k.t) * (1 - smooth(10.5, 12, k.t)), lid = rob.c.lid;
+      if (lid) { lid.position.y = 0.7 + open * 0.16; lid.rotation.x = -open * 0.9; }
+      const sy = (rob.y > -1e8 ? rob.y : W.ground(rob.x, rob.z)) + 1.1;
+      for (const b of k.bits) {
+        const u = (k.t - b.at) / 0.85; if (u < 0) continue;
+        const tx = b.f ? b.f.x : P.x + Math.sin(P.yaw) * 0.7, tz = b.f ? b.f.z : P.z + Math.cos(P.yaw) * 0.7, ty = (b.f ? Math.max(W.ground(b.f.x, b.f.z), b.f.y > -1e8 ? b.f.y : -1e9) : P.y) + 0.14;
+        const v = Math.min(1, u); b.o.visible = true;
+        b.o.position.set(lerp(rob.x, tx, v), lerp(sy, ty, v) + Math.sin(v * Math.PI) * 1.5, lerp(rob.z, tz, v)); b.o.rotation.y += dt * 5;
+        if (u >= 1 && !b.ate) { b.ate = true; Sfx.munch(); if (b.f) { b.f.hop = 1; } else { happy = Math.max(happy, 5); } }
+        if (u > 1) { const sh = 1 - smooth(1.6, 4.2, u); b.o.scale.setScalar(Math.max(0.001, sh)); if (b.f && sh > 0.05 && Math.sin(k.t * 9 + b.at) > 0.93) b.f.hop = Math.max(b.f.hop, 0.5); }
+      }
+    }
     function updateMoods(dt) {
       near = false; for (const o of W.active.values()) if (o.solids && Math.hypot(o.info.x - P.x, o.info.z - P.z) < o.solidR * (o.group.scale.x || 1) + 45) { near = true; break; }
       const still = P.onGround && !P.swim && Math.hypot(P.vx, P.vz) < 0.5; stillT = still ? stillT + dt : 0;
+      snackCd -= dt;
+      if (snack) updateSnack(dt);
+      else if (snackCd <= 0 && party.length > 1 && !ride.on && !P.swim && !act.kind && P.onGround) {
+        const rob = party.find(f => f.info.kind === 'robot');
+        if (rob && !rob.mood && Math.hypot(rob.x - P.x, rob.z - P.z) < 2.1 && W.ground(rob.x, rob.z) > 0.3) startSnack(rob); else if (!rob) snackCd = 30;
+      }
       let busy = 0;
       ledCd -= dt;
       for (const f of party) {
@@ -886,7 +939,7 @@
     }
     function addCard(src) {
       try {
-        const w = 320, h = Math.round(w * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(src, 0, 0, w, h);
+        const w = 320, h = Math.round(w * src.height / src.width), c = document.createElement('canvas'); c.width = w; c.height = h; const cg = c.getContext('2d'); cg.filter = worldFilter() || 'none'; cg.drawImage(src, 0, 0, w, h);
         const cards = loadCards(); cards.unshift({ u: c.toDataURL('image/jpeg', 0.62), r: W.realm, x: Math.round(P.x), z: Math.round(P.z), d: Date.now() });
         while (cards.length > 24) cards.pop();
         const cs = JSON.stringify(cards); nativePut(CARD_KEY, cs); localStorage.setItem(CARD_KEY, cs);
@@ -894,7 +947,7 @@
     }
     function takePhoto() {
       const c2 = document.createElement('canvas'); c2.width = canvas.width; c2.height = canvas.height;
-      const g = c2.getContext('2d'); g.drawImage(canvas, 0, 0);
+      const g = c2.getContext('2d'); g.filter = worldFilter() || 'none'; g.drawImage(canvas, 0, 0); g.filter = 'none';
       const u = c2.height / 100;
       g.font = 'italic ' + (4.2 * u).toFixed(1) + 'px Georgia, serif'; g.textBaseline = 'alphabetic';
       g.shadowColor = 'rgba(0, 0, 0, 0.55)'; g.shadowBlur = u; g.fillStyle = 'rgba(255, 255, 255, 0.8)';
@@ -994,6 +1047,8 @@
         P.vx = 0; P.vz = 0; swC.set = false;
       }
       setWonder(r, P.x, P.z); lookDone = save.looks.indexOf(r) >= 0; gateHold = true;
+      // the rocket sets her down beside itself, and on the moon it is never hard to find again
+      if (theme.arrive && W.wonder) { W.showWonder = true; if (back && back.rocket || !was) { P.x = W.wonder.x + 9; P.z = W.wonder.z + 7; } }
       W.update(P.x, P.z, 999); W.updateLandmarks(P.x, P.z, 0, 1);
       P.y = Math.max(W.ground(P.x, P.z), -0.95); P.vy = 0; P.onGround = true;
       cam.pos.set(P.x - Math.sin(cam.yaw) * 8, P.y + 5, P.z - Math.cos(cam.yaw) * 8);
@@ -1006,8 +1061,20 @@
       persist();
     }
     let noteT = 0;
+    // The moon is no stop on the road of gates: a gate leads past it, and only the rocket goes there.
+    function nextRealm(r) { let n = r + 1; while (save.themes[n] === 'moon') n++; return n; }
+    function moonRealm() {
+      for (const k in save.themes) if (save.themes[k] === 'moon') return +k;
+      const r = save.realms; save.themes[r] = 'moon'; save.realms = r + 1; return r;
+    }
+    function rocketTo(to) {
+      if (trans) return;
+      if (to === 'moon') { save.moonFrom = { r: W.realm, x: Math.round(P.x), z: Math.round(P.z) }; goRealm(moonRealm(), null, null, false, true); return; }
+      const m = save.moonFrom;
+      if (m && m.r >= 0 && m.r < save.realms && save.themes[m.r] !== 'moon') goRealm(m.r, m.x, m.z); else goRealm(0, null, null, true);
+    }
     function travel() { if (trans) return; trans = { t: 0, done: false }; Sfx.gate(); fade.classList.add('on'); }
-    function goRealm(r, x, z, home) { if (trans || !(r >= 0 && r < save.realms)) return; if (mode === 'journal') closeJournal(); trans = { t: 0, done: false, to: r, x, z, home }; Sfx.gate(); fade.classList.add('on'); }
+    function goRealm(r, x, z, home, rocket) { if (trans || !(r >= 0 && r < save.realms)) return; if (mode === 'journal') closeJournal(); trans = { t: 0, done: false, to: r, x, z, home, rocket }; Sfx.gate(); fade.classList.add('on'); }
     // A world Minni returns to is not quite as she left it: the hour has turned, lights have gathered
     // where she last stood, and somebody has come to see who it is.
     function comeBack(r, was) {
@@ -1151,7 +1218,7 @@
       tail.rotation.x = -0.9 + gl * 0.9;
       earL.rotation.z = 0.45 + gl * 1.0 + Math.abs(sw) * 0.2; earR.rotation.z = -earL.rotation.z;
       headG.rotation.x = -barkT * 1.6 + Math.sin(t * 0.7) * 0.04; headG.rotation.z = run < 0.1 ? Math.sin(t * 0.4) * 0.12 : 0;
-      lampGlow.scale.setScalar(0.9 + Math.sin(t * 5) * 0.08 + Math.min(1, save.wisps * 0.01));
+      lampGlow.scale.setScalar(0.6 + Math.sin(t * 5) * 0.05 + Math.min(0.3, save.wisps * 0.004)); lampGlow.material.opacity = 0.5 + 0.3 * dayNow;
       body.rotation.set(0, 0, 0); headG.rotation.y = 0;
       if (P.swim && P.onGround && !act.kind) {   // dog paddle: nose up, legs busy, bobbing
         const pd = Math.sin(t * 11) * 0.75;
@@ -1190,12 +1257,16 @@
         return false;
       });
       const nTrail = Math.min(10, save.wisps ? 1 + Math.floor(save.wisps / 3) : 0);
-      let tx = P.x - Math.sin(P.yaw) * 1.2, ty = P.y + 1.5, tz = P.z - Math.cos(P.yaw) * 1.2;
+      const glowK = 0.5 + 0.5 * dayNow;   // by night a small light is plenty
       for (let i = 0; i < 10; i++) {
-        const s = trail[i]; s.visible = i < nTrail; if (!s.visible) continue;
-        const k = 1 - Math.exp(-dt * (7 - i * 0.4));
-        s.position.x += (tx - s.position.x) * k; s.position.y += (ty + Math.sin(t * 2 + i) * 0.2 - s.position.y) * k; s.position.z += (tz - s.position.z) * k;
-        tx = s.position.x; ty = s.position.y - 0.02; tz = s.position.z;
+        const s = trail[i]; s.visible = i < nTrail; if (!s.visible) { s.userData.set = false; continue; }
+        // each has a place of its own in a slow ring round her, some to the side, some behind, none on her back
+        const a = i * 2.399 + t * (0.1 + (i % 3) * 0.03), rr = 3.6 + (i % 4) * 1.15 + Math.sin(t * 0.31 + i * 1.7) * 0.6;
+        const tx = P.x + Math.sin(a) * rr, tz = P.z + Math.cos(a) * rr, ty = P.y + 1.3 + (i % 3) * 0.75 + Math.sin(t * 1.1 + i * 2.1) * 0.35;
+        if (!s.userData.set || Math.hypot(tx - s.position.x, tz - s.position.z) > 70) { s.userData.set = true; s.position.set(tx, ty, tz); }
+        const k = 1 - Math.exp(-dt * (1.7 - i * 0.07));
+        s.position.x += (tx - s.position.x) * k; s.position.y += (ty - s.position.y) * k; s.position.z += (tz - s.position.z) * k;
+        s.material.opacity = 0.8 * glowK * lightClear(s.position.x, s.position.y, s.position.z);
       }
 
       const nSwarm = Math.max(0, Math.min(SWARM, Math.floor((save.wisps - 27) / 2)));
@@ -1203,10 +1274,13 @@
       const sk = 1 - Math.exp(-dt * 1.4); swC.x += (P.x - swC.x) * sk; swC.y += (P.y - swC.y) * sk; swC.z += (P.z - swC.z) * sk;
       if (Math.hypot(P.x - swC.x, P.z - swC.z) > 60) { swC.x = P.x; swC.y = P.y; swC.z = P.z; }
       for (let i = 0; i < nSwarm; i++) {
-        const a = i * 2.399 + t * (0.12 + (i % 5) * 0.03), rr = 4 + ((i * 0.377) % 1) * 9;
-        swPos[i * 3] = swC.x + Math.sin(a) * rr; swPos[i * 3 + 1] = swC.y + 1.3 + ((i * 0.713) % 1) * 4.5 + Math.sin(t * 1.3 + i) * 0.4; swPos[i * 3 + 2] = swC.z + Math.cos(a) * rr;
+        const a = i * 2.399 + t * (0.07 + (i % 5) * 0.02), rr = 8 + ((i * 0.377) % 1) * 15;
+        const x = swC.x + Math.sin(a) * rr, y = swC.y + 2 + ((i * 0.713) % 1) * 7 + Math.sin(t * 0.9 + i) * 0.5, z = swC.z + Math.cos(a) * rr;
+        swPos[i * 3] = x; swPos[i * 3 + 1] = y; swPos[i * 3 + 2] = z;
+        const c = glowK * lightClear(x, y, z) * (0.75 + 0.25 * Math.sin(t * 1.7 + i * 1.3));
+        swCol[i * 3] = c; swCol[i * 3 + 1] = c * 0.94; swCol[i * 3 + 2] = c * 0.69;
       }
-      swGeo.setDrawRange(0, nSwarm); swGeo.attributes.position.needsUpdate = true;
+      swGeo.setDrawRange(0, nSwarm); swGeo.attributes.position.needsUpdate = true; swGeo.attributes.color.needsUpdate = true;
 
       // big things
       let byGate = false;
@@ -1263,8 +1337,13 @@
       // and tilts the view up instead, so the sky can be looked at.
       if (more && more.camera(dt, T)) { skyBox.position.copy(camera.position); return; }
       const zk = more ? 0.35 + 0.65 * more.size() : 1;   // closer to a small Minni, farther from a large one
-      const D = 8.5 * zk, orbit = Math.max(cam.pitch, -0.12), up = Math.max(0, -0.12 - cam.pitch), cp = Math.cos(orbit);
-      want.set(P.x - Math.sin(cam.yaw) * cp * D, P.y + 1.8 * zk + Math.sin(orbit) * D, P.z - Math.cos(cam.yaw) * cp * D);
+      // Carried through the air, the eye moves back and up until it is outside the reach of the wings,
+      // so a wing never beats across the picture.
+      const flying = ride.on && ride.kind === 'steed' && ride.span > 0;
+      if (flying) rideSpan = ride.span;
+      rideK += ((flying ? 1 : 0) - rideK) * (1 - Math.exp(-dt * 1.4));
+      const D = 8.5 * zk + rideK * Math.max(0, rideSpan * 1.35 + 3.5 - 8.5), orbit = Math.max(cam.pitch, -0.12), up = Math.max(0, -0.12 - cam.pitch), cp = Math.cos(orbit);
+      want.set(P.x - Math.sin(cam.yaw) * cp * D, P.y + 1.8 * zk + rideK * rideSpan * 0.22 + Math.sin(orbit) * D, P.z - Math.cos(cam.yaw) * cp * D);
       const floor = Math.max(W.ground(want.x, want.z), 0) + 0.9;
       if (want.y < floor) want.y = floor;
       cam.pos.lerp(want, 1 - Math.exp(-dt * 10));
@@ -1283,7 +1362,7 @@
     }
 
     // ---------- places with something more ----------
-    more = makeMore({ scene, camera, W, P, who, hint, Sfx, save, mode: () => mode, baseFov: () => (window.innerWidth < window.innerHeight ? 78 : 62), setTime: v => { save.time = v; }, getTime: () => save.time });
+    more = makeMore({ scene, camera, W, P, who, hint, Sfx, save, mode: () => mode, baseFov: () => (window.innerWidth < window.innerHeight ? 78 : 62), filter: worldFilter, rocket: rocketTo, setTime: v => { save.time = v; }, getTime: () => save.time });
 
     // ---------- main loop ----------
     let last = performance.now(), T = 0, saveT = 0, slow = 0, frames = 0;
@@ -1306,7 +1385,7 @@
       }
       if (trans) {
         trans.t += dt;
-        if (!trans.done && trans.t > 0.75) { trans.done = true; if (trans.to != null) enterRealm(trans.to, trans); else enterRealm(W.realm + 1); }
+        if (!trans.done && trans.t > 0.75) { trans.done = true; if (trans.to != null) enterRealm(trans.to, trans); else enterRealm(nextRealm(W.realm)); }
         if (trans.t > 1.6) { fade.classList.remove('on'); trans = null; }
       }
       if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) bannerEl.classList.remove('on'); }
@@ -1340,7 +1419,7 @@
 
     window.__w = {
       P, W, cam, inp, keys, get save() { return save; }, get mode() { return mode; },
-      goRealm, ride, lookout, buildHome, setWonder, loadCards,
+      goRealm, ride, lookout, buildHome, setWonder, loadCards, snackNow: () => { snackCd = 0; return !!snack; },
       start: startPlay, tp(x, z) { P.x = x; P.z = z; W.update(x, z, 999); P.y = Math.max(W.ground(x, z), -0.95); P.vy = 0; cam.pos.set(x, P.y + 5, z - 9); },
       setTime(v) { save.time = v; }, leadNow() { ledCd = 0; moodScan = 0; led.clear(); }, travel, renderer, scene, friends, party, bark, mammoths, habits, life, beasts, skySights, more, themeFor, act, enterRealm, get theme() { return theme; }, get firstFriend() { return firstFriend; }
     };

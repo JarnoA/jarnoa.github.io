@@ -380,7 +380,8 @@ function buildBeasts(env) {
       g.add(new THREE.Mesh(geoOf(B), K.litMat)); g.add(new THREE.Mesh(geoOf(G), K.glowMat)); const au = aura(0x7dfff0, 9); au.position.y = -0.6; g.add(au);
       g.visible = false; scene.add(g); objs.push(g); m = { g, legs: [], wings: [], tail: null, size: 1 }; top = 1.05;
     } else { const k = kind(sp); m = member(k, Math.max(1, 3.2 / sp.s)); top = k.top * m.size; }
-    return { sp, m, top, st: 'away', t: 0, cd: 5, x: 0, y: 0, z: 0, a: 0, lx: 0, lz: 0, v: 0 };
+    // span: how far a wing reaches from the middle, so the eye can stay outside it
+    return { sp, m, top, span: sp.saucer ? 3.8 : sp.wings ? sp.wings[0] * m.size * 1.05 : m.size * 1.2, bk: 0, ts: 1, st: 'away', t: 0, cd: 5, x: 0, y: 0, z: 0, a: 0, lx: 0, lz: 0, v: 0 };
   }
   function callSteed(s) {
     for (let k = 0; k < 7; k++) {
@@ -408,7 +409,10 @@ function buildBeasts(env) {
     } else if (s.st === 'fly' || s.st === 'down') {
       if (!ride.on) { s.st = 'leave'; s.t = 0; }
       else {
-        const turn = ride.steer != null ? clamp(angDiff(ride.steer, s.a), -1, 1) : 0.1;
+        // asked to turn right round, it keeps to the side it began on instead of twitching between the two
+        let want = ride.steer != null ? angDiff(ride.steer, s.a) : 0.1;
+        if (Math.abs(want) > 2.4) want = Math.abs(want) * s.ts; else if (Math.abs(want) > 0.05) s.ts = want < 0 ? -1 : 1;
+        const turn = clamp(want, -1, 1);
         s.a += turn * dt * 0.9; bank = -turn * 0.3;
         s.x += Math.sin(s.a) * s.v * dt; s.z += Math.cos(s.a) * s.v * dt;
         const gy = Math.max(W.ground(s.x, s.z), 0), ahead = Math.max(W.ground(s.x + Math.sin(s.a) * 26, s.z + Math.cos(s.a) * 26), 0);
@@ -427,7 +431,8 @@ function buildBeasts(env) {
       s.y += 9 * dt; s.x += Math.sin(s.a) * 17 * dt; s.z += Math.cos(s.a) * 17 * dt; pitch = -0.25;
       if (s.t > 8) { s.st = 'away'; m.g.visible = false; s.cd = 14; }
     }
-    if (ride.on && ride.kind === 'steed') { ride.x = s.x; ride.z = s.z; ride.y = s.y + s.top; ride.cy = ride.y; ride.yaw = s.a; }
+    if (ride.on && ride.kind === 'steed') { ride.x = s.x; ride.z = s.z; ride.y = s.y + s.top; ride.cy = ride.y; ride.yaw = s.a; ride.span = s.span; }
+    s.bk += (bank - s.bk) * Math.min(1, dt * 2.2); bank = s.bk;   // it leans into a turn slowly, as a big animal would
     m.g.position.set(s.x, s.y, s.z);
     if (sp.saucer) { m.g.rotation.set(pitch * 0.4, t * 1.4, bank * 0.5); return; }
     m.g.rotation.set(pitch, s.a, bank);

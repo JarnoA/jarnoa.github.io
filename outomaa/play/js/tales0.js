@@ -110,6 +110,7 @@ function moreTales(K) {
   }
 
   // The same drawing kit for pieces made while the game runs (rooms, a place as it once was): returns a group.
+  moreTales.frame = frame;
   moreTales.kit = { draw(fn) { const o = { group: new THREE.Group() }; part(o, (b, g) => fn(frame(b, g, 0, 0, 0, 0, 1))); return o.group; }, beast, fig, bird };
 
   const out = {};

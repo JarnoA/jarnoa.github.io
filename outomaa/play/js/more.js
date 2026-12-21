@@ -11,6 +11,8 @@ const MORE = {};
 (function () {
   const add = (keys, def) => keys.split(' ').forEach(k => { MORE[k] = def; });
   add('o_scope', { w: 'Look', k: 'scope' });
+  add('w_reel', { w: 'Climb in', k: 'rocket', to: 'moon', say: 'The door shuts. Something under the floor begins to count.' });
+  add('w_moon', { w: 'Fly back', k: 'rocket', to: 'back', say: 'The ladder comes up. The moon lets go without any fuss.' });
   add('tower lighthouse tallpagoda windmill t_rapunzel', { w: 'Climb', k: 'top' });
   add('t_beanstalk', { w: 'Climb', k: 'top', high: 34, say: 'Above the clouds the stalk goes on. Minni stops here. A dog knows when a thing is somebody else\'s story.' });
 
@@ -87,6 +89,117 @@ function makeMore(A) {
     f.bx(wall, 0, 0, -5.7, 11.4, 6, 0.4); f.bx(wall, 0, 0, 5.7, 11.4, 6, 0.4); f.bx(wall, -5.7, 0, 0, 0.4, 6, 11.4); f.bx(wall, 5.7, 0, 0, 0.4, 6, 11.4);
   }
   const flame = (f, x, y, z, s) => { f.g.cn(FLAME, x, y, z, 0.22 * s, 0.6 * s, 0.22 * s); f.g.bl(EMBER, x, y - 0.02, z, 0.3 * s, 0.2 * s, 0.3 * s); };
+
+  // ---------- what else is in a room ----------
+  // No two rooms are furnished alike. Each takes a few things from these lists, chosen by the place it stands in,
+  // so the same door always opens on the same room and the next door on a different one.
+  // A floor thing is drawn at its own origin, facing into the room. A wall thing hangs flat, its back to the wall.
+  const WOOD = 0x6a4226, CREAM = 0xf0e8d8, HALF = Math.PI / 2;
+  const tint = (hex, dh, dl) => new THREE.Color(hex).offsetHSL(dh, 0, dl || 0).getHex();
+  const FLOOR_THINGS = {
+    cat: { line: 'Somebody small is asleep here, and does not mean to move over.', d(f, r, p) {
+      const c = [0x2a2a30, 0xd8903a, 0xe8e0d0, 0x8a8a90][Math.floor(r() * 4)];
+      f.bx(p.cloth || p.rug || 0xb04a3a, 0, 0.01, 0, 1.3, 0.06, 1.1); kit.beast(f.at(0, 0.06, -0.1, 0.4, 0.8), c, { sit: true, L: 1.1, W: 0.5, D: 0.5, hs: 0.42, sn: 0.16, ear: 'up', tail: 'down' }); } },
+    trunk: { line: 'A trunk, packed long ago and never taken anywhere.', d(f) {
+      f.bx(WOOD, 0, 0, 0, 1.5, 0.7, 0.9); f.bx(0x7a5230, 0, 0.7, 0, 1.56, 0.22, 0.96); for (const sx of [-1, 1]) f.bx(BRASS, sx * 0.5, 0, 0, 0.1, 0.94, 0.98); f.bx(BRASS, 0, 0.5, 0.47, 0.2, 0.24, 0.06); } },
+    chair: { line: 'The chair is still rocking a little.', d(f, r, p) {
+      f.bx(WOOD, 0, 0.55, 0, 0.9, 0.1, 0.9); f.bx(WOOD, 0, 0.65, -0.42, 0.9, 1.1, 0.1); for (const sx of [-1, 1]) { f.bx(WOOD, sx * 0.4, 0, 0, 0.08, 0.08, 1.4); for (const sz of [-1, 1]) f.bx(WOOD, sx * 0.4, 0.08, sz * 0.38, 0.08, 0.5, 0.08); }
+      f.bx(p.cloth || p.rug || 0x4a7a4a, 0, 0.65, -0.06, 0.82, 0.07, 0.6); } },
+    plant: { line: 'Somebody waters this. Not today, but lately.', d(f, r, p) {
+      f.cy([0x9a5a3a, 0xc08a5a], 0, 0, 0, 0.38, 0.5); for (let i = 0; i < 6; i++) { const a = i * 1.05 + r(); f.cn(i % 2 ? 0x4a8a3a : 0x6aa84a, Math.sin(a) * 0.14, 0.5, Math.cos(a) * 0.14, 0.13, 0.9 + r() * 0.7, 0.13, Math.cos(a) * 0.45, 0, -Math.sin(a) * 0.45); }
+      f.bl(p.flower || 0xf4c8d4, 0, 1.5, 0, 0.14, 0.14, 0.14); } },
+    wood: { line: 'Wood for a week, stacked the careful way.', d(f) {
+      const c = [0x8a6a4a, 0xb89a6a]; for (let i = 0; i < 3; i++) f.st(c, -0.36 + i * 0.36, 0.17, -0.5, 0, 0, 1, 1.0, 0.17); for (let i = 0; i < 2; i++) f.st(c, -0.18 + i * 0.36, 0.47, -0.5, 0, 0, 1, 1.0, 0.17); f.st(c, 0, 0.77, -0.5, 0, 0, 1, 1.0, 0.17); } },
+    barrel: { line: 'A barrel with a cup on it. The cup is not quite dry.', d(f) {
+      f.cy([0x7a5230, 0x9a6a40], 0, 0, 0, 0.5, 1.0); f.ds(WOOD, 0, 1.0, 0, 0.5, 1, 0.5); f.cy(DARK, 0, 0.2, 0, 0.52, 0.06); f.cy(DARK, 0, 0.75, 0, 0.52, 0.06); f.cy(BRASS, 0.14, 1.01, 0.1, 0.1, 0.2); } },
+    wheel: { line: 'A wheel for spinning. The thread stops in the middle of a thought.', d(f) {
+      f.bx(WOOD, 0, 0, 0, 1.3, 0.12, 0.4); f.bx(WOOD, -0.3, 0.12, -0.06, 0.1, 0.95, 0.1); f.rg(WOOD, -0.3, 1.1, 0.12, 0.6, 0.6, 0.4); f.bx(WOOD, -0.3, 0.52, 0.12, 0.05, 1.16, 0.05); f.bx(WOOD, -0.3, 1.08, 0.12, 1.16, 0.05, 0.05);
+      f.st(WOOD, 0.45, 0.12, 0, 0, 1, 0, 1.3, 0.04); f.bl(CREAM, 0.45, 1.5, 0, 0.18, 0.26, 0.18); } },
+    boots: { line: 'Two pairs of boots by the wall. One pair is very small.', d(f) {
+      for (const q of [[-0.3, 1, 0x4a3a30], [0.4, 0.55, 0xb04a3a]]) for (const sx of [-1, 1]) { const x = q[0] + sx * 0.14 * q[1]; f.bx(q[2], x, 0, 0, 0.2 * q[1], 0.55 * q[1], 0.2 * q[1]); f.bx(q[2], x, 0, 0.14 * q[1], 0.2 * q[1], 0.2 * q[1], 0.44 * q[1]); }
+      f.st(0x3a5a8a, 0.85, 0, -0.1, 0.08, 1, -0.1, 1.2, 0.05); } },
+    books: { line: 'More books than a room this size should hold.', d(f, r) {
+      f.bx(WOOD, 0, 0, -0.2, 1.5, 2.6, 0.45); const cs = [0x8a2a2a, 0x2a5a8a, 0x3a7a4a, 0xd8a840, 0x6a3a7a, 0xe8dcc0];
+      for (let row = 0; row < 3; row++) { f.bx(0x4a2a16, 0, 0.16 + row * 0.82, 0.03, 1.4, 0.06, 0.06); for (let i = 0; i < 6; i++) f.bx(cs[Math.floor(r() * 6)], -0.55 + i * 0.22, 0.22 + row * 0.82, 0.04, 0.16, 0.46 + r() * 0.2, 0.12); } } },
+    basket: { line: 'A basket of apples. Minni counts them. Minni does not take one.', d(f) {
+      f.cy([0x9a7a4a, 0xc8a868], 0, 0, 0, 0.48, 0.4); for (let i = 0; i < 6; i++) f.bl(i % 2 ? 0xd8402a : 0x9ac040, Math.sin(i * 1.3) * 0.24, 0.46, Math.cos(i * 1.3) * 0.24, 0.13, 0.13, 0.13); f.bl(0xd8402a, 0, 0.56, 0, 0.13, 0.13, 0.13); } },
+    lute: { line: 'An instrument with one string missing. It hums anyway when Minni walks past.', d(f) {
+      f.bx(WOOD, 0, 0, 0, 0.7, 0.1, 0.5); f.bl(0xb87a3a, 0, 0.55, 0, 0.34, 0.44, 0.15); f.bl(DARK, 0, 0.6, 0.13, 0.1, 0.1, 0.03); f.st(WOOD, 0, 0.9, 0, 0, 1, -0.12, 0.95, 0.04); f.bx(0x4a2a16, 0, 1.8, -0.14, 0.12, 0.22, 0.07); } },
+    game: { line: 'Two stools and a game half played. Both players meant to win.', d(f) {
+      f.cy(WOOD, 0, 0, 0, 0.12, 0.7); f.bx(WOOD, 0, 0.7, 0, 1.0, 0.08, 1.0); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) f.bx((i + j) % 2 ? CREAM : DARK, -0.3 + i * 0.2, 0.78, -0.3 + j * 0.2, 0.2, 0.02, 0.2);
+      f.cn(CREAM, -0.1, 0.8, 0.1, 0.06, 0.2, 0.06); f.cn(DARK, 0.3, 0.8, -0.1, 0.06, 0.2, 0.06); f.cn(DARK, 0.1, 0.8, 0.3, 0.06, 0.16, 0.06); for (const sx of [-1, 1]) f.cy(WOOD, sx * 0.95, 0, 0, 0.24, 0.45); } },
+    perch: { line: 'A bird on a perch opens one eye, and shuts it again.', d(f, r) {
+      f.cy(WOOD, 0, 0, 0, 0.3, 0.08); f.st(WOOD, 0, 0, 0, 0, 1, 0, 1.5, 0.05); f.bx(WOOD, 0, 1.5, 0, 0.8, 0.07, 0.09); kit.bird(f.at(0.05, 1.57, 0, 0.3, 0.85), [0xe8e0d0, 0x9a6a4a, 0x4a6a9a, 0xd8a840][Math.floor(r() * 4)], { y: 0.06, c2: 0xf4f0e4 }); } },
+    cushions: { line: 'Cushions piled as high as a dog. Minni checks, and yes, exactly as high.', d(f, r, p) {
+      const cs = [p.cloth || 0xb03a5a, p.bed || 0xe0b040, p.rug || 0x3a5a9a, 0x4a7a6a]; for (let i = 0; i < 4; i++) f.bl(cs[i], (i % 2 - 0.5) * 0.3, 0.2 + i * 0.3, (r() - 0.5) * 0.2, 0.55 - i * 0.05, 0.17, 0.45); } },
+    candle: { line: 'One tall candle. It has burned down a finger since somebody last looked.', d(f) {
+      f.cy(BRASS, 0, 0, 0, 0.28, 0.08); f.st(BRASS, 0, 0.08, 0, 0, 1, 0, 1.5, 0.04); f.cy(BRASS, 0, 1.52, 0, 0.14, 0.06); f.cy(CREAM, 0, 1.58, 0, 0.07, 0.3); f.g.bl(FLAME, 0, 1.99, 0, 0.07, 0.13, 0.07); } },
+    jars: { line: 'Jars taller than Minni. One of them still smells of something good.', d(f) {
+      const c = [0x9a5a3a, 0xc08a5a]; f.cy(c, -0.4, 0, 0, 0.34, 1.2); f.cy(c, 0.36, 0, 0.1, 0.28, 0.8); f.cy(c, 0, 0, 0.5, 0.2, 0.5); f.ds(0x6a3a22, -0.4, 1.2, 0, 0.26, 1, 0.26); } },
+    armour: { line: 'A suit of armour with nobody in it. Minni barks once, to be sure.', d(f) {
+      f.cy(0x5a5a62, 0, 0, 0, 0.3, 0.08); f.cy(0x5a5a62, 0, 0, 0, 0.08, 0.9); f.ct([0x9aa0a8, 0xc8ccd4], 0, 0.9, 0, 0.36, 0.85, 0.44); f.bl(0xc8ccd4, 0, 2.0, 0, 0.26, 0.3, 0.26); f.bx(DARK, 0, 1.98, 0.22, 0.3, 0.06, 0.06);
+      f.cn(0xb03a3a, 0, 2.26, -0.05, 0.08, 0.45, 0.2); f.ds(0x8a2a22, 0.52, 1.25, 0.18, 0.4, 0.06, 0.4, HALF); f.bl(BRASS, 0.52, 1.25, 0.22, 0.1, 0.1, 0.04); } },
+    helmet: { line: 'A diving helmet on a stand. The glass is still wet on the inside.', d(f) {
+      f.cy(WOOD, 0, 0, 0, 0.3, 0.9); f.bl(0xc89a40, 0, 1.3, 0, 0.42, 0.42, 0.42); f.g.ds(0x7ad0e8, 0, 1.3, 0.41, 0.2, 0.05, 0.2, HALF); f.rg(0xd8b050, 0, 1.3, 0.42, 0.25, 0.25, 0.3); f.cy(0xc89a40, 0, 0.86, 0, 0.46, 0.1); } },
+    spyglass: { line: 'A brass glass on three legs, pointed at nothing. Or at something very far.', d(f) {
+      for (let i = 0; i < 3; i++) f.st(WOOD, 0, 1.2, 0, Math.sin(i * 2.094) * 0.42, -1, Math.cos(i * 2.094) * 0.42, 1.3, 0.035); f.st(BRASS, 0, 1.15, -0.5, 0, 0.45, 1, 1.25, 0.09); f.st(0xe8c860, 0, 1.38, 0, 0, 0.45, 1, 0.5, 0.11); } },
+    tank: { line: 'Something small is growing in a jar of light. It turns to watch Minni go by.', d(f) {
+      f.cy(0x4a5868, 0, 0, 0, 0.5, 0.3); f.g.cy(0x6ae0c0, 0, 0.3, 0, 0.42, 1.1); f.cy(0x4a5868, 0, 1.4, 0, 0.5, 0.15); f.bl(0x1a5a4a, 0, 0.85, 0.42, 0.14, 0.22, 0.04); for (const sx of [-1, 1]) f.g.bl(0xffffff, sx * 0.05, 0.92, 0.46, 0.025, 0.025, 0.01); } },
+    boat: { line: 'A little boat with a painted sail, made for a river nobody can see.', d(f) {
+      f.bx(0x8a7a5a, 0, 0, 0, 1.4, 0.5, 0.5); f.bl(0x9a6a3a, 0, 0.7, 0, 0.7, 0.17, 0.2); f.st(WOOD, 0, 0.75, 0, 0, 1, 0, 0.75, 0.025); f.bx(CREAM, 0, 0.98, 0, 0.5, 0.42, 0.03); f.bx(0xb04a2a, 0, 1.12, 0.005, 0.5, 0.1, 0.035); } },
+    tub: { line: 'A wooden tub of cold water, for afterwards. Minni will think about it.', d(f) {
+      f.cy([0xa87a4a, 0xd0a068], 0, 0, 0, 0.7, 0.7); f.g.ds(0x7ad0e8, 0, 0.62, 0, 0.62, 1, 0.62); f.cy(DARK, 0, 0.5, 0, 0.72, 0.05); f.st(0xa87a4a, 0.5, 0.6, 0.1, 0.5, 0.6, 0.2, 0.7, 0.04); } }
+  };
+  const WALL_THINGS = {
+    picture: { line: 'A picture of a hill. Minni is nearly sure she has stood on it.', d(f, r) {
+      const h = r(); f.bx(WOOD, 0, -0.55, 0.03, 1.5, 1.1, 0.06); f.bx(tint(0x9ad0f0, (h - 0.5) * 0.3), 0, -0.45, 0.07, 1.3, 0.9, 0.03); f.cp(tint(0x5a9a4a, (h - 0.5) * 0.5), -0.2, -0.45, 0.09, 0.55, 0.42, 0.03); f.cp(tint(0x4a7a5a, (h - 0.5) * 0.5), 0.35, -0.45, 0.085, 0.3, 0.24, 0.03); f.g.bl(0xffe08a, 0.38, 0.2, 0.09, 0.1, 0.1, 0.02); } },
+    clock: { line: 'A clock that ticks slower than it should, and is right anyway.', d(f) {
+      f.bx(WOOD, 0, -1.0, 0.07, 0.4, 0.9, 0.14); f.ds(CREAM, 0, 0.3, 0.1, 0.42, 0.05, 0.42, HALF); f.rg(WOOD, 0, 0.3, 0.1, 0.46, 0.46, 0.5); f.bx(DARK, 0, 0.3, 0.15, 0.04, 0.3, 0.02); f.bx(DARK, 0, 0.28, 0.15, 0.24, 0.04, 0.02); f.bl(BRASS, 0, -0.7, 0.16, 0.1, 0.1, 0.03); } },
+    shelf: { line: 'Jars in a row, every one with a label in a different hand.', d(f, r) {
+      f.bx(WOOD, 0, 0, 0.2, 1.8, 0.08, 0.4); for (const sx of [-1, 1]) f.bx(WOOD, sx * 0.7, -0.3, 0.1, 0.08, 0.3, 0.2); const cs = [0xc08a5a, 0x7ab0c8, 0xe8dcc0, 0x8a5a7a, 0x9ac040];
+      for (let i = 0; i < 5; i++) { const hh = 0.24 + r() * 0.2; f.cy(cs[i], -0.7 + i * 0.35, 0.08, 0.2, 0.12, hh); f.ds(WOOD, -0.7 + i * 0.35, 0.08 + hh, 0.2, 0.1, 1, 0.1); } } },
+    coat: { line: 'A coat on a hook, still holding the shape of whoever owns it.', d(f, r, p) {
+      f.bx(WOOD, 0, 0.5, 0.04, 1.5, 0.1, 0.08); for (let i = -1; i <= 1; i++) f.bx(BRASS, i * 0.5, 0.44, 0.1, 0.05, 0.05, 0.12); f.cy([p.cloth || 0x4a5a7a, tint(p.cloth || 0x4a5a7a, 0, -0.08)], -0.5, -0.95, 0.17, 0.3, 1.42, 0.15); f.cy(0x4a3a30, 0.5, 0.3, 0.2, 0.26, 0.05); f.cy(0x4a3a30, 0.5, 0.35, 0.2, 0.15, 0.2); } },
+    map: { line: 'A map of somewhere. The edges are drawn more carefully than the middle.', d(f) {
+      f.bx(0xe8d8a8, 0, -0.5, 0.03, 1.5, 1.0, 0.04); f.bl(0x6a9a5a, -0.35, 0.05, 0.055, 0.22, 0.14, 0.01); f.bl(0x6a9a5a, 0.3, -0.2, 0.055, 0.16, 0.2, 0.01); f.bl(0x7ab0c8, 0.1, 0.2, 0.055, 0.12, 0.08, 0.01);
+      for (let i = 0; i < 6; i++) f.bx(0xb04a3a, -0.3 + i * 0.1, 0 - i * 0.035, 0.06, 0.04, 0.04, 0.01); for (const sx of [-1, 1]) f.bx(WOOD, 0, sx > 0 ? 0.5 : -0.56, 0.04, 1.6, 0.06, 0.07); } },
+    sconce: { line: null, d(f) { f.bx(BRASS, 0, 0, 0.08, 0.12, 0.12, 0.16); f.cy(BRASS, 0, 0.06, 0.2, 0.12, 0.04); f.cy(CREAM, 0, 0.1, 0.2, 0.05, 0.25); f.g.bl(FLAME, 0, 0.44, 0.2, 0.06, 0.12, 0.06); } },
+    wreath: { line: 'A ring of green leaves on the wall, put up fresh.', d(f) { f.rg(0x4a8a3a, 0, 0, 0.08, 0.5, 0.5, 0.9); for (let i = 0; i < 6; i++) f.bl(0xd8402a, Math.sin(i * 1.05) * 0.5, Math.cos(i * 1.05) * 0.5, 0.14, 0.06, 0.06, 0.06); } },
+    port: { line: null, d(f, r, p, vr) { f.g.ds(vr.win, 0, 0, 0.04, 0.5, 0.05, 0.5, HALF); f.rg(WOOD, 0, 0, 0.06, 0.55, 0.55, 0.5); f.bx(WOOD, 0, -0.5, 0.07, 0.06, 1.0, 0.05); f.bx(WOOD, 0, -0.03, 0.07, 1.0, 0.06, 0.05); } },
+    stars: { line: 'A chart of stars with one of them circled, and circled again.', d(f) {
+      f.bx(0x0a1030, 0, -0.5, 0.03, 1.5, 1.0, 0.04); for (let i = 0; i < 12; i++) f.g.bl(0xffffff, Math.sin(i * 2.4) * 0.62, Math.cos(i * 1.7) * 0.4, 0.06, 0.025, 0.025, 0.01); f.g.rg(0xffc860, Math.sin(4.8) * 0.62, Math.cos(3.4) * 0.4, 0.06, 0.09, 0.09, 0.2); } }
+  };
+  // where things can stand in each kind of room, and which things belong there. floor: [x, z, turn]  wall: [x, y, z, turn]
+  const BACKL = [-3.6, 2.7, -5.47, 0], BACKR = [3.6, 2.7, -5.47, 0];
+  const SPOTS = {
+    home: { floor: [[-4.3, -4.4, 0.3], [4.3, -4.4, -0.3], [-4.7, -1.6, 1.2], [4.6, -2.7, -1.2], [-2.3, -2.5, 0.5]], wall: [BACKL, BACKR, [-5.47, 2.7, -1.8, HALF], [5.47, 2.7, -3.3, -HALF]],
+      things: 'cat trunk chair plant wood barrel wheel boots books basket lute game perch cushions candle jars spyglass', walls: 'picture clock shelf coat map wreath port',
+      no: p => (p.fire === 'centre' ? 1 : 0), noWall: p => (p.sweets ? 3 : 0) },
+    temple: { floor: [[-4.75, -1.4, HALF], [4.75, -1.4, -HALF], [-4.75, 1.3, HALF], [4.75, 1.3, -HALF]], wall: [[-5.47, 2.6, -0.1, HALF], [5.47, 2.6, -0.1, -HALF]], things: 'cat plant candle basket cushions jars', walls: 'sconce wreath' },
+    tomb: { floor: [[-4.5, 0.2, HALF], [4.5, 0.4, -HALF], [-4.4, -3.4, 0.6]], wall: [], things: 'trunk game boat jars chair basket cat', walls: '' },
+    sauna: { floor: [[-4.6, -0.8, HALF], [-4.5, 1.4, HALF], [0.4, -1.2, 0]], wall: [[5.47, 2.6, 0.6, -HALF], [-5.47, 2.4, 1.4, HALF]], things: 'wood tub boots basket cat candle barrel', walls: 'coat shelf wreath' },
+    hall: { floor: [[-4.78, -1.8, HALF], [4.78, -1.8, -HALF], [-4.78, 1.8, HALF], [4.78, 1.8, -HALF]], wall: [], things: 'cat candle barrel lute trunk plant armour cushions jars', walls: '' },
+    sub: { floor: [[-4.6, -2.3, HALF], [2.4, -4.75, 0], [4.5, -2.9, -HALF]], wall: [[-5.4, 2.9, -2.2, HALF]], things: 'plant trunk books cat helmet spyglass game', walls: 'map clock picture' },
+    craft: { floor: [[-4.4, -1.9, HALF], [4.4, -1.9, -HALF], [-2.7, 0.9, 0.9]], wall: [[-5.47, 2.9, -2.4, HALF], [5.47, 2.9, -2.4, -HALF]], things: 'plant cat tank cushions trunk spyglass', walls: 'stars map' }
+  };
+  const mix = (list, r) => { for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = list[i]; list[i] = list[j]; list[j] = t; } return list; };
+  function furnish(f, kind, p, vr) {
+    const S = SPOTS[kind], r = vr.r, lines = []; if (!S) return;
+    const no = S.no ? S.no(p) : 0, noW = S.noWall ? S.noWall(p) : 0;
+    const fl = mix(S.floor.filter((q, i) => !(no & (1 << i))), r), fn = mix(S.things.split(' '), r);
+    const wl = mix(S.wall.filter((q, i) => !(noW & (1 << i))), r), wn = mix(S.walls ? S.walls.split(' ') : [], r);
+    const nF = Math.min(fl.length, fn.length, 2 + (r() < 0.55 ? 1 : 0)), nW = Math.min(wl.length, wn.length, 1 + (r() < 0.5 ? 1 : 0));
+    for (let i = 0; i < nF; i++) { const q = fl[i], t = FLOOR_THINGS[fn[i]]; t.d(f.at(q[0], 0, q[1], q[2], 1), r, p, vr); if (t.line) lines.push(t.line); }
+    for (let i = 0; i < nW; i++) { const q = wl[i], t = WALL_THINGS[wn[i]]; t.d(f.at(q[0], q[1], q[2], q[3], 1), r, p, vr); if (t.line) lines.push(t.line); }
+    vr.line = lines.length ? lines[Math.floor(r() * lines.length)] : null;
+  }
+  // the room's own turn of the colours: the cloth, the bed and the flowers differ from door to door, the walls only a little
+  function ownColours(p, r) {
+    const q = Object.assign({}, p), dh = (r() - 0.5) * 0.24, dl = (r() - 0.5) * 0.07;
+    for (const k of ['cloth', 'bed', 'rug', 'flower', 'seat']) if (typeof q[k] === 'number') q[k] = tint(q[k], dh, 0);
+    for (const k of ['wall', 'floor']) if (typeof q[k] === 'number') q[k] = tint(q[k], dh * 0.12, dl);
+    return q;
+  }
   const ROOMS = {
     temple(f, p, parts) {
       shell(f, p.wall, p.floor);
@@ -108,7 +221,7 @@ function makeMore(A) {
       const c = f.at(-2.6, 0, 1.6, 0.9, 1); kit.beast(c, 0x2a2a30, { sit: true, L: 1.1, W: 0.5, D: 0.5, hs: 0.42, sn: 0.16, ear: 'up', tail: 'down' }); f.bx(gold, -2.6, 0.84, 1.75, 0.3, 0.07, 0.3);
       for (let i = 0; i < 5; i++) f.cy(i % 2 ? gold : 0xc88a4a, 2.4 + (i % 3) * 0.7, 0, 1.2 + Math.floor(i / 3) * 0.8, 0.26, 0.7 + (i % 2) * 0.3);
     },
-    home(f, p, parts) {
+    home(f, p, parts, vr) {
       shell(f, p.wall, p.floor, p.wood);
       for (const z of [-3.6, 0, 3.6]) f.bx(p.wood, 0, 5.6, z, 11, 0.36, 0.36);
       f.bx(p.cloth, 0, 0.01, 0.4, 4.2, 0.05, 3.2);
@@ -120,7 +233,7 @@ function makeMore(A) {
       if (p.sweets) { f.bl(0xe83a5a, 3.2, 1.2, 2.8, 0.2, 0.2, 0.2); f.cn(0xf4f0f0, 3.9, 1.04, 3.2, 0.2, 0.5, 0.2); for (let i = -4; i <= 4; i += 2) { f.bl(i % 4 ? 0xe83a5a : 0x6ac0e0, i, 3.2, -5.45, 0.3, 0.3, 0.1); f.bl(0xf4f0f0, i + 1, 4.2, -5.45, 0.24, 0.24, 0.1); } }
       if (p.herbs) for (let i = 0; i < 6; i++) { f.st(DARK, -4 + i * 1.6, 5.6, -1.5, 0, -1, 0, 0.7, 0.015); f.cn(i % 2 ? 0x6a8a4a : 0x9a7a4a, -4 + i * 1.6, 4.3, -1.5, 0.22, 0.7, 0.22, Math.PI); }
       // the window, with whatever light there is
-      f.g.bx(0xffe8b0, 5.46, 2.2, -0.6, 0.06, 1.5, 1.5); f.bx(p.wood, 5.42, 2.9, -0.6, 0.08, 0.1, 1.6); f.bx(p.wood, 5.42, 2.2, -0.6, 0.08, 1.5, 0.1);
+      f.g.bx(vr.win, 5.46, 2.2, -0.6, 0.06, 1.5, 1.5); f.bx(p.wood, 5.42, 2.9, -0.6, 0.08, 0.1, 1.6); f.bx(p.wood, 5.42, 2.2, -0.6, 0.08, 1.5, 0.1);
       if (p.round) { f.rg(p.wood, 0, 2.6, 5.46, 1.9, 1.9, 1.2); f.ds(0x3a6a3a, 0, 2.6, 5.5, 1.9, 0.08, 1.9, Math.PI / 2); f.bl(BRASS, 0, 2.6, 5.4, 0.16, 0.16, 0.1); }
       const fx = p.fire === 'centre' ? 0 : 0, fz = p.fire === 'centre' ? -2.2 : -4.6;
       if (p.fire === 'hearth') { f.bx(0x8a8478, 0, 0, -4.9, 3.6, 3.2, 1.2); f.bx(DARK, 0, 0.2, -4.5, 2, 1.6, 0.5); f.bx(p.wood, 0, 3.2, -4.8, 4, 0.2, 1.3); f.bx(p.cloth, 2.6, 0, -2.6, 1.5, 0.7, 1.5); f.bx(p.cloth, 2.6, 0.7, -3.2, 1.5, 1.3, 0.3); }
@@ -130,7 +243,7 @@ function makeMore(A) {
       parts.push(draw(g => { if (p.fire === 'lamp') { g.g.bl(FLAME, fx, 1.6, fz - 0.1, 0.16, 0.26, 0.16); } else if (p.fire === 'stove') flame(g, fx, 0.62, -3.56, 0.9); else flame(g, fx, p.fire === 'centre' ? 0.3 : 0.5, p.fire === 'centre' ? fz : -4.2, 1.6); }));
       parts.tick = t => { const s = 1 + Math.sin(t * 9) * 0.12 + Math.sin(t * 23) * 0.06, g = parts[parts.length - 1]; g.scale.set(1, s, 1); };
     },
-    sauna(f, p, parts) {
+    sauna(f, p, parts, vr) {
       const wood = 0xd0a068, wood2 = 0xa87a4a, iron = 0x3a3a40;
       shell(f, wood, wood2, wood2);
       for (let i = -5; i <= 5; i++) { f.bx(wood2, i * 1.04, 0, -5.46, 0.06, 6, 0.06); f.bx(wood2, -5.46, 0, i * 1.04, 0.06, 6, 0.06); f.bx(wood2, 5.46, 0, i * 1.04, 0.06, 6, 0.06); }
@@ -140,7 +253,7 @@ function makeMore(A) {
       f.bx(iron, 3.9, 0, -2.6, 1.9, 1.5, 1.9); for (let i = 0; i < 9; i++) f.bl(i % 2 ? 0x7a7a80 : 0x5a5a62, 3.9 + ((i % 3) - 1) * 0.52, 1.45, -2.6 + (Math.floor(i / 3) - 1) * 0.52, 0.36, 0.28, 0.36);
       f.cy(iron, 3.9, 1.6, -3.4, 0.24, 4.4); f.g.bx(EMBER, 3.9, 0.35, -1.63, 1.0, 0.55, 0.05); f.g.bx(FLAME, 3.9, 0.45, -1.62, 0.5, 0.3, 0.05);
       f.cy([0xa87a4a, wood], 2.2, 0, -1.4, 0.5, 0.8); f.st(wood2, 2.2, 0.8, -1.4, 0.5, 0.7, 0.2, 1.1, 0.04); f.cp(wood2, 2.6, 1.5, -1.25, 0.2, 0.14, 0.2, Math.PI);
-      f.g.bx(0xffe0a0, -5.46, 3.2, -1, 0.06, 1.0, 1.5); f.bx(wood2, -5.42, 3.2, -1, 0.08, 1.0, 0.08);
+      f.g.bx(vr.win, -5.46, 3.2, -1, 0.06, 1.0, 1.5); f.bx(wood2, -5.42, 3.2, -1, 0.08, 1.0, 0.08);
       for (let i = 0; i < 5; i++) parts.push(draw(g => g.g.bl(0xf4f4f0, 0, 0, 0, 0.7, 0.5, 0.7)));
       parts.tick = t => { for (let i = 0; i < 5; i++) { const u = ((t * 0.22 + i * 0.2) % 1), g = parts[i]; g.position.set(3.9 + Math.sin(i * 2.1 + u * 3) * 0.9 * u, 1.8 + u * 4, -2.6 + Math.cos(i * 1.3) * 0.7 * u); g.scale.setScalar(0.25 + u * 0.9); g.visible = u > 0.04 && u < 0.9; } };
     },
@@ -361,17 +474,44 @@ function makeMore(A) {
       begin(c) {
         c.base = new THREE.Vector3(c.o.info.x, P.y + 520, c.o.info.z);
         const parts = []; c.parts = parts;
-        c.g = draw(f => ROOMS[c.def.v](f, c.def.p || {}, parts));
-        c.g.position.copy(c.base); for (const p of parts) c.g.add(p); scene.add(c.g);
-        say(c.def.say);
+        // the room belongs to this one place: the same seed every time Minni comes back to it
+        let h = 2166136261; for (const ch of String(c.o.info.id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+        const r = mulberry32(h | 0), el = Math.sin(A.getTime() * TAU);
+        const vr = { r, win: el < -0.12 ? 0x34447e : el < 0.16 ? 0xff9a5a : 0xffe8b0, line: null };
+        const p = ownColours(c.def.p || {}, r), flip = r() < 0.5; c.ph = r() < 0.5 ? 0 : Math.PI;
+        c.g = draw(f => { ROOMS[c.def.v](f, p, parts, vr); furnish(f, c.def.v, p, vr); });
+        c.g.position.copy(c.base); for (const q of parts) c.g.add(q); if (flip) c.g.scale.x = -1; scene.add(c.g);
+        // the first room of a kind is told as that kind; after that, each one is told by what is in it
+        if (!save.rooms) save.rooms = {};
+        const n = save.rooms[c.o.info.type] = (save.rooms[c.o.info.type] || 0) + 1;
+        say(vr.line && (n > 1 || !c.def.say) ? vr.line : c.def.say);
       },
       cam(c, dt, T) {
         if (c.parts.tick) c.parts.tick(T);
-        const a = Math.sin(c.t * 0.36) * 0.95, b = c.base;
+        const a = Math.sin(c.t * 0.36 + c.ph) * 0.95, b = c.base;
         who.position.set(b.x, b.y, b.z + 0.4); who.rotation.set(0, Math.PI + Math.sin(c.t * 0.5 + 1) * 0.6, 0);
         lookFrom(b.x + Math.sin(a) * 4.3, b.y + 2.1 + Math.sin(c.t * 0.3) * 0.25, b.z + 0.4 + Math.cos(a) * 4.3, b.x - Math.sin(a) * 1.2, b.y + 1.75, b.z - 2.4); setFov(Math.max(A.baseFov(), 72));
       },
       end(c) { drop(c.g); }
+    },
+    // the rocket: Minni is inside, the view stays on the ground and watches it go. Leaving early leaves it where it stood.
+    rocket: {
+      dur: 9.5,
+      begin(c) {
+        const o = c.o, R = o.rocket; c.R = R; c.y0 = o.group.position.y; c.yaw0 = Math.atan2(P.x - o.info.x, P.z - o.info.z) + 0.5;
+        c.fl = draw(f => { f.g.cn(FLAME, 0, 1.4, 0, 1.3, -6, 1.3); f.g.cn(EMBER, 0, 1.4, 0, 0.8, -9, 0.8); f.g.bl(0xfff2c8, 0, 1.2, 0, 1.1, 0.7, 1.1); });
+        c.fl.visible = false; if (R) R.add(c.fl);
+        c.smoke = []; for (let i = 0; i < 7; i++) { const g = draw(f => f.bl(0xf4f0e8, 0, 0, 0, 1, 0.8, 1)); g.visible = false; scene.add(g); c.smoke.push(g); }
+        say(c.def.say); if (Sfx.boost) Sfx.boost();
+      },
+      cam(c, dt, T) {
+        const o = c.o, R = c.R, k = Math.max(0, c.t - 2), h = k * k * 2.6;
+        if (R) { R.position.set(c.t < 2 ? Math.sin(T * 47) * 0.05 * c.t : 0, h, 0); c.fl.visible = c.t > 1.4; c.fl.scale.set(1, 0.8 + Math.sin(T * 33) * 0.2, 1); }
+        c.smoke.forEach((g, i) => { const u = c.t - 1.4 - i * 0.22, a = i * 0.9; g.visible = u > 0; if (u > 0) { g.position.set(o.info.x + Math.sin(a) * u * 2.6, c.y0 + 0.6 + u * 0.5, o.info.z + Math.cos(a) * u * 2.6); g.scale.setScalar(1 + u * 1.1); } });
+        who.position.set(o.info.x, c.y0 + h + 4.5, o.info.z);
+        lookFrom(o.info.x + Math.sin(c.yaw0) * 30, c.y0 + 2.5, o.info.z + Math.cos(c.yaw0) * 30, o.info.x, c.y0 + 8 + h * 0.86, o.info.z); setFov(A.baseFov());
+      },
+      end(c) { if (c.R) { c.R.remove(c.fl); c.R.position.set(0, 0, 0); } drop(c.fl); for (const g of c.smoke) drop(g); if (c.t >= c.dur && A.rocket) A.rocket(c.def.to); }
     },
     past: {
       dur: 14,
@@ -391,7 +531,7 @@ function makeMore(A) {
         else lookFrom(o.info.x + Math.sin(a) * R, y0 + b.h * 0.45 + 3, o.info.z + Math.cos(a) * R, o.info.x, y0 + b.h * 0.42, o.info.z);
         setFov(A.baseFov());
       },
-      end(c) { drop(c.g); if (c.hid) c.o.group.visible = true; canvas.style.filter = ''; }
+      end(c) { drop(c.g); if (c.hid) c.o.group.visible = true; canvas.style.filter = A.filter ? A.filter() : ''; }
     },
     tune: {
       dur: 11,
@@ -461,7 +601,7 @@ function makeMore(A) {
   function finish() {
     const c = cur; if (!c) return;
     try { if (c.live && c.K.end) c.K.end(c); } catch (e) { lastErr = e; /* the view goes back whatever happens */ }
-    scopeEl.classList.remove('on'); canvas.style.filter = '';
+    scopeEl.classList.remove('on'); canvas.style.filter = A.filter ? A.filter() : '';
     camera.fov = c.fov; camera.updateProjectionMatrix();
     cur = null; veil.classList.remove('on'); hud.classList.remove('busy'); btn.classList.remove('on', 'back'); near = null; scanT = 1.5;
   }

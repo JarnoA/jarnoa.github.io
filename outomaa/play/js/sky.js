@@ -15,11 +15,13 @@ function buildSkySights(skyBox, W) {
   const stick = (b, x, y, z, dx, dy, dz, len, rad, c, c2, t) => { const l = Math.hypot(dx, dy, dz) || 1; seg(b, t || T.cyl, x, y, z, dx / l, dy / l, dz / l, len, rad, c, c2); };
   const put = (o, upd) => { o.renderOrder = o.renderOrder || -8; skyBox.add(o); items.push({ o, upd }); return o; };
 
-  const moonTex = (color, rabbit) => canvasTex(128, (g, s) => {
+  const moonTex = (color, rabbit, face) => canvasTex(128, (g, s) => {
     g.fillStyle = color; g.beginPath(); g.arc(64, 64, 60, 0, TAU); g.fill();
     g.globalAlpha = 0.13; g.fillStyle = '#3a3a50';
     for (const q of [[40, 45, 14], [82, 38, 9], [72, 84, 17], [36, 86, 8], [96, 70, 7], [58, 60, 6]]) { g.beginPath(); g.arc(q[0], q[1], q[2], 0, TAU); g.fill(); }
     if (rabbit) { g.globalAlpha = 0.34; g.fillStyle = '#5a5a78'; g.beginPath(); g.ellipse(70, 80, 22, 15, -0.2, 0, TAU); g.fill(); g.beginPath(); g.arc(48, 62, 12, 0, TAU); g.fill(); g.beginPath(); g.ellipse(42, 38, 5, 17, -0.25, 0, TAU); g.fill(); g.beginPath(); g.ellipse(55, 37, 5, 17, 0.15, 0, TAU); g.fill(); g.beginPath(); g.arc(94, 76, 6, 0, TAU); g.fill(); }
+    // a moon that looks down: two shut eyes and a small, patient mouth
+    if (face) { g.globalAlpha = 0.5; g.strokeStyle = '#4a4a60'; g.lineWidth = 3; g.lineCap = 'round'; for (const x of [44, 84]) { g.beginPath(); g.arc(x, 54, 9, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); } g.beginPath(); g.arc(64, 78, 15, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke(); g.globalAlpha = 0.16; g.fillStyle = '#c86a6a'; for (const x of [34, 94]) { g.beginPath(); g.arc(x, 72, 8, 0, TAU); g.fill(); } }
   });
   const bandTex = canvasTex(64, (g) => { for (let y = 0; y < 64; y++) { const l = 62 + Math.sin(y * 0.5) * 12 + Math.sin(y * 1.7 + 1) * 9 + Math.random() * 5; g.fillStyle = 'hsl(30,25%,' + l.toFixed(0) + '%)'; g.fillRect(0, y, 64, 1); } });
 
@@ -35,7 +37,7 @@ function buildSkySights(skyBox, W) {
       put(g, (t, day) => { pm.opacity = lerp(1, 0.55, day); rm.opacity = lerp(0.6, 0.3, day); });
     },
     bigmoon(o) {
-      const s = sprite(moonTex(o.color || '#f0f0f0', o.rabbit)); s.scale.setScalar(300 * (o.size || 1)); s.position.copy(at(o.az || 0, o.el || 0.5, 1350));
+      const s = sprite(moonTex(o.color || '#f0f0f0', o.rabbit, o.face)); s.scale.setScalar(300 * (o.size || 1)); s.position.copy(at(o.az || 0, o.el || 0.5, 1350));
       put(s, (t, day) => { s.material.opacity = lerp(1, 0.6, day); });
     },
     crescent(o) {

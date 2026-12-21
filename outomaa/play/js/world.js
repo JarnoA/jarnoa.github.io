@@ -909,7 +909,7 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     else {
       const tr = hash(a, b, 14), pl = W.theme.places;
       const ft = W.foundType && W.foundType.get(W.realm + ':' + a + ':' + b);
-      const type = wd ? wd.type : ft && MAKERS[ft] ? ft : first ? 'circle' : tr < 0.16 ? 'gate' : pickKind(a, b, pl);
+      const type = wd ? wd.type : ft && MAKERS[ft] ? ft : first ? 'circle' : tr < 0.16 && !W.theme.noGate ? 'gate' : pickKind(a, b, pl);
       const r = mulberry32(hashI(a, b, 15));
       const nouns = NAME_NOUN[type] || ['Place'];
       let place = ''; const ns = 2 + Math.floor(r() * 2);
@@ -1114,6 +1114,7 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
   if (typeof moreWonders === 'function') Object.assign(MAKERS, moreWonders(placeKit));
   if (typeof moreOddities === 'function') Object.assign(MAKERS, moreOddities(placeKit));
   if (typeof moreTales === 'function') Object.assign(MAKERS, moreTales(placeKit));
+  if (typeof moreFilm === 'function') Object.assign(MAKERS, moreFilm(placeKit));
 
   function addPillar(o) {
     const L = o.info;
