@@ -100,6 +100,13 @@
       const key = themeName(r), def = typeof WONDERS !== 'undefined' && WONDERS[key];
       W.wonder = null; W.showWonder = save.looks.indexOf(r) >= 0;
       if (!def) return;
+      if (theme.small) {
+        // a small world has its wonder in the same square every time round: take the one nearest
+        const S = theme.small, i = S.places.findIndex(p => p && p.indexOf('w_') === 0), A = i % S.n, Bq = Math.floor(i / S.n);
+        const a = A + S.n * Math.round((px / S.cell - A - 0.5) / S.n), b = Bq + S.n * Math.round((pz / S.cell - Bq - 0.5) / S.n);
+        W.wonder = { a, b, type: 'w_' + key, name: def[0], x: (a + 0.5) * S.cell, z: (b + 0.5) * S.cell, id: r + ':' + A + ':' + Bq, say: def[1] };
+        return;
+      }
       const at = (a, b) => [(a + 0.2 + 0.6 * W.hash(a, b, 12)) * LCELL, (b + 0.2 + 0.6 * W.hash(a, b, 13)) * LCELL];
       if (!save.wond[r]) {
         const a0 = Math.floor(px / LCELL), b0 = Math.floor(pz / LCELL), rr = realmRnd(r + 40), cells = [];
@@ -188,13 +195,15 @@
       });
       auroraOn = !!theme.aurora || (!!theme.wild && r() < 0.3);
       const sk = theme.specks || (theme.home ? 'specks' : ['specks', 'petals', 'fireflies', 'embers', 'specks'][Math.floor(r() * 5)]);
-      const SK = { specks: [0xfff4c8, 0.6, 0.35, 0.8], petals: [0xffc4dc, 0.75, -1.1, 0.95], snow: [0xffffff, 0.55, -2.4, 0.95], fireflies: [0xc8ff7a, 0.8, 0.12, 0.9], embers: [0xff9a4a, 0.55, 1.3, 0.85] }[sk];
+      const SK = { none: [0xffffff, 0.1, 0, 0], specks: [0xfff4c8, 0.6, 0.35, 0.8], petals: [0xffc4dc, 0.75, -1.1, 0.95], snow: [0xffffff, 0.55, -2.4, 0.95], fireflies: [0xc8ff7a, 0.8, 0.12, 0.9], embers: [0xff9a4a, 0.55, 1.3, 0.85] }[sk];
       specks.material.color.setHex(SK[0]); specks.material.size = SK[1]; speckV = SK[2]; specks.material.opacity = SK[3];
       specks.material.blending = sk === 'petals' || sk === 'snow' ? THREE.NormalBlending : THREE.AdditiveBlending; specks.material.needsUpdate = true;
     }
     function updateSky(dt) {
       save.time = (save.time + dt / DAY) % 1;
-      const a = save.time * TAU, el = Math.sin(a), day = smooth(-0.18, 0.28, el), dusk = smooth(0.4, 0, Math.abs(el));
+      const a = save.time * TAU, el = Math.sin(a), space = !!(theme && theme.space);
+      // where there is no air the ground is always lit, under a sky that is always black
+      const day = space ? Math.max(0.82, smooth(-0.18, 0.28, el)) : smooth(-0.18, 0.28, el), dusk = space ? 0 : smooth(0.4, 0, Math.abs(el));
       dayNow = day;
       cTop.copy(sky.nightTop).lerp(sky.dayTop, day);
       cHor.copy(sky.nightHor).lerp(sky.dayHor, day).lerp(sky.duskHor, dusk * 0.75);
@@ -218,6 +227,7 @@
 
     // ---------- the wanderer ----------
     const P = { x: 0, y: 0, z: 0, vx: 0, vz: 0, vy: 0, yaw: save.yaw || 0, onGround: true, air: 0, glide: 0, swim: false, walk: 0, stepAt: 0, liftCd: 0 };
+    W.P = P;   // some places look at where Minni is
     const flat = c => new THREE.MeshPhongMaterial({ color: c, flatShading: true, shininess: 8 });
     const dark = c => new THREE.MeshBasicMaterial({ color: c });
     const ell = (r, sx, sy, sz, m) => { const o = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), m); o.scale.set(sx, sy, sz); return o; };
@@ -249,7 +259,7 @@
     const lampGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.glowTex, color: 0xffd98a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     lampGlow.scale.setScalar(0.6); lampGlow.material.opacity = 0.75; lampGlow.position.set(0, 0.74, 0.64); who.add(lampGlow);
     const lantern = new THREE.PointLight(0xffd9a0, 1, 30, 1.6); lantern.position.set(0, 1.5, 0.5); who.add(lantern);
-    let happy = 0, barkT = 0, boostT = 0, more = null, rideK = 0, rideSpan = 0, snack = null;
+    let happy = 0, barkT = 0, boostT = 0, more = null, rideK = 0, rideSpan = 0, snack = null, skyDrop = false;
     // A short scene Minni plays: sitting, eating, howling. Moving the stick ends it once the hold is over.
     const act = { kind: null, t: 0, dur: 0, hold: 0, face: null, yaw: null, to: null, rate: 2, lift: 0, liftNow: 0, next: null, nextDur: 5 };
     function setAct(kind, o) {
@@ -268,12 +278,13 @@
       s.scale.setScalar(0.62 - i * 0.02); s.visible = false; s.userData.set = false; scene.add(s); trail.push(s);
     }
     // how much of a light may show: 0 right in front of the eye or on the line from the eye to Minni, 1 when well clear
+    // (1.9.1: Jarno still found them in front of the camera. They now keep to the far side of Minni, in the background,
+    // and one that is nearer the eye than she is does not show at all.)
     function lightClear(x, y, z) {
-      const cx = cam.pos.x, cy = cam.pos.y, cz = cam.pos.z, ax = x - cx, ay = y - cy, az = z - cz;
-      const bx = P.x - cx, by = P.y + 1.2 - cy, bz = P.z - cz, bb = bx * bx + by * by + bz * bz || 1;
-      const u = clamp((ax * bx + ay * by + az * bz) / bb, 0, 1.15), dx = ax - bx * u, dy = ay - by * u, dz = az - bz * u;
-      return Math.min(clamp((Math.hypot(ax, ay, az) - 3.5) / 5, 0, 1), clamp((Math.hypot(dx, dy, dz) - 0.9) / 1.8, 0, 1));
+      const e = camera.position, cx = e.x, cy = e.y, cz = e.z, dl = Math.hypot(x - cx, y - cy, z - cz), dm = Math.hypot(P.x - cx, P.y + 1.2 - cy, P.z - cz);
+      return Math.min(clamp((dl - 8) / 5, 0, 1), clamp((dl - dm - 0.5) / 2.5, 0, 1));
     }
+    let lightA = 0, lightASet = false;   // the way the eye looks at Minni, followed lazily, so the lights swing round behind her
 
     const SWARM = 80, swPos = new Float32Array(SWARM * 3), swGeo = new THREE.BufferGeometry();
     swGeo.setAttribute('position', new THREE.BufferAttribute(swPos, 3));
@@ -286,7 +297,8 @@
     const SP = 150, spPos = new Float32Array(SP * 3);
     for (let i = 0; i < SP; i++) { spPos[i * 3] = (Math.random() - 0.5) * 70; spPos[i * 3 + 1] = Math.random() * 30; spPos[i * 3 + 2] = (Math.random() - 0.5) * 70; }
     const spGeo = new THREE.BufferGeometry(); spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
-    const specks = new THREE.Points(spGeo, new THREE.PointsMaterial({ map: W.glowTex, size: 0.6, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xfff4c8 }));
+    const spCol = new Float32Array(SP * 4).fill(1); spGeo.setAttribute('color', new THREE.BufferAttribute(spCol, 4));   // the fourth number is how much of a speck shows
+    const specks = new THREE.Points(spGeo, new THREE.PointsMaterial({ map: W.glowTex, size: 0.6, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, color: 0xfff4c8, vertexColors: true }));
     specks.frustumCulled = false; scene.add(specks);
 
     // ---------- creatures ----------
@@ -710,7 +722,7 @@
     }
     function bark() {
       if (barkCd > 0 || mode !== 'play') return;
-      barkCd = 0.7; Sfx.bark(); happy = Math.max(happy, 1.5); barkT = 0.35;
+      barkCd = 0.7; Sfx.bark(); happy = Math.max(happy, 1.5); barkT = 0.35; W.barked = (W.barked || 0) + 1;
       for (const h of hoppers) if (Math.hypot(h.x - P.x, h.z - P.z) < 9 && h.hop < 0) h.wait = 0;
       // A bark calls back a friend that has gone off on its own, though some let the first one go by.
       for (const f of party) {
@@ -1047,10 +1059,11 @@
         P.vx = 0; P.vz = 0; swC.set = false;
       }
       setWonder(r, P.x, P.z); lookDone = save.looks.indexOf(r) >= 0; gateHold = true;
-      // the rocket sets her down beside itself, and on the moon it is never hard to find again
-      if (theme.arrive && W.wonder) { W.showWonder = true; if (back && back.rocket || !was) { P.x = W.wonder.x + 9; P.z = W.wonder.z + 7; } }
+      // a shot from the cannon comes down by the other cannon, where the cushions are
+      if (theme.arrive && W.wonder) { W.showWonder = true; if (back && back.rocket || !was) { P.x = W.wonder.x - 9; P.z = W.wonder.z + 10; } }
       W.update(P.x, P.z, 999); W.updateLandmarks(P.x, P.z, 0, 1);
       P.y = Math.max(W.ground(P.x, P.z), -0.95); P.vy = 0; P.onGround = true;
+      if (back && back.rocket) { P.y += 26; P.onGround = false; skyDrop = true; }   // and she comes down out of the sky
       cam.pos.set(P.x - Math.sin(cam.yaw) * 8, P.y + 5, P.z - Math.cos(cam.yaw) * 8);
       applyRealmStyle(); clearFriends(); habits.clear(); endAct(); resetCreatures(); lastRegion = -1; buildHome();
       if (back && was && r !== from && Date.now() - was.t > 90000) comeBack(r, was);
@@ -1061,7 +1074,7 @@
       persist();
     }
     let noteT = 0;
-    // The moon is no stop on the road of gates: a gate leads past it, and only the rocket goes there.
+    // The moon is no stop on the road of gates: a gate leads past it, and only the cannon goes there.
     function nextRealm(r) { let n = r + 1; while (save.themes[n] === 'moon') n++; return n; }
     function moonRealm() {
       for (const k in save.themes) if (save.themes[k] === 'moon') return +k;
@@ -1071,7 +1084,7 @@
       if (trans) return;
       if (to === 'moon') { save.moonFrom = { r: W.realm, x: Math.round(P.x), z: Math.round(P.z) }; goRealm(moonRealm(), null, null, false, true); return; }
       const m = save.moonFrom;
-      if (m && m.r >= 0 && m.r < save.realms && save.themes[m.r] !== 'moon') goRealm(m.r, m.x, m.z); else goRealm(0, null, null, true);
+      if (m && m.r >= 0 && m.r < save.realms && save.themes[m.r] !== 'moon') goRealm(m.r, m.x, m.z, false, true); else goRealm(0, null, null, true);
     }
     function travel() { if (trans) return; trans = { t: 0, done: false }; Sfx.gate(); fade.classList.add('on'); }
     function goRealm(r, x, z, home, rocket) { if (trans || !(r >= 0 && r < save.realms)) return; if (mode === 'journal') closeJournal(); trans = { t: 0, done: false, to: r, x, z, home, rocket }; Sfx.gate(); fade.classList.add('on'); }
@@ -1187,7 +1200,8 @@
       if (!ride.on && sf > g && W.sfSteep && P.onGround) { P.x += W.sfX * 6 * dt; P.z += W.sfZ * 6 * dt; }   // too round to stand on
       const high = P.y - Math.max(g, 0);
       Sfx.scene(P.swim || (ride.on && ride.kind === 'whale') ? 1 : clamp((3 - g) / 4, 0, 0.8), clamp(P.y / 40 + high / 16, 0, 1));
-      if (!lookDone && !(more && more.on()) && ((P.onGround && high > 11) || high > 17)) { lookT += dt; if (lookT > 0.9) lookout(); } else lookT = 0;
+      if (skyDrop && P.onGround) skyDrop = false;   // coming down from a cannon shot is not a lookout
+      if (!lookDone && !skyDrop && !(more && more.on()) && ((P.onGround && high > 11) || high > 17)) { lookT += dt; if (lookT > 0.9) lookout(); } else lookT = 0;
       const grav = 26 * W.grav, jumpV = (10.5 + Math.min(5, save.wisps * 0.04)) * Math.sqrt(Math.max(W.grav, 0.6));
       if (inp.jumpEdge && P.onGround) { P.vy = jumpV; P.onGround = false; P.air = 0; Sfx.jump(); if (ride.on) { ride.on = false; ride.block = 2.5; P.vx = Math.sin(P.yaw) * 6; P.vz = Math.cos(P.yaw) * 6; } }
       inp.jumpEdge = false;
@@ -1248,6 +1262,8 @@
       // lights to gather
       W.forWisps(P.x, P.z, w => {
         w.s.position.y = w.y + Math.sin(t * 2 + w.ph) * 0.3;
+        // a light waiting to be found is small when the eye is right beside it, so it never fills the picture
+        w.s.scale.setScalar(1.7 * clamp((Math.hypot(w.x - camera.position.x, w.y - camera.position.y, w.z - camera.position.z) - 2.5) / 7, 0.22, 1));
         const d2 = (w.x - P.x) * (w.x - P.x) + (w.z - P.z) * (w.z - P.z), dy = w.y - P.y;
         if (d2 < 7.5 && dy > -2 && dy < 5) {
           save.wisps++; gotIds.add(w.id); save.got.push(w.id); if (save.got.length > 3000) save.got.splice(0, 500);
@@ -1257,11 +1273,13 @@
         return false;
       });
       const nTrail = Math.min(10, save.wisps ? 1 + Math.floor(save.wisps / 3) : 0);
+      const viewA = Math.atan2(P.x - cam.pos.x, P.z - cam.pos.z);
+      if (!lightASet) { lightASet = true; lightA = viewA; } else lightA += angDiff(viewA, lightA) * (1 - Math.exp(-dt * 2.2));
       const glowK = 0.5 + 0.5 * dayNow;   // by night a small light is plenty
       for (let i = 0; i < 10; i++) {
         const s = trail[i]; s.visible = i < nTrail; if (!s.visible) { s.userData.set = false; continue; }
         // each has a place of its own in a slow ring round her, some to the side, some behind, none on her back
-        const a = i * 2.399 + t * (0.1 + (i % 3) * 0.03), rr = 3.6 + (i % 4) * 1.15 + Math.sin(t * 0.31 + i * 1.7) * 0.6;
+        const a = lightA + (((i * 0.618) % 1) - 0.5) * 2.5 + Math.sin(t * 0.13 + i * 1.9) * 0.22, rr = 5 + (i % 4) * 1.6 + Math.sin(t * 0.31 + i * 1.7) * 0.6;
         const tx = P.x + Math.sin(a) * rr, tz = P.z + Math.cos(a) * rr, ty = P.y + 1.3 + (i % 3) * 0.75 + Math.sin(t * 1.1 + i * 2.1) * 0.35;
         if (!s.userData.set || Math.hypot(tx - s.position.x, tz - s.position.z) > 70) { s.userData.set = true; s.position.set(tx, ty, tz); }
         const k = 1 - Math.exp(-dt * (1.7 - i * 0.07));
@@ -1274,7 +1292,7 @@
       const sk = 1 - Math.exp(-dt * 1.4); swC.x += (P.x - swC.x) * sk; swC.y += (P.y - swC.y) * sk; swC.z += (P.z - swC.z) * sk;
       if (Math.hypot(P.x - swC.x, P.z - swC.z) > 60) { swC.x = P.x; swC.y = P.y; swC.z = P.z; }
       for (let i = 0; i < nSwarm; i++) {
-        const a = i * 2.399 + t * (0.07 + (i % 5) * 0.02), rr = 8 + ((i * 0.377) % 1) * 15;
+        const a = lightA + (((i * 0.618) % 1) - 0.5) * 2.7 + Math.sin(t * (0.07 + (i % 5) * 0.02) + i) * 0.3, rr = 10 + ((i * 0.377) % 1) * 18;
         const x = swC.x + Math.sin(a) * rr, y = swC.y + 2 + ((i * 0.713) % 1) * 7 + Math.sin(t * 0.9 + i) * 0.5, z = swC.z + Math.cos(a) * rr;
         swPos[i * 3] = x; swPos[i * 3 + 1] = y; swPos[i * 3 + 2] = z;
         const c = glowK * lightClear(x, y, z) * (0.75 + 0.25 * Math.sin(t * 1.7 + i * 1.3));
@@ -1357,12 +1375,14 @@
         let d = a[i] - cam.pos.x; if (d > 35) a[i] -= 70; else if (d < -35) a[i] += 70;
         d = a[i + 2] - cam.pos.z; if (d > 35) a[i + 2] -= 70; else if (d < -35) a[i + 2] += 70;
         d = a[i + 1] - cam.pos.y; if (d > 22) a[i + 1] -= 30; else if (d < -8) a[i + 1] += 30;
+        // a speck close to the eye is a blur across the picture: it fades out before it gets there
+        spCol[(i / 3) * 4 + 3] = clamp((Math.hypot(a[i] - camera.position.x, a[i + 1] - camera.position.y, a[i + 2] - camera.position.z) - 7) / 9, 0, 1);
       }
-      spGeo.attributes.position.needsUpdate = true;
+      spGeo.attributes.position.needsUpdate = true; spGeo.attributes.color.needsUpdate = true;
     }
 
     // ---------- places with something more ----------
-    more = makeMore({ scene, camera, W, P, who, hint, Sfx, save, mode: () => mode, baseFov: () => (window.innerWidth < window.innerHeight ? 78 : 62), filter: worldFilter, rocket: rocketTo, setTime: v => { save.time = v; }, getTime: () => save.time });
+    more = makeMore({ scene, camera, W, P, who, hint, Sfx, save, mode: () => mode, baseFov: () => (window.innerWidth < window.innerHeight ? 78 : 62), filter: worldFilter, rocket: rocketTo, party: () => party, setTime: v => { save.time = v; }, getTime: () => save.time });
 
     // ---------- main loop ----------
     let last = performance.now(), T = 0, saveT = 0, slow = 0, frames = 0;

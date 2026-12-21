@@ -1,7 +1,8 @@
 'use strict';
 // The endless world. Terrain, regions, plants and landmarks are all computed from a seed, one chunk at a
 // time, so a place always looks the same when you come back and the land never runs out.
-const CS = 96, CELLS = 24, STEP = CS / CELLS, BC = 520, BLEND = 110, LC = 420;
+const CS = 96, CELLS = 24, STEP = CS / CELLS, BC = 520, BLEND = 110;
+let LC = 420;   // the size of the square each place has to itself; a small world has smaller ones
 
 // shape: 0 rolling, 1 ridged, 2 dunes, 3 terraces
 const BIOMES = [
@@ -118,6 +119,7 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     return list ? list[Math.floor(hash(a, b, 3) * list.length)] : Math.floor(hash(a, b, 3) * BASE_BIOMES);
   }
   function weights(x, z) {
+    if (W.theme.small) { _n = 1; _ids[0] = smallUp(x, z) ? 7 : 5; _w[0] = 1; return; }
     const wx = x + (n1(x * 0.0035, z * 0.0035) - 0.5) * 260;
     const wz = z + (n1(x * 0.0035 + 71.3, z * 0.0035 - 19.7) - 0.5) * 260;
     const ci = Math.floor(wx / BC), cj = Math.floor(wz / BC);
@@ -143,7 +145,35 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     if (s === 3) { const t = v * 7, fl = Math.floor(t); return ((fl + smooth(0.3, 0.7, t - fl)) / 7 - 0.5) * 2; }
     return (v - 0.5) * 2;
   }
+  // ---------- a small world ----------
+  // A small world is the same ground over and over: walk straight on and you come back to where you began,
+  // which is all that walking round a small moon is. Its ground is made of waves that fit its size exactly,
+  // with round craters pressed into it, and it lies flat where its places stand.
+  const SMALL_CRATERS = [[400, 80, 40, 6.5], [150, 300, 26, 4.6], [300, 210, 17, 3.2], [160, 440, 14, 2.6], [320, 140, 11, 2.2], [430, 330, 20, 3.8], [20, 160, 15, 2.8]];
+  const wrapD = (d, L) => d - Math.round(d / L) * L;
+  const wrapI = (i, n) => ((i % n) + n) % n;
+  function smallUp(x, z) { const w = TAU / W.theme.small.L; return Math.sin(w * x + 2) * Math.sin(w * z + 0.5) + 0.45 * Math.sin(2 * w * x - 1) * Math.cos(w * z + 2.4) > 0.12; }
+  function smallSample(x, z, wantCol) {
+    const S = W.theme.small, L = S.L, w = TAU / L, cell = S.cell;
+    let roll = 2.6 * Math.sin(w * x + 0.7) * Math.cos(w * z + 1.9) + 1.7 * Math.sin(2 * w * x + 2.3 + Math.sin(w * z)) * Math.sin(w * z + 0.4)
+      + 1.1 * Math.cos(3 * w * z + 0.4) * Math.sin(2 * w * x + 1.1) + 0.55 * Math.sin(5 * w * x + 3) * Math.sin(4 * w * z + 1) + 0.3 * Math.sin(9 * w * x + 1.3) * Math.cos(8 * w * z + 2.2);
+    const sx = wrapD(x - cell / 2, cell), sz = wrapD(z - cell / 2, cell), flat = smooth(16, 46, Math.hypot(sx, sz));
+    let h = 7.5 + roll * lerp(0.2, 1, flat) + (n2(x * 0.09, z * 0.09) - 0.5) * 0.5, shade = 0;
+    for (const c of SMALL_CRATERS) {
+      const d = Math.hypot(wrapD(x - c[0], L), wrapD(z - c[1], L)) / c[2];
+      if (d > 1.7) continue;
+      if (d < 1) { const q = 1 - d * d; h -= c[3] * q * Math.sqrt(q); shade += 0.16 * q; }
+      const e = (d - 1) / 0.2; h += c[3] * 0.3 * Math.exp(-e * e); shade -= 0.07 * Math.exp(-e * e);
+    }
+    if (wantCol) {
+      const up = smooth(-0.25, 0.45, Math.sin(w * x + 2) * Math.sin(w * z + 0.5) + 0.45 * Math.sin(2 * w * x - 1) * Math.cos(w * z + 2.4));
+      const g = (0.33 + 0.1 * up + (h - 7.5) * 0.022 - shade * 0.8) * (0.88 + 0.12 * n2(x * 0.13 + 9, z * 0.13) + 0.1 * n2(x * 0.03, z * 0.03 + 5));
+      _c[0] = g * 0.95; _c[1] = g * 0.97; _c[2] = g * 1.07;
+    }
+    return h;
+  }
   function sample(x, z, wantCol) {
+    if (W.theme.small) return smallSample(x, z, wantCol);
     weights(x, z);
     let h = 0, r = 0, g = 0, bl = 0;
     const dn = (n2(x * 0.06, z * 0.06) - 0.5) * 2;
@@ -704,8 +734,17 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     add(new THREE.Mesh(g, terrainMat));
     W.chunks.set(cx + ',' + cz, ch);
 
-    const r = mulberry32(hashI(cx, cz, 7)), B = new Builder(), G = new Builder();
-    for (let i = 0; i < 46; i++) {
+    const small = W.theme.small, nc = small ? Math.round(small.L / CS) : 0, kx = small ? wrapI(cx, nc) : cx, kz = small ? wrapI(cz, nc) : cz;
+    const r = mulberry32(hashI(kx, kz, 7)), B = new Builder(), G = new Builder();
+    // a small world has only stones lying about, and a few that shine
+    if (small) for (let i = 0; i < 15; i++) {
+      const lx = r() * CS, lz = r() * CS, x = ox + lx, z = oz + lz, big = r(), c = raw([0x8a8e9c, 0xa4a8b6, 0x6e7282][i % 3]);
+      if (Math.hypot(wrapD(x - small.cell / 2, small.cell), wrapD(z - small.cell / 2, small.cell)) < 30) continue;
+      const y = W.ground(x, z);
+      if (big > 0.9) F.crystals(B, G, lx, y, lz, r, [raw(0xbfeaff), raw(0xdfe8ff)], raw(0x8a8e9c), false);
+      else { const rad = F.stone(B, lx, y, lz, r, c, big > 0.7 ? 1.3 + r() * 1.6 : 0.35 + r() * 0.7); if (rad > 0) ch.cols.push(x, z, rad); }
+    }
+    for (let i = 0; i < (small ? 0 : 46); i++) {
       const lx = r() * CS, lz = r() * CS, x = ox + lx, z = oz + lz;
       const id = W.biomeAt(x, z);
       if (W.bW < 0.6 && r() < 0.45) continue;
@@ -719,7 +758,7 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
 
     const nw = r() < 0.5 ? 1 : (r() < 0.2 ? 2 : 0);
     for (let i = 0; i < nw; i++) {
-      const x = ox + 6 + r() * (CS - 12), z = oz + 6 + r() * (CS - 12), id = W.realm + ':' + cx + ':' + cz + ':' + i;
+      const x = ox + 6 + r() * (CS - 12), z = oz + 6 + r() * (CS - 12), id = W.realm + ':' + kx + ':' + kz + ':' + i;
       if (gotIds.has(id)) continue;
       const s = new THREE.Sprite(wispMat), y = Math.max(W.ground(x, z), 0) + 1.7;
       s.scale.setScalar(1.7); s.position.set(x, y, z); scene.add(s);
@@ -743,7 +782,7 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     const cx = Math.floor(px / CS), cz = Math.floor(pz / CS);
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
       const ch = W.chunks.get((cx + i) + ',' + (cz + j));
-      if (ch) for (let k = ch.wisps.length - 1; k >= 0; k--) if (fn(ch.wisps[k])) { scene.remove(ch.wisps[k].s); ch.wisps.splice(k, 1); }
+      if (ch) for (let k = ch.wisps.length - 1; k >= 0; k--) if (gotIds.has(ch.wisps[k].id) || fn(ch.wisps[k])) { scene.remove(ch.wisps[k].s); ch.wisps.splice(k, 1); }
     }
   };
   // Pushes a point out of tree trunks, rocks and landmark walls.
@@ -890,9 +929,10 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
   }
   // After something is found, the places Minni has not yet come close to are thought over again.
   W.rethink = function (px, pz) {
+    if (W.theme.small) return;
     for (const [key, L] of Array.from(lmCache)) {
       if (!L || L.wonder || foundIds.has(L.id) || L.type === 'gate') continue;
-      const o = W.active.get(L.id), d = Math.hypot(L.x - px, L.z - pz);
+      const o = W.active.get(L.key || L.id), d = Math.hypot(L.x - px, L.z - pz);
       if (d < 330) continue;   // near enough to have been seen through the haze: it stays what it is
       if (o) dropLandmark(o);
       lmCache.delete(key);
@@ -903,6 +943,21 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     const key = a + ',' + b;
     let L = lmCache.get(key);
     if (L !== undefined) return L;
+    if (W.theme.small) {
+      // the same few places, in the same order, however far she walks
+      const S = W.theme.small, A = wrapI(a, S.n), Bq = wrapI(b, S.n), type = S.places[Bq * S.n + A];
+      if (!type || !MAKERS[type]) L = null;
+      else {
+        const wn = type.indexOf('w_') === 0, r = mulberry32(hashI(A, Bq, 15)), nouns = NAME_NOUN[type] || ['Place'];
+        let place = ''; const ns = 2 + Math.floor(r() * 2);
+        for (let i = 0; i < ns; i++) place += NAME_SYL[Math.floor(r() * NAME_SYL.length)];
+        place = place.charAt(0).toUpperCase() + place.slice(1);
+        L = { id: W.realm + ':' + A + ':' + Bq, key, a, b, ha: A, hb: Bq, type, x: (a + 0.5) * LC, z: (b + 0.5) * LC,
+          name: wn && W.wonder ? W.wonder.name : typeof NAME_FIX !== 'undefined' && NAME_FIX[type] ? NAME_FIX[type] : 'The ' + NAME_ADJ[Math.floor(r() * NAME_ADJ.length)] + ' ' + nouns[Math.floor(r() * nouns.length)] + ' of ' + place };
+        if (wn) L.wonder = true;
+      }
+      lmCache.set(key, L); return L;
+    }
     const first = W.realm === 0 && a === 0 && b === 0;
     const wd = !first && W.wonder && W.wonder.a === a && W.wonder.b === b && MAKERS[W.wonder.type] ? W.wonder : null;
     if (!first && !wd && hash(a, b, 11) > 0.74) L = null;
@@ -1127,7 +1182,7 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     o.group.position.set(L.x, o.y, L.z);
     const B = new Builder(), G = new Builder();
     B.rec = [];
-    (MAKERS[L.type] || MAKERS.circle)(o, B, G, mulberry32(hashI(L.a, L.b, 21)));
+    (MAKERS[L.type] || MAKERS.circle)(o, B, G, mulberry32(hashI(L.ha != null ? L.ha : L.a, L.hb != null ? L.hb : L.b, 21)));
     const m1 = B.mesh(litMat), m2 = G.mesh(glowMat);
     if (m1) o.group.add(m1); if (m2) o.group.add(m2);
     if (B.rec.length && !o.group.rotation.x && !o.group.rotation.z) {
@@ -1136,7 +1191,7 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     }
     if (!o.found && !L.wonder) addPillar(o);
     scene.add(o.group);
-    W.active.set(L.id, o);
+    W.active.set(L.key || L.id, o);
   }
   function dropLandmark(o) {
     o.group.traverse(n => {
@@ -1145,19 +1200,19 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
     });
     scene.remove(o.group);
     if (o.pillar) { scene.remove(o.pillar); o.pillar.material.dispose(); }
-    W.active.delete(o.info.id);
+    W.active.delete(o.info.key || o.info.id);
   }
-  W.markFound = function (o) { o.found = true; foundIds.add(o.info.id); };
+  W.markFound = function (o) { o.found = true; foundIds.add(o.info.id); if (o.info.key) for (const q of W.active.values()) if (q.info.id === o.info.id) q.found = true; };
   W.updateLandmarks = function (px, pz, t, dt) {
     scanT -= dt;
     if (scanT <= 0) {
       scanT = 0.6;
-      const a0 = Math.floor(px / LC), b0 = Math.floor(pz / LC);
+      const a0 = Math.floor(px / LC), b0 = Math.floor(pz / LC), near = W.theme.small ? 400 : 640, far = W.theme.small ? 450 : 780;
       for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
         const L = landmarkInfo(a0 + i, b0 + j);
-        if (L && !W.active.has(L.id) && Math.hypot(L.x - px, L.z - pz) < 640) buildLandmark(L);
+        if (L && !W.active.has(L.key || L.id) && Math.hypot(L.x - px, L.z - pz) < near) buildLandmark(L);
       }
-      for (const o of W.active.values()) if (Math.hypot(o.info.x - px, o.info.z - pz) > 780) dropLandmark(o);
+      for (const o of W.active.values()) if (Math.hypot(o.info.x - px, o.info.z - pz) > far) dropLandmark(o);
     }
     for (const o of W.active.values()) {
       if (o.update) o.update(t);
@@ -1188,7 +1243,7 @@ function buildWorld(scene, baseSeed, foundIds, gotIds) {
 
   // theme: { biomes: [ids a world is made of], hue, grav } - all optional
   W.setRealm = function (r, theme) {
-    W.theme = theme || {};
+    W.theme = theme || {}; LC = W.theme.small ? W.theme.small.cell : 420;
     for (const [key, ch] of W.chunks) dropChunk(key, ch);
     for (const o of Array.from(W.active.values())) dropLandmark(o);
     W.realm = r; SEED = (baseSeed + r * 7919) | 0;

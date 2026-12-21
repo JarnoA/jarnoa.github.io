@@ -118,6 +118,7 @@ const WORLDS = (() => {
     bunyip: { when: 'dusk', name: 'the Bunyip', at: 'deep', swim: -0.8, s: 1.9, b: [1.3, 1.1, 2.0], c: 0x3a3a34, c2: 0x5a5a4a, leg: [0, 0.1, 0], neck: [0.6, 0.5, 0.35], head: [0.6, 0.55, 0.7], snout: [0.4, 0.3, 0.4], ear: ['d', 0.3], horn: ['tusk', 0.3], eye: 0xffe08a, mane: 0x2a2a24, n: [1, 1], mv: 0.5, say: 'The Bunyip. The name comes from the Wemba-Wemba and Wergaia languages of south-eastern Australia. It keeps the billabong, and likes to be left in peace.' },
     // the land of the first pictures, and the moon
     gallopers: mk(horse, { name: 'the galloping horse', c: 0x3a3430, c2: 0x6a5a4a, mane: 0x1a1614, tail: ['bush', 1.0, 0x1a1614], n: [1, 1], mv: 2.6, graze: 0.4, say: 'A horse that never stops galloping. It was photographed once, twelve times in a row, and has been running ever since.' }),
+    moonfolk: mk(biped, { name: 'the moon folk', s: 0.7, b: [0.8, 0.85, 0.65], c: 0xb8a8e8, c2: 0xe8e0ff, leg: [0.4, 0.16, 2], arm: [0.6, 0.1], head: [0.85, 0.75, 0.75], eye3: 0xffe08a, ant: 0xff9ac0, glow: 0xc8b8ff, hop: 1, curious: 1, mv: 1.3, n: [3, 5], say: 'The moon folk. They have never seen a dog before. They are trying not to stare, and not managing.' }),
     grazers: mk(cow, { name: 'crater grazers', s: 0.8, b: [0.9, 0.85, 1.6], c: 0xb8bcc8, c2: 0xe4e8f2, leg: [0.35, 0.16], ear: ['r', 0.12], tail: null, glow: 0xdfe8ff, n: [3, 4], mv: 0.5, say: 'Crater grazers. They eat moon dust, slowly, and leave it tidier than they found it.' }),
     moonmoths: mk(flyer, { name: 'moon moths', s: 0.8, c: 0xe8e8f4, c2: 0xb8c0e0, wings: [1.3, 0xf4f4ff, 0xc8d0f0], fly: [9, 14, 0.4], flap: 4, glow: 0xdfe8ff, n: [3, 5], say: 'Moon moths. They have only ever known one lamp, and it is the whole ground.' }),
     squirrels: mk(dog, { name: 'red squirrels', s: 0.45, c: 0xc8602a, c2: 0xf0d8c0, tail: ['bush', 1.0, 0xc8602a], hop: 1, mv: 2.6, n: [3, 4] }),
@@ -205,11 +206,13 @@ const WORLDS = (() => {
     reel: { title: 'The Land of the First Pictures', filter: 'grayscale(1) sepia(0.5) contrast(1.08)', biomes: [0, 11, 9, 0, 11, 14], hue: 0, grav: 1, specks: 'specks',
       names: { 0: 'The Grey Downs', 11: 'The Silver Meadows', 9: 'The Painted Columns', 14: 'The Backdrop Wood' },
       places: ['station', 'filmcam', 'screen', 'windmill', 'well'], herds: [A.gallopers], fly: [A.larks], sky: [['bigmoon', { color: '#f6f2e4', az: 0.9, el: 0.6, size: 1.5, face: 1 }]],
-      note: 'Everything here is the colour of an old photograph. The moon is looking down, and somewhere somebody has aimed something at it.' },
-    moon: { title: 'The Moon', noGate: 1, arrive: 1, space: 1, filter: 'saturate(0.3) brightness(0.92) contrast(1.1)', biomes: [5, 7, 2, 5, 7], hue: 0.6, grav: 0.32, specks: 'specks',
-      names: { 5: 'The Sea of Quiet Dust', 7: 'The Grey Uplands', 2: 'The Glass Field' },
-      places: ['crater', 'moonshroom', 'monolith', 'dish', 'geyser'], herds: [A.grazers], fly: [A.moonmoths], sky: [['planet', { hue: 0.58, size: 1.1, az: 1.2, el: 0.62 }], ['nebula']],
-      note: 'The round blue thing in the sky is where Minni came from. The rocket will take her back whenever she likes.' },
+      note: 'Everything here is the colour of an old photograph. The moon is looking down, and somewhere somebody has aimed something at it. Now and then a spark goes up.' },
+    moon: { title: 'The Moon', noGate: 1, arrive: 1, space: 1, biomes: [5, 7], hue: 0, grav: 0.32, specks: 'none',
+      // a small world: nine places in a square of three by three, and then the same nine again
+      small: { L: 480, cell: 160, n: 3, places: ['w_moon', 'moonshroom', 'crater', 'moonhome', 'saucer', 'dish', 'monolith', 'geyser', 'o_scope'] },
+      names: { 5: 'The Sea of Quiet Dust', 7: 'The Grey Uplands' },
+      places: ['crater', 'moonshroom', 'moonhome', 'saucer', 'dish', 'monolith', 'geyser'], herds: [A.moonfolk, A.grazers], fly: [A.moonmoths], sky: [['planet', { hue: 0.58, size: 1.1, az: 1.2, el: 0.62 }], ['nebula']],
+      note: 'The moon is small. Walk straight on and Minni comes back to where she began. The cannon here points at the round blue thing in the sky, and that is home.' },
     leviathan: { title: 'The Deep of the Leviathan', biomes: [4, 4, 4, 3, 0, 4], hue: 0.04, grav: 1, sea: true, specks: 'specks',
       places: ['lighthouse', 'tower', 'ship', 'amphora', 'geyser'], herds: [A.tortoises, A.crabs], fly: [A.albatross], serp: [S.leviathan], sky: [['rings'], ['bigmoon', { color: '#e8f4ff', az: 4.8, el: 0.4, size: 1 }]] }
   };

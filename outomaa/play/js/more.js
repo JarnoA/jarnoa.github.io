@@ -11,8 +11,8 @@ const MORE = {};
 (function () {
   const add = (keys, def) => keys.split(' ').forEach(k => { MORE[k] = def; });
   add('o_scope', { w: 'Look', k: 'scope' });
-  add('w_reel', { w: 'Climb in', k: 'rocket', to: 'moon', say: 'The door shuts. Something under the floor begins to count.' });
-  add('w_moon', { w: 'Fly back', k: 'rocket', to: 'back', say: 'The ladder comes up. The moon lets go without any fuss.' });
+  add('w_reel', { w: 'Climb in', k: 'cannon', to: 'moon', say: 'Minni climbs in. So does everybody else. It is dark, and somebody is counting backwards.' });
+  add('w_moon', { w: 'Climb in', k: 'cannon', to: 'back', say: 'Everybody climbs in. The moon folk light the fuse very politely.' });
   add('tower lighthouse tallpagoda windmill t_rapunzel', { w: 'Climb', k: 'top' });
   add('t_beanstalk', { w: 'Climb', k: 'top', high: 34, say: 'Above the clouds the stalk goes on. Minni stops here. A dog knows when a thing is somebody else\'s story.' });
 
@@ -26,6 +26,7 @@ const MORE = {};
   add('t_gingerbread', { w: 'Enter', k: 'room', v: 'home', p: { wall: 0xb87a4a, floor: 0x8a5a36, wood: 0xf4f0f0, cloth: 0xe86a8a, fire: 'stove', bed: 0xf4c0d0, sweets: 1 }, say: 'Even the table is sweet. Minni is polite about it for almost a whole breath.' });
   add('t_ozhouse', { w: 'Enter', k: 'room', v: 'home', p: { wall: 0x9a9a92, floor: 0x7a7468, wood: 0x6a6258, cloth: 0x6a8ab0, fire: 'lamp', bed: 0x9ab0d0 }, say: 'A bed, a lamp, a window. Everything a little out of place, as after a long flight.' });
   add('tents', { w: 'Enter', k: 'room', v: 'home', p: { wall: 0xb8442e, floor: 0x7a3a2a, wood: 0x6a4226, cloth: 0x2a6a8a, fire: 'lamp', bed: 0xe0b040, rugs: 1 }, say: 'Carpets on carpets, a brass lamp, and tea still warm.' });
+  add('moonhome', { w: 'Enter', k: 'room', v: 'home', p: { wall: 0xb8c0d8, floor: 0x7a8098, wood: 0x9aa0b8, cloth: 0x7ad8b8, fire: 'lamp', bed: 0xdfe8ff, round: 1 }, say: 'A round room where everything is a little too low. Six small cups are set out, and one bowl on the floor.' });
   add('sauna', { w: 'Enter', k: 'room', v: 'sauna', say: 'Somebody has left the stove hot. The steam goes up, and for a while nothing needs doing.' });
   add('meadhall', { w: 'Enter', k: 'room', v: 'hall', p: { wall: 0x5a4030, floor: 0x4a3828, trim: 0x8a2a22, seat: 0x6a4a30, ice: 0 }, say: 'A long fire, long tables, shields on the wall. The singing has only just stopped.' });
   add('icepalace', { w: 'Enter', k: 'room', v: 'hall', p: { wall: 0xbfe4f4, floor: 0x9cc8e0, trim: 0x6ab0e0, seat: 0xe0f4ff, ice: 1 }, say: 'A hall of ice with a light of its own. The throne is empty and very cold to sit by.' });
@@ -494,24 +495,42 @@ function makeMore(A) {
       },
       end(c) { drop(c.g); }
     },
-    // the rocket: Minni is inside, the view stays on the ground and watches it go. Leaving early leaves it where it stood.
-    rocket: {
-      dur: 9.5,
+    // the cannon: Minni and her friends are inside, the eye stands back and watches the shot go. Leaving early leaves them where they were.
+    cannon: {
+      dur: 9,
       begin(c) {
-        const o = c.o, R = o.rocket; c.R = R; c.y0 = o.group.position.y; c.yaw0 = Math.atan2(P.x - o.info.x, P.z - o.info.z) + 0.5;
-        c.fl = draw(f => { f.g.cn(FLAME, 0, 1.4, 0, 1.3, -6, 1.3); f.g.cn(EMBER, 0, 1.4, 0, 0.8, -9, 0.8); f.g.bl(0xfff2c8, 0, 1.2, 0, 1.1, 0.7, 1.1); });
-        c.fl.visible = false; if (R) R.add(c.fl);
-        c.smoke = []; for (let i = 0; i < 7; i++) { const g = draw(f => f.bl(0xf4f0e8, 0, 0, 0, 1, 0.8, 1)); g.visible = false; scene.add(g); c.smoke.push(g); }
-        say(c.def.say); if (Sfx.boost) Sfx.boost();
+        const o = c.o, aim = o.aim || { x: 0, y: 0.56, z: 0.83 }, mz = o.muzzle || { x: 0, y: 10, z: 9 }, hl = Math.hypot(aim.x, aim.z) || 1;
+        c.aim = aim; c.y0 = o.group.position.y; c.mx = o.info.x + mz.x; c.my = c.y0 + mz.y; c.mz = o.info.z + mz.z; c.n = 0; c.fired = false;
+        // back and to one side, so that the barrel and what it points at are in one picture
+        c.cx = o.info.x - aim.x / hl * 25 + aim.z / hl * 14; c.cz = o.info.z - aim.z / hl * 25 - aim.x / hl * 14; c.cy = Math.max(W.ground(c.cx, c.cz), c.y0 - 3) + 3.5;
+        const spr = (col, n) => { const a = []; for (let i = 0; i < n; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: W.glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false })); s.visible = false; scene.add(s); a.push(s); } return a; };
+        c.shot = spr(0xfff2c8, 1)[0]; c.tail = spr(0xffc860, 6); c.flash = spr(0xfff2c8, 1)[0];
+        c.smoke = []; for (let i = 0; i < 8; i++) { const g = draw(f => f.bl(0xf4f0e8, 0, 0, 0, 1, 0.85, 1)); g.visible = false; scene.add(g); c.smoke.push(g); }
+        c.hid = (A.party ? A.party() : []).filter(f => f.c && f.c.g && f.c.g.visible); for (const f of c.hid) f.c.g.visible = false;
+        say(c.def.say);
       },
       cam(c, dt, T) {
-        const o = c.o, R = c.R, k = Math.max(0, c.t - 2), h = k * k * 2.6;
-        if (R) { R.position.set(c.t < 2 ? Math.sin(T * 47) * 0.05 * c.t : 0, h, 0); c.fl.visible = c.t > 1.4; c.fl.scale.set(1, 0.8 + Math.sin(T * 33) * 0.2, 1); }
-        c.smoke.forEach((g, i) => { const u = c.t - 1.4 - i * 0.22, a = i * 0.9; g.visible = u > 0; if (u > 0) { g.position.set(o.info.x + Math.sin(a) * u * 2.6, c.y0 + 0.6 + u * 0.5, o.info.z + Math.cos(a) * u * 2.6); g.scale.setScalar(1 + u * 1.1); } });
-        who.position.set(o.info.x, c.y0 + h + 4.5, o.info.z);
-        lookFrom(o.info.x + Math.sin(c.yaw0) * 30, c.y0 + 2.5, o.info.z + Math.cos(c.yaw0) * 30, o.info.x, c.y0 + 8 + h * 0.86, o.info.z); setFov(A.baseFov());
+        const o = c.o, B = o.barrel, aim = c.aim, u = c.t - 2.6;
+        who.position.set(o.info.x, c.y0 - 40, o.info.z);
+        if (c.n < 3 && c.t > 0.6 + c.n * 0.6) { c.n++; if (Sfx.beep) Sfx.beep(); }
+        if (u >= 0 && !c.fired) { c.fired = true; if (Sfx.boost) Sfx.boost(); }
+        // it shivers while the fuse burns, kicks back, and comes forward again
+        if (B) { const k = u < 0 ? 0 : Math.exp(-u * 2.6) * 1.7, sh = u < 0 ? Math.sin(T * 50) * 0.035 * c.t : 0; B.position.set(-aim.x * k + sh, -aim.y * k, -aim.z * k); }
+        const d = u < 0 ? 0 : u * 36 + u * u * 24, sx = c.mx + aim.x * d, sy = c.my + aim.y * d, sz = c.mz + aim.z * d;
+        // the shot grows faint long before it could reach anything: nobody sees it land
+        c.shot.visible = u >= 0; c.shot.position.set(sx, sy, sz); c.shot.scale.setScalar(3.2 + d * 0.035); c.shot.material.opacity = 1 - smooth(3, 5.2, u);
+        c.tail.forEach((s, i) => { const b = Math.max(0, d - (i + 1) * (2.5 + d * 0.03)); s.visible = u >= 0 && d > 2; s.position.set(c.mx + aim.x * b, c.my + aim.y * b, c.mz + aim.z * b); s.scale.setScalar((2.4 + d * 0.02) * (1 - i * 0.13)); s.material.opacity = (0.7 - i * 0.1) * (1 - smooth(3, 5.2, u)); });
+        c.flash.visible = u >= 0 && u < 0.45; c.flash.position.set(c.mx, c.my, c.mz); c.flash.scale.setScalar(4 + u * 60);
+        c.smoke.forEach((g, i) => { const v = u - i * 0.04, a = i * 2.4; g.visible = v > 0 && v < 5; if (g.visible) { const w = 1 - Math.exp(-v * 1.4); g.position.set(c.mx + aim.x * (1 + w * 4 + i * 0.3) + Math.sin(a) * w * 2.4, c.my + aim.y * (1 + w * 4) + Math.cos(a * 1.3) * w * 1.6 + v * 0.5, c.mz + aim.z * (1 + w * 4 + i * 0.3) + Math.cos(a) * w * 2.4); g.scale.setScalar(0.9 + w * 2 + v * 0.25); } });
+        const k = smooth(0, 1.8, u), fx = o.info.x + aim.x * 5, fy = c.y0 + 6, fz = o.info.z + aim.z * 5;
+        lookFrom(c.cx, c.cy, c.cz, lerp(fx, sx, k), lerp(fy, sy, k), lerp(fz, sz, k)); setFov(A.baseFov());
       },
-      end(c) { if (c.R) { c.R.remove(c.fl); c.R.position.set(0, 0, 0); } drop(c.fl); for (const g of c.smoke) drop(g); if (c.t >= c.dur && A.rocket) A.rocket(c.def.to); }
+      end(c) {
+        if (c.o.barrel) c.o.barrel.position.set(0, 0, 0);
+        for (const s of [c.shot, c.flash].concat(c.tail)) { scene.remove(s); s.material.dispose(); }
+        for (const g of c.smoke) drop(g); for (const f of c.hid) f.c.g.visible = true;
+        if (c.t >= c.dur && A.rocket) A.rocket(c.def.to);
+      }
     },
     past: {
       dur: 14,
@@ -549,7 +568,22 @@ function makeMore(A) {
       end(c) { for (const g of c.parts) drop(g); if (Sfx.hush) Sfx.hush(); }
     },
     // the small ones
-    sleep: { dur: 0.9, dark: 1.2, begin() { }, mid() { A.setTime(0.07); say('Minni turns round three times and sleeps. When she wakes it is morning, and nothing was missed.', 9); } },
+    // sleep: the picture stays (1.9.1: it used to go black, which looked like a fault). Minni lies on the bed and the night goes over.
+    sleep: {
+      dur: 8.5,
+      begin(c) {
+        const o = c.o; c.yaw0 = Math.atan2(P.x - o.info.x, P.z - o.info.z); c.t0 = A.getTime(); c.s = o.group.scale.x || 1;
+        c.span = (((0.07 - c.t0) % 1) + 1) % 1; if (c.span < 0.1) c.span += 1;
+        say('Minni turns round three times and sleeps. The night goes over her without a sound.', 8);
+      },
+      cam(c, dt) {
+        const o = c.o, y0 = o.group.position.y, a = c.yaw0 + c.t * 0.08, turn = Math.min(1, c.t / 1.8);
+        A.setTime((c.t0 + c.span * smooth(1.6, c.dur - 1.2, c.t)) % 1);
+        who.position.set(o.info.x, y0 + 1.74 * c.s, o.info.z); who.rotation.set(0, o.group.rotation.y + turn * turn * (3 - 2 * turn) * TAU * 3, 0);
+        lookFrom(o.info.x + Math.sin(a) * 15, y0 + 6.5, o.info.z + Math.cos(a) * 15, o.info.x, y0 + 2.2, o.info.z); setFov(A.baseFov());
+      },
+      end(c) { A.setTime(0.07); if (c.t >= c.dur - 0.3) say('When she wakes it is morning, and nothing was missed.', 7); }
+    },
     lever: {
       dur: 10,
       begin(c) { c.yaw0 = Math.atan2(P.x - c.o.info.x, P.z - c.o.info.z); say('The lever goes forward. A day goes by, and a night, and another day. Minni has not moved at all.', 9); },

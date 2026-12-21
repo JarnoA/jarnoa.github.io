@@ -162,6 +162,7 @@ function buildBeasts(env) {
       const mine = h.rider === m;
       if (mine) { if (ride.steer != null) m.a += angDiff(ride.steer, m.a) * Math.min(1, dt * 1.5); mv = 2; }
       else if (sp.shy && m.st !== 2 && playing && d < 11 && psp > 8 && -(P.vx * dx + P.vz * dz) / d > 5) { m.st = 2; m.tm = 1.6 + rnd(); m.a = Math.atan2(-dx, -dz) + (rnd() - 0.5) * 0.9; }
+      if (!mine && sp.curious && m.st < 2 && playing && d < 18 && d > 7 && rnd() < dt * 0.4) { m.st = 3; m.tm = 5 + rnd() * 6; }   // comes over without being called
       if (mine) { /* carrying Minni */ }
       else if (m.st === 3) {   // called by a bark: comes over to see
         m.tm -= dt; if (d > 5 + m.size * 2.5) { m.a += angDiff(Math.atan2(dx, dz), m.a) * Math.min(1, dt * 3); mv = 1.8; } else { m.a += angDiff(Math.atan2(dx, dz), m.a) * Math.min(1, dt * 3); look = true; }
