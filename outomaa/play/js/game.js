@@ -173,7 +173,7 @@
 
     const SKY0 = { dayTop: 0x3f8fd0, dayHor: 0xffd6c8, duskHor: 0xff8a70, nightTop: 0x0a0f2e, nightHor: 0x2b2a66 };
     const sky = {}, cTop = skyMat.uniforms.top.value, cHor = skyMat.uniforms.hor.value, sunDir = new THREE.Vector3();
-    let dayNow = 1, speckV = 0.35;
+    let dayNow = 1, speckV = 0.35, speckO = 0.8, speckLight = true;
     const grey = new THREE.Color();
     const worldFilter = () => (theme && theme.filter) || '';
     function applyRealmStyle() {
@@ -196,8 +196,10 @@
       auroraOn = !!theme.aurora || (!!theme.wild && r() < 0.3);
       const sk = theme.specks || (theme.home ? 'specks' : ['specks', 'petals', 'fireflies', 'embers', 'specks'][Math.floor(r() * 5)]);
       const SK = { none: [0xffffff, 0.1, 0, 0], specks: [0xfff4c8, 0.6, 0.35, 0.8], petals: [0xffc4dc, 0.75, -1.1, 0.95], snow: [0xffffff, 0.55, -2.4, 0.95], fireflies: [0xc8ff7a, 0.8, 0.12, 0.9], embers: [0xff9a4a, 0.55, 1.3, 0.85] }[sk];
-      specks.material.color.setHex(SK[0]); specks.material.size = SK[1]; speckV = SK[2]; specks.material.opacity = SK[3];
-      specks.material.blending = sk === 'petals' || sk === 'snow' ? THREE.NormalBlending : THREE.AdditiveBlending; specks.material.needsUpdate = true;
+      specks.material.color.setHex(SK[0]); specks.material.size = SK[1]; speckV = SK[2]; specks.material.opacity = speckO = SK[3];
+      speckLight = !(sk === 'petals' || sk === 'snow');
+      specks.material.blending = speckLight ? THREE.AdditiveBlending : THREE.NormalBlending; specks.material.needsUpdate = true;
+      spGeo.setDrawRange(0, speckLight ? 110 : 90);
     }
     function updateSky(dt) {
       save.time = (save.time + dt / DAY) % 1;
@@ -289,6 +291,7 @@
     const SWARM = 80, swPos = new Float32Array(SWARM * 3), swGeo = new THREE.BufferGeometry();
     swGeo.setAttribute('position', new THREE.BufferAttribute(swPos, 3));
     const swCol = new Float32Array(SWARM * 3); swGeo.setAttribute('color', new THREE.BufferAttribute(swCol, 3));
+    const swG = new Float32Array(SWARM);
     const swarm = new THREE.Points(swGeo, new THREE.PointsMaterial({ map: W.glowTex, size: 0.85, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, vertexColors: true }));
     swarm.frustumCulled = false; scene.add(swarm);
     const swC = { x: 0, y: 0, z: 0, set: false };
@@ -1272,28 +1275,32 @@
         }
         return false;
       });
-      const nTrail = Math.min(10, save.wisps ? 1 + Math.floor(save.wisps / 3) : 0);
+      const nTrail = Math.min(5, save.wisps ? 1 + Math.floor(save.wisps / 6) : 0);
       const viewA = Math.atan2(P.x - cam.pos.x, P.z - cam.pos.z);
       if (!lightASet) { lightASet = true; lightA = viewA; } else lightA += angDiff(viewA, lightA) * (1 - Math.exp(-dt * 2.2));
-      const glowK = 0.5 + 0.5 * dayNow;   // by night a small light is plenty
+      // 1.9.2: Jarno still found the lights in the way by day. They now stay low, at the height of Minni's legs,
+      // and by day they hardly show: the sun does the work. In the dark they come up.
+      const glowK = 0.14 + 0.86 * (1 - dayNow);
       for (let i = 0; i < 10; i++) {
         const s = trail[i]; s.visible = i < nTrail; if (!s.visible) { s.userData.set = false; continue; }
         // each has a place of its own in a slow ring round her, some to the side, some behind, none on her back
         const a = lightA + (((i * 0.618) % 1) - 0.5) * 2.5 + Math.sin(t * 0.13 + i * 1.9) * 0.22, rr = 5 + (i % 4) * 1.6 + Math.sin(t * 0.31 + i * 1.7) * 0.6;
-        const tx = P.x + Math.sin(a) * rr, tz = P.z + Math.cos(a) * rr, ty = P.y + 1.3 + (i % 3) * 0.75 + Math.sin(t * 1.1 + i * 2.1) * 0.35;
+        const tx = P.x + Math.sin(a) * rr, tz = P.z + Math.cos(a) * rr, ty = P.y + 0.45 + (i % 3) * 0.3 + Math.sin(t * 1.1 + i * 2.1) * 0.15;
         if (!s.userData.set || Math.hypot(tx - s.position.x, tz - s.position.z) > 70) { s.userData.set = true; s.position.set(tx, ty, tz); }
         const k = 1 - Math.exp(-dt * (1.7 - i * 0.07));
         s.position.x += (tx - s.position.x) * k; s.position.y += (ty - s.position.y) * k; s.position.z += (tz - s.position.z) * k;
         s.material.opacity = 0.8 * glowK * lightClear(s.position.x, s.position.y, s.position.z);
       }
 
-      const nSwarm = Math.max(0, Math.min(SWARM, Math.floor((save.wisps - 27) / 2)));
+      const nSwarm = Math.max(0, Math.min(40, Math.floor((save.wisps - 27) / 3))), tick = Math.floor(t * 30);
       if (!swC.set) { swC.set = true; swC.x = P.x; swC.y = P.y; swC.z = P.z; }
       const sk = 1 - Math.exp(-dt * 1.4); swC.x += (P.x - swC.x) * sk; swC.y += (P.y - swC.y) * sk; swC.z += (P.z - swC.z) * sk;
       if (Math.hypot(P.x - swC.x, P.z - swC.z) > 60) { swC.x = P.x; swC.y = P.y; swC.z = P.z; }
       for (let i = 0; i < nSwarm; i++) {
-        const a = lightA + (((i * 0.618) % 1) - 0.5) * 2.7 + Math.sin(t * (0.07 + (i % 5) * 0.02) + i) * 0.3, rr = 10 + ((i * 0.377) % 1) * 18;
-        const x = swC.x + Math.sin(a) * rr, y = swC.y + 2 + ((i * 0.713) % 1) * 7 + Math.sin(t * 0.9 + i) * 0.5, z = swC.z + Math.cos(a) * rr;
+        const a = lightA + (((i * 0.618) % 1) - 0.5) * 2.7 + Math.sin(t * (0.07 + (i % 5) * 0.02) + i) * 0.3, rr = 9 + ((i * 0.377) % 1) * 15;
+        const x = swC.x + Math.sin(a) * rr, z = swC.z + Math.cos(a) * rr;
+        if (!swG[i] || (i + tick) % 10 === 0) swG[i] = W.ground(x, z);   // they keep to the ground, like something in the grass
+        const y = Math.max(swG[i], swC.y - 1.5) + 0.35 + ((i * 0.713) % 1) * 1.5 + Math.sin(t * 0.9 + i) * 0.2;
         swPos[i * 3] = x; swPos[i * 3 + 1] = y; swPos[i * 3 + 2] = z;
         const c = glowK * lightClear(x, y, z) * (0.75 + 0.25 * Math.sin(t * 1.7 + i * 1.3));
         swCol[i * 3] = c; swCol[i * 3 + 1] = c * 0.94; swCol[i * 3 + 2] = c * 0.69;
@@ -1376,8 +1383,10 @@
         d = a[i + 2] - cam.pos.z; if (d > 35) a[i + 2] -= 70; else if (d < -35) a[i + 2] += 70;
         d = a[i + 1] - cam.pos.y; if (d > 22) a[i + 1] -= 30; else if (d < -8) a[i + 1] += 30;
         // a speck close to the eye is a blur across the picture: it fades out before it gets there
-        spCol[(i / 3) * 4 + 3] = clamp((Math.hypot(a[i] - camera.position.x, a[i + 1] - camera.position.y, a[i + 2] - camera.position.z) - 7) / 9, 0, 1);
+        spCol[(i / 3) * 4 + 3] = clamp((Math.hypot(a[i] - camera.position.x, a[i + 1] - camera.position.y, a[i + 2] - camera.position.z) - 10) / 12, 0, 1);
       }
+      // 1.9.2: glowing specks belong to the dark. By day they are only a hint, so the view stays clear.
+      specks.material.opacity = speckO * (speckLight ? 0.16 + 0.84 * (1 - dayNow) : 0.75);
       spGeo.attributes.position.needsUpdate = true; spGeo.attributes.color.needsUpdate = true;
     }
 
